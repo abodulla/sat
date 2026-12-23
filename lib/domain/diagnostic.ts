@@ -27,3 +27,15 @@ export function latestDiagnostic(practices: readonly PracticeRecord[]) {
     .filter((practice) => practice.kind === "diagnostic" && Number.isFinite(Date.parse(practice.date)))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
 }
+
+// Keep the short sample separate from long-term mastery and scaled SAT scores.
+export function diagnosticHighlights(record: PracticeRecord) {
+  const domains = record.kind === "diagnostic"
+    ? diagnosticBreakdown(record).flatMap(section => section.domains)
+    : [];
+  const fullMarks = domains.filter(domain => domain.correct === domain.total);
+  const review = domains
+    .filter(domain => domain.correct < domain.total)
+    .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
+  return { fullMarks, review };
+}

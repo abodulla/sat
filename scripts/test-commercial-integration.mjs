@@ -338,7 +338,33 @@ export async function testCommercialIntegration({
     body: { studentId: learnerId },
   });
   assert.equal(report.code, "scope_forbidden");
-  const before = await request("/api/workspace", authenticated);
+  // One approved schedule uses the remaining allowance. A retry with the
+  // same revision and payload must not create or charge for a second plan.
+  const workspace = "/api/workspace";
+  const initial = await request(workspace, authenticated);
+  const generated = {
+    id: "commercial-planner-test", title: "Practice Algebra", category: "Algebra",
+    scheduledFor: "2026-12-07", createdAt: "2026-12-01T00:00:00.000Z",
+    generatedPlan: { key: "practice:2026-12-07:0", kind: "practice", sourceRevision: "plan-v1-1234567890abcdef" },
+  };
+  const writeTasks = (current, tasks, status = 200) => request(workspace, {
+    ...authenticated, method: "PUT", status,
+    body: { expectedRevision: current.revision, data: { ...current.data, tasks } },
+  });
+  const approved = await writeTasks(initial, [generated]);
+  assert.equal((await writeTasks(initial, [generated])).revision, approved.revision);
+  assert.equal((await request(snapshot, authenticated)).features["study.adaptive"].usage.remaining, 0);
+  const applied = await request(workspace, authenticated);
+  assert.equal(applied.data.tasks.length, 1);
+  const replacement = [{ ...generated, id: "other-generated" }];
+  assert.equal((await writeTasks(applied, replacement, 429)).feature, "study.adaptive");
+  await writeTasks(applied, [{ ...generated, done: true }]);
+  if (process.env.SAT_BROWSER_TESTS === "1" || process.env.SAT_PHASE4_BROWSER === "1") {
+    const { verifyExhaustedPlanner } = await import("./test-commercial-browser.mjs");
+    await verifyExhaustedPlanner(base, cookieFor("commercial-learner"));
+  }
+  const before = await request(workspace, authenticated);
+  assert.equal(before.data.tasks.find(task => task.id === generated.id)?.done, true);
   const deniedWrite = await request("/api/workspace", {
     ...authenticated,
     method: "PUT",
@@ -383,6 +409,7 @@ export async function testCommercialIntegration({
       benefits: {
         "ai.explanations": { enabled: false },
         "workspace.ai": { enabled: false },
+        "study.adaptive": { enabled: false },
         "personalization.colors": { enabled: false },
         "study.vocabulary": { enabled: false },
       },
@@ -407,6 +434,7 @@ export async function testCommercialIntegration({
   assert.equal(changed.access.preferences.values.accent, undefined);
   assert.equal(changed.access.features["ai.tutoring"].allowed, true);
   assert.equal(changed.access.features["ai.explanations"].allowed, false);
+  assert.equal((await writeTasks(before, replacement, 403)).feature, "study.adaptive");
   const restricted = await request("/api/agent/lesson", {
     ...lessonStart,
     status: 403,

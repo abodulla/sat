@@ -106,7 +106,7 @@ export async function resendEmailVerification(
   await accountMail(provider.delivery, async () => {
     const id = await kvGet<string>("email:" + hashToken(email));
     const account = id ? await kvGet<Account>("user:" + id) : null;
-    if (account?.emailVerificationRequired && !account.emailVerifiedAt) {
+    if (account?.email === email && account.emailVerificationRequired && !account.emailVerifiedAt) {
       // The generic response is identical for unknown, already-verified and
       // pending accounts, so this endpoint cannot be used for email discovery.
       try {

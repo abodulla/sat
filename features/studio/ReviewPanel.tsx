@@ -3,7 +3,7 @@ import { CompareWithSolution } from "./ChoiceComparison";
 import { SessionReplay, ReflectionHistory } from "./PracticeReflection";
 import { SectionHeading } from "@/components/ui/StudioUI";
 import {nextMissedPracticeFocus} from "@/lib/domain/practice-recovery-focus";
-import { diagnosticBreakdown } from "@/lib/domain/diagnostic";
+import { diagnosticBreakdown, diagnosticHighlights } from "@/lib/domain/diagnostic";
 import type { PracticeRecord, ReviewItem } from "@/lib/core";
 import { formatMinutes } from "@/lib/core";
 import { Bookmark as BookmarkIcon, Check, RotateCcw, X } from "lucide-react";
@@ -25,6 +25,7 @@ export function ReviewPanel({
   const percent = Math.round((100 * record.correct) / record.total);
   const missedFocus=nextMissedPracticeFocus(record.review??[]);
   const diagnostic = record.kind === "diagnostic";
+  const { fullMarks, review } = diagnosticHighlights(record);
   return (
     <>
       <SectionHeading
@@ -62,6 +63,9 @@ export function ReviewPanel({
         </div>
         {diagnostic && (
           <section className="diagnostic-summary" aria-label="Diagnostic breakdown">
+            {fullMarks.length > 0 && <p><strong>Full marks in this sample</strong> · {fullMarks.map(domain => domain.category).join(", ")}</p>}
+            {review && <p><strong>Review {review.category}</strong> · {review.correct} of {review.total} correct. Read the explanations below, then try a fresh set.</p>}
+            {!review && record.total === record.correct && <p>You answered every question correctly. Try a timed set to check your pace.</p>}
             <div className="table-wrapper">
               <table className="data-table">
                 <thead><tr><th scope="col">SAT section and domain</th><th scope="col">Correct</th></tr></thead>
@@ -77,7 +81,7 @@ export function ReviewPanel({
                 ))}
               </table>
             </div>
-            <p className="muted">Your planner uses these results to suggest practice. The diagnostic reports question accuracy only.</p>
+            <p className="muted">This sample measures question accuracy only. Review your available time in Study Planner before adding tasks to your calendar.</p>
           </section>
         )}
         {missedFocus && onPracticeMisses && (

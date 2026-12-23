@@ -8,9 +8,9 @@ import { appendAdminAudit,makeAdminAuditEntry } from "@/lib/domain/admin-audit";
 import { indexAccountForAdmin } from "@/lib/server/account-directory";
 import {accountStaffRequest} from "@/lib/server/staff-requests";
 import {canRequestStaffRole,decideStaffRequest,matchesReviewedStaffRequest,parseStaffRequestReview} from "@/lib/domain/staff-requests";
-import { loggedInAccount, kvGet, kvSet, hashToken } from "@/lib/cloud";
+import { loggedInAccount, kvSet } from "@/lib/cloud";
 import { kvCompareAndSet } from "@/lib/server/storage";
-import { publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
+import { accountForEmail as lookup, publicAccount, resolvedAccountRole, type Account } from "@/lib/server/auth/accounts";
 import { isProvisionedAdminId,isPrimaryAdminId } from "@/lib/domain/admin-access";
 import { parseExamTrack } from "@/lib/roles";
 import { body, fail, json, sameOrigin } from "@/lib/http";
@@ -25,10 +25,6 @@ function normalizedEmail(input: unknown) {
   const email=input.trim().toLowerCase();
   return email.length<=180 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ? email : null;
-}
-async function lookup(email: string) {
-  const id=await kvGet<string>("email:"+hashToken(email));
-  return id ? await kvGet<Account>("user:"+id) : null;
 }
 /** Exact-email lookup avoids exposing the complete private learner directory. */
 export async function GET(req:NextRequest) {

@@ -1,4 +1,5 @@
 "use client";
+import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import {DateInput} from "@/components/molecules/DateInput";
 
 import { guardianScopes } from "@/lib/domain/consent-links";
@@ -212,7 +213,11 @@ export function ParentWorkspace({
                 </button>
               </div>
             )}
-            {!connected.length && (
+            {!connected.length && screen === "overview" && accountId && (
+              <RoleStart role="parent" accountId={accountId} navigate={navigate}
+                pending={links.some((link) => link.status === "pending")} />
+            )}
+            {!connected.length && screen !== "overview" && (
               <section className="card role-operation-empty">
                 <Users size={26} />
                 <h3>No approved learner connections yet</h3>

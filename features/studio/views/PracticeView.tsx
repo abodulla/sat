@@ -28,6 +28,7 @@ export function PracticeView({
   focusPractice,
   navigate,
   openDiagnostic,
+  onOpenPlan,
   changeData,
   showToast,
 }: Pick<
@@ -50,7 +51,7 @@ export function PracticeView({
   | "openDiagnostic"
   | "changeData"
   | "showToast"
->) {
+> & { onOpenPlan?: () => void }) {
   const expired=!!practice.questions && practice.timerMinutes>0 &&
     (elapsed>=practice.timerMinutes*60 || Date.now()>=practice.start+practice.timerMinutes*60000);
   const edit:typeof setPractice = update=>{
@@ -62,7 +63,7 @@ export function PracticeView({
     <ReviewPanel
       record={review}
       onPracticeMisses={(category,skill,section)=>focusPractice(category,5,true,{section:section??"all",difficulty:"all",skill})}
-      onOpenPlan={() => navigate("plan")}
+      onOpenPlan={onOpenPlan ?? (() => navigate("plan"))}
       onBookmark={saveBookmark}
       savedQuestionIds={data.bookmarks?.map((b) => b.question.id)}
       onAgain={() => {

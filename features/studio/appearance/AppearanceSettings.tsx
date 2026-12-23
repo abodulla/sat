@@ -21,7 +21,7 @@ const controls = {
   cards: ["Card corners", ["Workspace default", "Square", "Rounded"]],
   buttons: ["Button shape", ["Workspace default", "Square", "Rounded", "Pill"]],
   shadows: ["Card shadows", ["Workspace default", "Off", "Soft", "Raised"]],
-  effects: ["Visual effects", ["Workspace default", "Plain surfaces"]],
+  effects: ["Visual effects", ["Workspace default", "Plain surfaces", "Background circles"]],
   dashboard: [
     "Dashboard layout",
     ["Workspace default", "Study first", "Progress first"],

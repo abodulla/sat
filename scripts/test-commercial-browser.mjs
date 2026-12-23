@@ -2,6 +2,37 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { chromium } from "playwright";
 
+async function verifyManualPlanning(page, mode, reason) {
+  await page.goto("/?view=plan");
+  await page.locator(`[data-workspace-variant="${mode}"]`).waitFor();
+  await page.getByText(reason).waitFor({ timeout: 12000 });
+  assert.ok(await page.getByRole("button", { name: "Generate my plan" }).isDisabled());
+  const add = page.getByRole("button", { name: "Add study task" });
+  assert.ok(await add.isEnabled());
+  const title = "Manual algebra review in " + mode;
+  await page.getByLabel("New study task", { exact: true }).fill(title);
+  const saved = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/workspace" && response.request().method() === "PUT");
+  await add.click();
+  assert.equal((await saved).status(), 200);
+  await page.reload();
+  await page.getByLabel("Study task filter").selectOption("all");
+  await page.getByText(title, { exact: true }).waitFor({ timeout: 12000 });
+}
+
+export async function verifyExhaustedPlanner(base, learnerCookie) {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 850 } });
+    const [name, value] = learnerCookie.split("=");
+    await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
+    await verifyManualPlanning(await context.newPage(), "ai", /used your adaptive planning allowance/);
+    console.log("PASS: Studio AI shows exhausted planning allowance and keeps manual tasks available.");
+  } finally {
+    await browser.close();
+  }
+}
+
 export async function verifyCommercialBrowser({
   base,
   adminCookie,
@@ -54,6 +85,7 @@ export async function verifyCommercialBrowser({
       await restricted.getByRole("button", { name: "Make a card" }).count(),
       0,
     );
+    await verifyManualPlanning(restricted, "dynamic", /Your plan doesn’t include adaptive planning/);
     await restricted.context().close();
     const admin = await open("admin-billing", adminCookie, {
       width: 1200,

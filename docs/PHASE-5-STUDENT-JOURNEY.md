@@ -30,7 +30,11 @@ review-and-apply planner; the weekly goal uses actual saved availability.
 No schedule, diagnostic result or score forecast is generated without evidence
 or learner approval. The registration and plan-preview tests cover this contract.
 
-## Remaining Phase 5 work
+## Current implementation and evidence
+
+See the [Phase 5 verification matrix](PHASE-5-ACCEPTANCE.md) for account changes, setup recovery, plan checks, role handoffs and local validation. The earlier notes below predate these changes. Official acceptance still needs the numbered requirement source. Hosted checks require separate authorization.
+
+## Earlier follow-up list
 
 - Secure, resumable registration and verified-account setup state.
 - Expanded first-use experience after the diagnostic and a guided plan preview.

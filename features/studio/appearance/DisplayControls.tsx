@@ -25,7 +25,7 @@ const labels:Record<keyof Display,string> = {
   alerts:"Teaching overview notifications"
 };
 const names: Record<string,string> = {all:"Enrollment and feedback",enrollment:"Enrollment only",feedback:"Feedback only",none:"Off",
-  collapsed:"Start collapsed",plain:"Plain surfaces",standard:"Standard",large:"Large",largest:"Extra large"};
+  collapsed:"Start collapsed",plain:"Plain surfaces",circles:"Background circles",standard:"Standard",large:"Large",largest:"Extra large"};
 export function DisplayControls({prefs,role}:{prefs:Preferences; role:AccountRole}) {
   return <section className="card appearance-settings" aria-label={role==="student"?"Reading preferences":"Workspace appearance"}>
     <h3>{role==="student"?"Reading preferences":"Workspace appearance"}</h3>

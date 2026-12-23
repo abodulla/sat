@@ -15,8 +15,9 @@ import { ScoreChart, TestsTable, MistakeChart } from "@/features/studio/Charts";
 import { buildDashboardSnapshot } from "@/lib/domain/dashboard-snapshot";
 import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey, studyPreferences } from "@/lib/domain/study";
-import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
+import { DIAGNOSTIC_QUESTION_COUNT, latestDiagnostic } from "@/lib/domain/diagnostic";
 import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
+import type { EntitlementSnapshot } from "@/lib/domain/entitlements";
 import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
@@ -38,8 +39,12 @@ const dynamicOrder: typeof aiOrder[number][] = [
 export function StudentDashboard({
   data, navigate, tests, total, weakest, totals, accountName,
   recommendation, focusPractice, openClassroom, toggleTask, openTutor,
-  openDiagnostic, practiceBusy, examHistoryLoading, examHistoryError, dashboardLayout,
-}: StudioViewProps & { dashboardLayout: WorkspaceAppearance["dashboard"] }) {
+  openDiagnostic, openReview, openPlanSetup, access, practiceBusy, examHistoryLoading, examHistoryError, dashboardLayout,
+}: StudioViewProps & {
+  dashboardLayout: WorkspaceAppearance["dashboard"];
+  openPlanSetup: () => void;
+  access?: EntitlementSnapshot;
+}) {
   const dynamic = useDynamicPage();
   const snapshot = buildDashboardSnapshot(data, localDateKey());
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
@@ -81,6 +86,14 @@ export function StudentDashboard({
   const needsSkillBaseline = !examHistoryLoading && !examHistoryError &&
     !data.practices.length && !data.mockExams?.length;
   const needsBaseline = needsSkillBaseline && !data.tests.length;
+  const diagnostic = latestDiagnostic(data.practices);
+  const canPractice = access?.features["practice.sets"].allowed;
+  const canPlan = access?.features["study.adaptive"].allowed;
+  const resume = data.activePractice?.kind === "diagnostic";
+  const baselineLabel = diagnostic
+    ? `Diagnostic · ${diagnostic.correct} of ${diagnostic.total} correct`
+    : data.practices.length || data.mockExams?.length ? "Question results recorded"
+    : resume ? "Diagnostic in progress" : "Optional diagnostic";
 
   const sections = {
     heading: <header className="hybrid-student-welcome">
@@ -145,7 +158,9 @@ export function StudentDashboard({
         {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
         <p>{snapshot.hasActiveExam ? "Finish your timed exam first. Your other study options will be here when you return." : needsSkillBaseline
-          ? `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Use your previous score as a starting point and see which skills need practice." : "Your results will help you choose what to practice first."}`
+          ? canPractice === false ? "Set your goals and choose study times. Check your plan to see which practice tools you can use."
+          : resume ? "Your diagnostic is unfinished. Return to Practice to resume your saved answers."
+          : `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Use your previous score as a starting point and see which skills need practice." : "Your results will help you choose what to practice first."}`
           : weakest
           ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
           : "Complete a practice set to see which skills may need more attention."}</p>
@@ -154,19 +169,25 @@ export function StudentDashboard({
             <button className="btn hybrid-white-btn" onClick={() => navigate("exams")}>Continue timed exam</button>
             <button className="btn hybrid-outline-btn" onClick={() => navigate("daily")}>See other priorities</button>
           </> : needsSkillBaseline ? <>
-            <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy} onClick={openDiagnostic}>
-              Start SAT diagnostic <ArrowRight size={16}/>
-            </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("plan")}>
+            {canPractice === false ?
+              <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("billing")}>Check practice access</button> :
+              <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy || !canPractice} onClick={resume ? () => navigate("practice") : openDiagnostic}>
+                {resume ? "Continue diagnostic" : "Start SAT diagnostic"} <ArrowRight size={16}/>
+              </button>}
+            <button className="btn hybrid-outline-btn" type="button" onClick={canPlan ? openPlanSetup : () => navigate("plan")}>
               Review your study plan <ClipboardList size={15}/>
             </button>
           </> : <>
+            {canPractice === false ?
+              <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("billing")}>Check practice access</button> :
             <button className="btn hybrid-white-btn" type="button" onClick={() => weakest ? focusPractice(weakest) : navigate("practice")}>
               {weakest ? "Set up focused practice" : "Open practice"} <ArrowRight size={16}/>
-            </button>
-            <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("study")}>
-              Open AI Study Tutor <MessageCircle size={15}/>
-            </button>
+            </button>}
+            {access?.features["ai.tutoring"].allowed ?
+              <button className="btn hybrid-outline-btn" type="button" onClick={() => openTutor("study")}>
+                Open AI Study Tutor <MessageCircle size={15}/>
+              </button> :
+              <button className="btn hybrid-outline-btn" type="button" onClick={() => navigate("plan")}>Review your study plan</button>}
           </>}
         </div>
       </div>
@@ -194,11 +215,27 @@ export function StudentDashboard({
               </span>
               <em>{status}</em>
             </label>
-          )) : <div className="hybrid-dashboard-empty">
+          )) : data.tasks.length ? <div className="hybrid-dashboard-empty">
             <CalendarDays size={22} aria-hidden="true"/>
-            <strong>{data.tasks.length ? "No tasks due today." : "Build your first study plan"}</strong>
-            <p>{data.tasks.length ? "Use your study calendar to schedule your next session." : "Choose study times, then preview your week before adding tasks to Calendar."}</p>
-          </div>}
+            <strong>No tasks due today.</strong>
+            <p>Use your study calendar to schedule your next session.</p>
+          </div> : <ol aria-label="First study plan checklist" className="student-first-plan">
+            <li>
+              <button type="button" className="btn ghost small" onClick={() => navigate("settings")}>
+                Review goal · {data.target}{targetDate && " · " + displayDate(targetDate)}
+              </button>
+            </li>
+            <li>{diagnostic?.review?.length ?
+              <button type="button" className="btn ghost small" onClick={() => openReview(diagnostic)}>{baselineLabel} · Review answers</button>
+              : <span>{canPractice === false && needsSkillBaseline ? "Check practice access for the diagnostic" : baselineLabel}</span>}
+            </li>
+            <li>
+              <button type="button" className="btn ghost small" onClick={openPlanSetup}>
+                {data.studyPreferences ? `Review availability · ${weeklyTarget} min/week` : "Set weekly availability"}
+              </button>
+            </li>
+            <li>{canPlan ? "Preview your week and approve tasks." : "Add your first task in Study Planner."}</li>
+          </ol>}
         </div>
         <div className="hybrid-task-footer">
           {data.tasks.length > 0 && <span>{completedTasks}/{data.tasks.length} total study tasks completed</span>}

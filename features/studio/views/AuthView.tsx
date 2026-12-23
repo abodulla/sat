@@ -26,7 +26,7 @@ import { readProfilePhoto } from "../profilePhoto";
 import { SetupProgress } from "../onboarding/SetupProgress";
 import { StudentProfileFields } from "../onboarding/StudentProfileFields";
 import { GoogleAccess } from "../onboarding/GoogleAccess";
-import { clearDraft, readDraft, saveDraft, type RegistrationDraft } from "../onboarding/registrationDraft";
+import { clearDraft, readDraft, saveDraft } from "../onboarding/registrationDraft";
 import { WorkspaceExperiencePicker, WorkspaceEligibility } from "../WorkspaceExperiencePicker";
 import type { StudioViewProps } from "../useStudioController";
 
@@ -117,7 +117,7 @@ export function AuthView({
   const [resumeStep,setResumeStep]=useState(1);
   const profile = useMemo(()=>onboardingRole==="student" ? studentProfile : onboardingRole==="instructor"&&tutor ? {tutor:true} : {},[onboardingRole,studentProfile,tutor]);
   const [remember,setRemember]=useState(false);
-  const [savedDraft,setSavedDraft]=useState<RegistrationDraft|null>(null);
+  const [savedDraft,setSavedDraft]=useState(false);
   const [eligible,setEligible]=useState<Record<WorkspaceExperience,boolean>>();
   const [loadFailed,setLoadFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -135,7 +135,7 @@ export function AuthView({
 
   useEffect(()=>{
     if (authMode!=="register" || flow!=="standard") return;
-    setSavedDraft(readDraft());
+    setSavedDraft(Boolean(readDraft()));
     if (new URLSearchParams(location.search).get("entry")!=="register")
       history.replaceState(null,"","/?entry=register");
   },[authMode,flow]);
@@ -143,6 +143,7 @@ export function AuthView({
   useEffect(()=>{
     if (authMode!=="register" || onboardingRole!=="student" || flow!=="standard" || !cloudEnabled) return;
     let live=true;
+    setEligible(undefined);
     setLoadFailed(false);
     void request<Record<WorkspaceExperience,boolean>>("/api/auth/setup","GET",undefined,{timeoutMs:10000})
       .then(next=>{
@@ -173,7 +174,7 @@ export function AuthView({
 
   function resume() {
     const draft=readDraft();
-    setSavedDraft(null);
+    setSavedDraft(false);
     if(!draft){setError("The draft expired. Start a new registration.");return;}
     setRemember(true);
     setError("");
@@ -270,21 +271,15 @@ export function AuthView({
 
   function changeMode(next:"login"|"register"){
     if(authBusy||busy||(next===authMode&&flow==="standard"))return;
-    // Changing screens after a cancelled sign-in must not discard an opt-in draft.
-    setRemember(false);setSavedDraft(null);
     window.history.replaceState(null,"","/?entry="+next);
-    setAuthMode(next);setFlow("standard");setStepDirection("forward");setSignupStep(0);setError("");setShowPassword(false);
-    setSuccessDetail("");
-    setConfirmPassword("");
+    setAuthMode(next);
     setAuthInput({name:"",email:"",password:""});
-    setDetails({preference:"",qualification:"",coordinator:"",documentation:""});setOrganization("");setSpecialty("");
-    setOnboardingRole("student");setTutor(false);setPhoto("");setResumeStep(1);
-    setMessageDelivery(null);
+    setOnboardingRole("student");
   }
   function backToLogin(){
     if(busy||authBusy)return;
     window.history.replaceState(null,"","/?entry=login");
-    setFlow("standard");setAuthMode("login");setError("");setShowPassword(false);
+    setFlow("standard");setAuthMode("login");setOnboardingRole("student");setError("");setShowPassword(false);
     setAuthInput(a=>({...a,password:""}));
     setNewPassword("");setConfirmPassword("");setResetToken("");setSuccessDetail("");
     setMessageDelivery(null);
@@ -347,6 +342,7 @@ export function AuthView({
     if(authBusy||busy||target<0||target>=signupStep)return;
 
     if(target===0){
+      setRoleReviewed(false);
       setResumeStep(1);
       setConfirmPassword("");
       setAuthInput(old=>({...old,password:""}));
@@ -457,7 +453,7 @@ export function AuthView({
           if(!onBackToHome||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
           event.preventDefault();
           if(pending)return;
-          setAuthInput({name:"",email:"",password:""});onBackToHome();
+          setAuthInput({name:"",email:"",password:""});setOnboardingRole("student");onBackToHome();
         }}><HybridBrand/></a>
         <div className="platinum-auth-header-actions">
           {isSignup&&<button type="button" className="hybrid-auth-text-link" disabled={pending} onClick={()=>changeMode("login")}>Sign in</button>}
@@ -589,11 +585,13 @@ export function AuthView({
                 {savedDraft?<div className="hybrid-auth-info">
                   <p>There’s an unfinished registration in this tab.</p>
                   <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
-                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(null);}}>Discard draft</button>
+                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(false);}}>Discard draft</button>
                 </div>:null}
 
                 <p>Registration is by invitation only. Use the invited email and role.</p>
-                {!/^[0-9a-f]{64}$/.test(invitation) && <label className="field">Private invitation link
+                {/^[0-9a-f]{64}$/.test(invitation)
+                  ? <button type="button" className="hybrid-auth-text-link" onClick={()=>setInvitation("")}>Use a different invitation</button>
+                  : <label className="field">Private invitation link
                   <input type="password" autoComplete="off" placeholder="Paste your invitation link"
                     onChange={e=>setInvitation(new URLSearchParams(e.target.value.trim().split("#")[1]??"").get("invite")??"")}/>
                 </label>}

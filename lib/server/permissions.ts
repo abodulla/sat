@@ -35,7 +35,7 @@ import {
 } from "../domain/classroom-attendance";
 import { kvGet, rateLimited } from "./storage";
 import { loggedInAccount } from "./auth/sessions";
-import { hashToken } from "./auth/credentials";
+import { accountForEmail } from "./auth/accounts";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { hasApprovedCenterConsent } from "./consent-links";
 import { appendIndex, checkedDuty } from "./center-management";
@@ -145,7 +145,7 @@ async function invite(roomId: string, actor: Account, input: Input) {
   if (!initial || initial.teacherId !== actor.id) throw denied();
   if (await rateLimited("teaching-invite:" + actor.id, 40, 86400))
     throw new ApplicationError("Too many invitations. Try later.", 429);
-  const recipient = await kvGet<string>("email:" + hashToken(email));
+  const recipient = (await accountForEmail(email))?.id;
   if (!recipient || recipient === actor.id || !(await instructor(recipient)))
     throw new ApplicationError("Choose another active instructor.");
   const scopes = selectScopes(teachingScopes, input.scopes);

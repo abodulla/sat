@@ -1,9 +1,10 @@
 "use client";
-import {ArrowRight} from "lucide-react";
+import {ArrowRight, type LucideIcon} from "lucide-react";
 
 export type DashboardWorkflowStep={
   id:string;
   title:string;
+  icon?:LucideIcon;
   description:string;
   context?:string;
   attention?:boolean;
@@ -16,7 +17,7 @@ export function DashboardWorkflow({steps}:{steps:readonly DashboardWorkflowStep[
   return <ol className="dash-workflow" aria-label="Workflow steps">
     {steps.map((step,index)=><li key={step.id} className="dash-workflow__step">
       <span className="dash-workflow__number" aria-hidden="true">
-        {String(index+1).padStart(2,"0")}
+        {step.icon ? <step.icon size={17} /> : String(index+1).padStart(2,"0")}
       </span>
       <div className="dash-workflow__body">
         <strong>{step.title}</strong>

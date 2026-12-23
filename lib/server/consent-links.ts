@@ -6,7 +6,7 @@ import type {Classroom} from "../academy";
 import {centerRestricted} from "../domain/center-review";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { writeFamilyGrant } from "./family-updates";
-import { hashToken } from "./auth/credentials";
+import { accountForEmail } from "./auth/accounts";
 import { retryAtomicUpdate } from "../domain/atomic-update";
 import { ApplicationError } from "./errors";
 import {
@@ -220,7 +220,7 @@ export async function requestConsent(
     throw new ApplicationError("You cannot invite your own account.", 400);
   if (await rateLimited("consent-request:" + kind + ":" + actor.id, 12, 86400))
     throw new ApplicationError("Too many requests. Try again later.", 429);
-  const targetId = await kvGet<string>("email:" + hashToken(email));
+  const targetId = (await accountForEmail(email))?.id;
   const target = targetId ? await accountForId(targetId) : null;
   const active = Boolean(
     target && canRequestConsent(kind, actor.role ?? "", target.role ?? ""),

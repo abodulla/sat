@@ -13,6 +13,7 @@ import {
   hashToken,
 } from "./credentials";
 import {
+  accountForEmail,
   publicSessionAccount,
   ensureAccountRole,
   resolvedAccountRole,
@@ -173,8 +174,7 @@ export async function authenticate(
     });
     return accepted;
   }
-  const id = await kvGet<string>(`email:${hashToken(email)}`);
-  const account = id ? await kvGet<Account>(`user:${id}`) : null;
+  const account = await accountForEmail(email);
   // Pay the same password derivation cost for unknown addresses.
   const matches = await checkPassword(
     password,

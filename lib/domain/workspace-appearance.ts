@@ -5,7 +5,7 @@ export const appearanceOptions = {
   cards: ["default", "square", "rounded"],
   buttons: ["default", "square", "rounded", "pill"],
   shadows: ["default", "off", "soft", "raised"],
-  effects: ["default", "plain"],
+  effects: ["default", "plain", "circles"],
   dashboard: ["default", "study", "progress"],
   sidebar: ["default", "compact", "collapsed"],
   chartPalette: ["default", "high-contrast", "monochrome"],

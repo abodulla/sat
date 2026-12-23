@@ -19,7 +19,12 @@ async function waitForPageData(page, predicate, argument, message) {
   throw Error(message);
 }
 
-async function verifyDiagnosticJourney(page) {
+async function verifyDiagnosticJourney(page, variant) {
+  await switchStudentWorkspace(page, variant);
+  const shell = page.locator(`.role-student[data-workspace-variant="${variant}"]`);
+  await shell.waitFor();
+  const checklist = page.getByRole("list", { name: "First study plan checklist" });
+  await checklist.getByText("Optional diagnostic", { exact: true }).waitFor();
   const workspace = () => page.evaluate(async () => {
     const response = await fetch("/api/workspace", { cache: "no-store" });
     if (!response.ok) throw Error(`Workspace read failed (${response.status}).`);
@@ -33,7 +38,10 @@ async function verifyDiagnosticJourney(page) {
     matches(response.request().postDataJSON().data),
   );
   await page.getByRole("button", { name: "Review your study plan", exact:true }).waitFor();
-  await page.getByRole("button", { name: "Profile & Settings", exact:true }).click();
+  if (variant === "dynamic")
+    await checklist.getByRole("button", { name: /Review goal/ }).press("Enter");
+  else
+    await page.getByRole("button", { name: "Profile & Settings", exact:true }).click();
   await page.getByLabel("Target SAT score").fill("1450");
   const goalSaved = waitForWrite(data => data.target === 1450);
   await page.getByRole("button", { name: "Save profile", exact: true }).click();
@@ -75,23 +83,35 @@ async function verifyDiagnosticJourney(page) {
   await summary.getByRole("row", { name: "Reading & Writing 8 / 8" }).waitFor();
   await summary.getByRole("row", { name: "Math 6 / 8" }).waitFor();
   await summary.getByRole("row", { name: "Algebra 0 / 2" }).waitFor();
+  await summary.getByText("Review Algebra", { exact: true }).waitFor();
+  await summary.getByText("Full marks in this sample", { exact: true }).waitFor();
   await diagnosticSaved;
   const diagnostic = (await workspace()).practices[0];
   assert.deepEqual([diagnostic.kind, diagnostic.section, diagnostic.correct, diagnostic.total], ["diagnostic", "all", 14, 16]);
   const artifacts = process.env.SAT_TEST_ARTIFACT_DIR;
   if (artifacts) {
     await mkdir(artifacts, { recursive: true });
-    await page.screenshot({ path: join(artifacts, "student-diagnostic-results.png") });
+    await page.screenshot({ path: join(artifacts, `student-diagnostic-${variant}-results.png`) });
   }
   await page.setViewportSize({ width: 320, height: 740 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
     "The diagnostic report fits a narrow phone viewport.");
   await summary.getByRole("row", { name: "Algebra 0 / 2" }).waitFor();
-  if (artifacts) await page.screenshot({ path: join(artifacts, "student-diagnostic-mobile.png") });
+  if (artifacts) await page.screenshot({ path: join(artifacts, `student-diagnostic-${variant}-mobile.png`) });
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  await page.getByRole("button", { name: "Build my study plan" }).click();
+  // Reopen the saved report after interruption. No new question draw or task
+  // should be needed, and the learner can reach availability by keyboard.
+  await page.goto("/?view=dashboard");
+  await page.reload();
+  await shell.waitFor();
+  await checklist.getByRole("button", {name: /Diagnostic · 14 of 16 correct · Review answers/}).press("Enter");
+  await page.getByRole("button", { name: "Build my study plan" }).press("Enter");
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Plan setup");
   const planner = page.getByRole("region", { name: "Adaptive study planner" });
+  const latest = planner.getByRole("complementary", { name: "Latest diagnostic" });
+  await latest.getByText("Latest diagnostic · 14 of 16 correct", {exact:true}).waitFor();
+  await latest.getByText(/Review Algebra/).waitFor();
   const weekday = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   await planner.getByRole("spinbutton", { name: weekday, exact: true }).fill("45");
   const dayIndex = new Date().getUTCDay();
@@ -99,6 +119,7 @@ async function verifyDiagnosticJourney(page) {
   await planner.getByRole("button", { name: "Save availability" }).click();
   await availabilitySaved;
   await planner.getByRole("button", { name: "Generate my plan", exact: true }).click();
+  await planner.getByRole("region", { name: "First proposed activity" }).getByText(/Start with Practice Algebra/).waitFor();
   await planner.getByText("0% correct across 2 reviewed questions.", { exact: true }).first().waitFor();
   assert.deepEqual((await workspace()).tasks, []);
   // Generating the preview can still be saving availability. Wait for the task write itself.
@@ -152,20 +173,23 @@ async function verifyDiagnosticJourney(page) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Analytics fits a narrow phone viewport.");
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/?view=dashboard");
+  await shell.waitFor();
+  await page.getByRole("button", { name: "Set up focused practice" }).waitFor();
+  assert.equal(await checklist.count(), 0, "Scheduled tasks replace the first-use checklist");
   await page.getByRole("button", { name: "Set up focused practice" }).click();
   assert.equal(await page.getByRole("combobox", { name: "Topic", exact: true }).inputValue(), "Algebra");
   await page.getByRole("button", { name: "Math", exact: true, pressed: true }).waitFor();
   await page.goto("/?view=agent");
   await page.getByRole("button", { name: /Explain my SAT diagnostic/ }).click();
   await page.getByText("I read your saved SAT progress. Approve the drafted task to add it to your plan.", { exact: true }).waitFor();
-  console.log("PASS: Verified student onboarding, SAT diagnostic, personalized plan, calendar completion, saved score reports and model-fixture diagnostic context.");
+  console.log("PASS: " + variant + " verified student onboarding, SAT diagnostic, personalized plan, calendar completion, saved score reports and model-fixture diagnostic context.");
 }
 
 export async function runSatBrowserAcceptance({
   base, studentEmail, studentPassword, restoreStudentEmail, restoreStudentPassword,
   teacherCookie, adminCookie, parentCookie, centerCookie, studentName, roomName, joinCode, quizTitle,
   timedQuizTitle,expireClassroomAttempt,expireCurrentSatModule,expireCurrentSatBreak,
-  verificationEmail,verificationPassword,verificationToken,
+  verificationEmail,verificationPassword,verificationToken,phase5StudentCookie,
 }) {
   const browser = await chromium.launch({ headless: true });
   const contexts = [];
@@ -185,11 +209,11 @@ export async function runSatBrowserAcceptance({
   await verificationPage.locator("#auth-password").fill(verificationPassword);
   await verificationPage.getByRole("button",{name:"Sign in",exact:true}).click();
   await verificationPage.getByRole("button",{name:"My Classrooms",exact:true}).waitFor();
-  const openAccount = async (cookie, role="student") => {
+  const openAccount = async (cookie, role="student", timezoneId) => {
     assert.match(cookie ?? "", /^sat_session_next=/);
     const [name, value] = cookie.split(";")[0].split("=");
     const context = await browser.newContext({
-      baseURL: base, viewport: { width: 1440, height: 900 },
+      baseURL: base, timezoneId, viewport: { width: 1440, height: 900 },
     });
     contexts.push(context);
     await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
@@ -265,8 +289,12 @@ export async function runSatBrowserAcceptance({
   };
 
   try {
-    await verifyDiagnosticJourney(verificationPage);
+    await verifyDiagnosticJourney(verificationPage, "ai");
     await verificationContext.close();
+    const secondLearner = await openAccount(phase5StudentCookie, "student", "UTC");
+    await secondLearner.emulateMedia({ reducedMotion: "reduce" });
+    await verifyDiagnosticJourney(secondLearner, "dynamic");
+    await secondLearner.context().close();
     // Verify the same Hybrid identity experience that visitors reach from
     // the public homepage. Do not create real accounts in this UI smoke test.
     const onboardingContext=await browser.newContext({

@@ -3,6 +3,9 @@
 import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, CalendarDays, Check, CheckCircle2, ClipboardList, Clock3, Loader2, Target } from "lucide-react";
+import { request } from "@/lib/client/api";
+import type { EntitlementDecision, EntitlementSnapshot } from "@/lib/domain/entitlements";
+import { diagnosticHighlights, latestDiagnostic } from "@/lib/domain/diagnostic";
 import { displayDate } from "@/lib/client/format";
 import type { Data } from "@/lib/core";
 import { localDateKey, normalizeStudyPreferences, studyPreferences } from "@/lib/domain/study";
@@ -15,6 +18,8 @@ import type { OpenStudyClassroom } from "./CourseworkList";
 import styles from "./AdaptiveStudyPlanPanel.module.css";
 
 type Props = {
+  accountId: string | null;
+  access?: EntitlementDecision;
   data: Data;
   coursework: ReturnType<typeof useStudyCommitments>;
   cloudConflict: string | null;
@@ -51,10 +56,12 @@ function BudgetBar({ available, reserved, proposed }: StudyPlanProposal["days"][
 }
 
 export function AdaptiveStudyPlanPanel({
-  data, coursework, cloudConflict, evidenceLoading, evidenceError,
+  accountId, access, data, coursework, cloudConflict, evidenceLoading, evidenceError,
   onChange, onToast, onOpenClassroom, onOpenCalendar,
 }: Props) {
   const preferences = studyPreferences(data);
+  const diagnostic = latestDiagnostic(data.practices);
+  const review = diagnostic && diagnosticHighlights(diagnostic).review;
   const [minutes, setMinutes] = useState(preferences.weekdayMinutes.map(String));
   const [invalidDate, setInvalidDate] = useState(false);
   const [targetDate, setTargetDate] = useState(preferences.targetDate ?? "");
@@ -94,7 +101,7 @@ export function AdaptiveStudyPlanPanel({
   const alreadyApplied = Boolean(proposal && studyPlanIsApplied(data, proposal));
   const waiting = busy || Boolean(pendingApply);
   const locked = waiting || Boolean(cloudConflict);
-  const previewBlocked = locked || evidenceLoading || Boolean(evidenceError) || coursework.loading;
+  const previewBlocked = locked || !access?.allowed || evidenceLoading || Boolean(evidenceError) || coursework.loading;
   const applyBlocked = previewBlocked || Boolean(coursework.error) || unsavedPreferences || stale || alreadyApplied;
 
   function moveTo(next: Stage) {
@@ -141,6 +148,17 @@ export function AdaptiveStudyPlanPanel({
     onToast("Study availability saved in your workspace. Account save pending.");
   }
 
+  // Recheck before suggesting or applying a schedule. The revisioned
+  // workspace write independently authorizes and meters new generated tasks.
+  async function checkPlanningAccess() {
+    if (!accountId) throw Error("Sign in to generate a study plan.");
+    const result = await request<EntitlementSnapshot>(
+      "/api/account/entitlements", "GET", undefined, { accountId, timeoutMs: 12000 },
+    );
+    if (!result.features["study.adaptive"].allowed)
+      throw Error("Adaptive planning is unavailable. Check My Plan or add tasks manually.");
+  }
+
   async function generatePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (previewBlocked) return;
@@ -152,10 +170,11 @@ export function AdaptiveStudyPlanPanel({
       // Generate against the approved draft and the latest available evidence.
       // Save the preference separately; no task is changed by previewing.
       const commitments = await coursework.reload();
+      await checkPlanningAccess();
       const next = proposeStudyPlan({ ...dataRef.current, studyPreferences: value }, commitments, localDateKey());
       onChange(previous => ({ ...previous, studyPreferences: value }));
       setProposal(next);
-      setSelectedDay(next.days[0]?.date ?? "");
+      setSelectedDay(next.tasks[0]?.scheduledFor ?? next.days[0]?.date ?? "");
       setApplied(null);
       moveTo("review");
     } catch (cause) {
@@ -172,6 +191,7 @@ export function AdaptiveStudyPlanPanel({
     setError("");
     try {
       const commitments = await coursework.reload();
+      await checkPlanningAccess();
       const day = localDateKey();
       const now = new Date().toISOString();
       applyStudyPlan(dataRef.current, approved, commitments, day, now);
@@ -237,10 +257,20 @@ export function AdaptiveStudyPlanPanel({
       {(evidenceLoading || evidenceError) && <p>Complete exam history is required to generate or apply a plan. {evidenceError ? "Use the history retry control above." : "Loading your saved results…"}</p>}
     </div>}
 
+    {access && !access.allowed && stage !== "done" && <div className={styles.alert} role="status">
+      <p>{access.reason === "usage_limit" ? "You’ve used your adaptive planning allowance." : "Your plan doesn’t include adaptive planning."} You can still save availability and add tasks manually.</p>
+      <a href="/?view=billing">Check My Plan</a>
+    </div>}
+
     {stage === "setup" && <form key="setup" className={styles.stage} onSubmit={generatePlan}>
       <div className={styles.sectionTitle}>
         <div><h4 ref={stageHeading} tabIndex={-1}>Set your availability</h4><p className={styles.muted}>Choose your study minutes for each day. Rest days stay free of new practice.</p></div>
       </div>
+      {diagnostic && <aside className={styles.alert} aria-label="Latest diagnostic">
+        <strong>Latest diagnostic · {diagnostic.correct} of {diagnostic.total} correct</strong>
+        {review && <p>Review {review.category} · {review.correct} of {review.total} correct in this sample.</p>}
+        {access?.allowed && <p>Check your minutes below. Generate a preview to see how your results and commitments shape the week. Only apply it if the schedule works for you.</p>}
+      </aside>}
       <div className={styles.setupGrid}>
         <section className={styles.panel} aria-label="Daily study availability">
           <div className={styles.sectionTitle}><h4>Daily study time</h4><span className={styles.muted}>Minutes per day</span></div>
@@ -303,6 +333,10 @@ export function AdaptiveStudyPlanPanel({
         <p><strong>Planning notes</strong></p>
         {proposal.warnings.map(warning => <p key={warning}>{warning}</p>)}
       </div>}
+      {proposal.tasks[0] && <section className={styles.alert} aria-label="First proposed activity">
+        <strong>Start with {proposal.tasks[0].title} · {displayDate(proposal.tasks[0].scheduledFor)}</strong>
+        <p>Choose any day to see why each activity was suggested. Edit availability to adjust your week before you apply it.</p>
+      </section>}
       <div className={styles.dayStrip} role="group" aria-label="Choose a day in the proposed study plan">
         {proposal.days.map(day => {
           const taskCount = proposal.tasks.filter(task => task.scheduledFor === day.date).length;
@@ -380,7 +414,7 @@ export function AdaptiveStudyPlanPanel({
         </div>
       </details>
       <footer className={styles.actions}>
-        <small className={styles.muted}>{alreadyApplied ? "No new schedule changes are needed." : "Review every day before applying. Only unfinished, automatically generated tasks in scope may be replaced."}</small>
+        <small className={styles.muted}>{access?.usage && !alreadyApplied && `Applying this schedule uses one of your ${access.usage.remaining} remaining adaptive planning uses. `}{alreadyApplied ? "No new schedule changes are needed." : "Review every day before applying. Only unfinished, automatically generated tasks in scope may be replaced."}</small>
         <button type="button" className="btn secondary" disabled={waiting} onClick={editAvailability}>Keep current plan</button>
         <button type="button" className="btn primary" disabled={applyBlocked} onClick={() => void applyProposal()}>
           {waiting ? <><Loader2 size={16} aria-hidden="true" /> Applying…</> : alreadyApplied ? "No changes needed" : <>Apply study plan <Check size={16} aria-hidden="true" /></>}

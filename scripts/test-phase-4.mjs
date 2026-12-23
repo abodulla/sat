@@ -733,6 +733,10 @@ export async function testPhase4({
     assert.notEqual(snapshot.members[0].id, snapshot.pendingMembers[0].id);
     console.log("PASS", mode, "last seat race and waiting list retention");
   }
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    const { verifyRoleStarts } = await import("./phase5-roles.mjs");
+    await verifyRoleStarts({ base, create, ids, cookieJars, call, email });
+  }
 }
 async function browserChecks({ base, cookieJars, mode }) {
   const { chromium } = await import("playwright");

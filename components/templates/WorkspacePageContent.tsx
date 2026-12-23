@@ -73,6 +73,7 @@ export function WorkspacePageContent({
   dynamic,
   alerts,
   dashboardLayout,
+  studentAccess,
   appearanceSettings,
 }: {
   controller: StudioController;
@@ -80,6 +81,7 @@ export function WorkspacePageContent({
   dynamic: boolean;
   alerts: import("@/lib/domain/display").Display["alerts"];
   dashboardLayout: WorkspaceAppearance["dashboard"];
+  studentAccess?: import("@/lib/domain/entitlements").EntitlementSnapshot;
   appearanceSettings?: ReactNode;
   data: NonNullable<StudioController["data"]>;
 }) {
@@ -102,11 +104,13 @@ export function WorkspacePageContent({
   // This template is keyed by account. Keep only the selection between pages.
   const [learnerId, setLearnerId] = useState("");
   const [messageRoomId, setMessageRoomId] = useState("");
+  const [planSetup, setPlanSetup] = useState(false);
   const [showExamTask, setShowExamTask] = useState(false);
   const [alertTaskId, setAlertTaskId] = useState<string>();
   useEffect(() => {
     if (page !== "plan") {
       setShowExamTask(false);
+      setPlanSetup(false);
       setAlertTaskId(undefined);
     }
     if (page !== "student-messages") setMessageRoomId("");
@@ -122,6 +126,10 @@ export function WorkspacePageContent({
   const familyScreen = familyPages[page];
   const teachingScreen = teachingScreens[page];
   const viewProps = { ...controller, data };
+  const openPlanSetup = () => {
+    setPlanSetup(true);
+    navigate("plan");
+  };
 
   return (
     <main id="workspace-main-content" className="content" tabIndex={-1}>
@@ -163,7 +171,7 @@ export function WorkspacePageContent({
         (accountRole === "admin" ? (
           <AdminDashboard navigate={navigate} />
         ) : accountRole === "instructor" ? (
-          <InstructorDashboard alerts={alerts}
+          <InstructorDashboard accountId={accountId} alerts={alerts}
             navigate={navigate}
             openClassroom={controller.openClassroom}
           />
@@ -176,7 +184,7 @@ export function WorkspacePageContent({
             onToast={controller.showToast}
           />
         ) : (
-          <StudentDashboard {...viewProps} dashboardLayout={dashboardLayout} />
+          <StudentDashboard {...viewProps} dashboardLayout={dashboardLayout} access={studentAccess} openPlanSetup={openPlanSetup} />
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
@@ -395,11 +403,11 @@ export function WorkspacePageContent({
       {/* COMMON / STUDENT SHARED TOOLS */}
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
-      {page === "plan" && <PlanView {...viewProps} showExamTask={showExamTask} alertTaskId={alertTaskId} />}
+      {page === "plan" && <PlanView {...viewProps} planSetup={planSetup} access={studentAccess?.features["study.adaptive"]} showExamTask={showExamTask} alertTaskId={alertTaskId} />}
       {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind && !controller.logoutBusy &&
         ["practice","daily","plan","concepts","vocabulary","mistakes","question-bank"].includes(page) &&
         <FocusAudio key={"focus-audio:"+accountId} data={data} changeData={controller.changeData}/>}
-      {page === "practice" && <PracticeView {...viewProps} />}
+      {page === "practice" && <PracticeView {...viewProps} onOpenPlan={openPlanSetup} />}
       {page === "classrooms" && <ClassroomsView key={(accountId ?? "visitor") + ":" + controller.classroomsVisit} {...viewProps} {...bankSelection} onSelectRoom={onSelectRoom} onSignIn={onSignIn} />}
       {page === "mistakes" && <MistakesView {...viewProps} />}
       {page === "insights" && <InsightsView {...viewProps} />}

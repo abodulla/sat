@@ -182,7 +182,8 @@ export function advanceSetup(
       !(setup.stage === "ready" && input.stage === "welcome") &&
       !(
         setup.role === "student" &&
-        (input.stage === "personalize" || input.stage === "welcome")
+        ((setup.stage === "welcome" && input.stage === "personalize") ||
+          (setup.stage === "personalize" && input.stage === "welcome"))
       ))
   )
     return null;

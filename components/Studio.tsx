@@ -278,7 +278,7 @@ export default function Studio() {
           <DisplayStatus prefs={prefs} />
           {draftError && <p role="alert">Draft storage unavailable. Keep this tab open until you save your work.</p>}
           <WorkspacePageContent alerts={prefs.display.alerts} key={controller.accountId + ":" + accountRole} controller={controller} data={data} dynamic={canSwitchExperience && dynamic}
-            dashboardLayout={studentAppearance.appearance.dashboard}
+            dashboardLayout={studentAppearance.appearance.dashboard} studentAccess={studentAppearance.access}
             appearanceSettings={accountRole && <>
               <DisplayControls prefs={prefs} role={accountRole} />
               {canSwitchExperience && (

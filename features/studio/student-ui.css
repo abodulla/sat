@@ -273,6 +273,10 @@
       top: 0;
       right: 0;
       background: url("/workspace-art/study-orbit.svg") center right / cover no-repeat;
+      /* Keep the orbit behind the weekly ring when the copy wraps. */
+      @media (max-width: 1150px) {
+        mask-image: radial-gradient(ellipse 184px 64% at right top, black 58%, transparent);
+      }
       border: none;
       border-radius: 0;
     }
@@ -374,7 +378,7 @@
   @media (max-width: 620px) {
     & .content .hybrid-student-dashboard {
       & .hybrid-student-hero {flex-direction: column; align-items: stretch;}
-      & .hybrid-student-hero::after {opacity: .4;}
+      & .hybrid-student-hero::after {mask-image: linear-gradient(to top, black, transparent 6rem); opacity: .4;}
       & .student-weekly-progress {
         display: flex;
         justify-content: space-between;

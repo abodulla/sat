@@ -457,3 +457,22 @@ export function studyPlanIsApplied(
     )
   );
 }
+
+// Existing tasks remain usable when access changes. Completion, deletion
+// and moving a task by hand do not request another adaptive schedule.
+export function addsGeneratedStudyPlan(previous: StudyTask[], next: StudyTask[]) {
+  const byId = new Map(previous.map(task => [task.id, task]));
+  return next.some(task => {
+    const plan = task.generatedPlan;
+    if (!plan) return false;
+    const old = byId.get(task.id);
+    byId.delete(task.id);
+    const source = old?.generatedPlan;
+    return !old || !source || source.key !== plan.key ||
+      source.sourceRevision !== plan.sourceRevision || source.kind !== plan.kind ||
+      source.roomId !== plan.roomId || source.assignmentId !== plan.assignmentId ||
+      old.category !== task.category || old.title !== task.title ||
+      old.estimatedMinutes !== task.estimatedMinutes ||
+      (old.scheduledFor !== task.scheduledFor && !plan.userScheduled);
+  });
+}

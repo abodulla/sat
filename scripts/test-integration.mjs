@@ -16,7 +16,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // CI starts two processes against the same build. Each process owns its own
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -329,6 +329,9 @@ const emailFixture = createServer(async(req,res)=>{
         res.end(JSON.stringify({ name: "application_error" }));
         return;
       }
+    } else if (message.subject === "Confirm your SAT Studio email change") {
+      assert.match(message.text, /code is [0-9a-f]{16}\./);
+      assert.doesNotMatch(message.text, /https?:\/\//);
     } else {
       assert.ok(["/?entry=verify", "/?entry=login", "/?entry=reset"]
         .some(entry => message.text.includes(entry)));
@@ -4265,7 +4268,12 @@ async function runCore() {
     ).get("token");
     assert.ok(browserVerificationToken);
     await approveTime(browserStudent.user,true,false);
+    await registerAccount("phase5-learner", {
+      name: "Second Diagnostic Learner", email: "second-diagnostic@example.test",
+      password: "second-diagnostic-fixture", role: "student",
+    });
     await runSatBrowserAcceptance({
+      phase5StudentCookie: cookieJars.get("phase5-learner"),
       base,
       verificationEmail:browserVerificationEmail,
       verificationPassword:browserVerificationPassword,
@@ -4315,8 +4323,7 @@ async function runCore() {
     assert.deepEqual(diagnosticSnapshot.latestDiagnostic.sections.map(({ section, correct, total }) =>
       [section, correct, total]), [["rw", 8, 8], ["math", 6, 8]]);
     assert.equal(diagnosticSnapshot.recentLoggedTests[0].total, 1350);
-    const { verifyRoleOnboarding } = await import("./test-onboarding-browser.mjs");
-    await verifyRoleOnboarding({ base, registerAccount, request, cookieFor: user => cookieJars.get(user) });
+
   }
 
   const secondRoomByTeacher = await request("/api/classrooms", {
@@ -4386,7 +4393,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (suite === "--phase-2" || suite === "--phase-3" || suite === "--phase-4") {
+  if (["--phase-2","--phase-3","--phase-4","--phase-5"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4395,10 +4402,19 @@ try {
   } else {
     await runCore();
   }
+  if (["--all", "--core", "--phase-5"].includes(suite)) {
+    const { verifyAccountSettings } = await import("./test-phase-5.mjs");
+    await verifyAccountSettings({request,registerAccount,base,cookieJars,emailMessages,
+      interruptWrite: () => { failNextAccountWrite = true; }});
+    if (process.env.SAT_BROWSER_TESTS === "1") {
+      const { verifyRoleOnboarding } = await import("./test-onboarding-browser.mjs");
+      await verifyRoleOnboarding({ base, registerAccount, request, cookieFor: user => cookieJars.get(user) });
+    }
+  }
   if (suite === "--all" || suite === "--phase-2") {
     await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   }
-  if (suite !== "--core"&&suite!=="--phase-4") {
+  if (["--all","--phase-2","--phase-3"].includes(suite)) {
     await (await import("./test-phase-3.mjs")).testPhase3({request,registerAccount,base,cookieJars});
   }
   if (["--phase-4","--phase-2","--all"].includes(suite)) {

@@ -159,3 +159,24 @@
 .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-catalog__footnote a{display:inline-flex;align-items:center;gap:4px;color:var(--v2-accent);text-decoration:underline;text-underline-offset:2px}
 @media(max-width:700px){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-options{grid-template-columns:1fr;gap:12px}.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog{gap:17px}.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-format-card>p{min-height:0}.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-history .exam-history-row{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-format-card{transition:none}.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .student-exam-catalog .student-exam-format-card:hover{transform:none}}
+
+.hybrid-student-dashboard .student-first-plan {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.hybrid-student-dashboard .student-first-plan li::marker {
+  color: var(--v2-muted);
+  font-weight: 700;
+}
+.hybrid-student-dashboard .student-first-plan .btn {
+  min-height: 36px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  padding-inline: 0;
+}

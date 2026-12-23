@@ -395,3 +395,28 @@
     scroll-behavior: auto !important;
   }
 }
+
+.role-layout.layout[data-workspace-theme][data-appearance-effects="circles"]:not([data-exam-session="active"]) > .main,
+.appearance-preview[data-appearance-effects="circles"] .appearance-preview__card {
+  --circle-tint: color-mix(in srgb, var(--appearance-accent, var(--v2-accent)) 7%, transparent);
+  background-image:
+    radial-gradient(circle at 98% 4rem, var(--circle-tint) 0 9rem, transparent 9.1rem),
+    radial-gradient(circle at 1% 22rem, var(--circle-tint) 0 12rem, transparent 12.1rem);
+  background-repeat: no-repeat;
+}
+.appearance-settings .security-fields {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 30rem;
+}
+.appearance-settings .security-fields :is(input, select, button) {
+  min-width: 0;
+  width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}

@@ -1,4 +1,5 @@
 import "server-only";
+import { hashToken } from "./credentials";
 import { kvGet, kvCompareAndSet } from "../storage";
 import { retryAtomicUpdate } from "../../domain/atomic-update";
 import { upgradeLegacyAccountRole } from "../../domain/account-legacy";
@@ -109,4 +110,11 @@ export async function ensureAccountRole(account: Account): Promise<Account> {
       ? Promise.resolve(false)
       : kvCompareAndSet(`user:${account.id}`,previous,next),
   );
+}
+
+/** A reserved or retired address must never resolve to a different current mailbox. */
+export async function accountForEmail(email: string) {
+  const id = await kvGet<string>("email:" + hashToken(email));
+  const account = id ? await kvGet<Account>("user:" + id) : null;
+  return account && !account.deletedAt && account.email === email ? account : null;
 }

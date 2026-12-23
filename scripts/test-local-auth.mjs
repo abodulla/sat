@@ -715,14 +715,17 @@ async function run() {
           // An expired session can replace the document before Chromium keeps
           // the response body. Inspect the real server bytes before forwarding
           // them unchanged. Page-level outage fixtures are checked below.
-          const response = await route.fetch({ maxRedirects: 0 });
+          // A reused loopback connection can reset during a reconnect. Only
+          // retry this read. Never print Playwright request headers on failure.
           try {
+            const response = await route.fetch({ maxRedirects: 0, maxRetries: 2 });
             assertSafeBody(await response.text(), "Browser session response");
             inspected.add(request);
+            await route.fulfill({ response });
           } catch {
             browserIssues.push("session response credential check failed");
+            await route.abort().catch(() => {});
           }
-          return route.fulfill({ response });
         });
         const page = await context.newPage();
         page.setDefaultTimeout(30000);
@@ -868,6 +871,23 @@ async function run() {
         assert.equal(await learner.getByLabel("Grade",{exact:true}).inputValue(),"Grade 11");
         await next();
         await learner.getByRole("heading",{name:"Your study goals"}).waitFor();
+        await finishAuthChecks(learner);
+        await learner.getByRole("button",{name:"Sign in",exact:true}).click();
+        await learner.getByRole("button",{name:"Create account",exact:true}).click();
+        await learner.getByRole("button",{name:"Discard draft",exact:true}).click();
+        assert.equal(await learner.evaluate(()=>sessionStorage.getItem("sat-registration-v1")),null);
+        assert.equal(await learner.locator("#auth-email").inputValue(),"");
+        await learner.getByLabel("Private invitation link").fill(signupUrl);
+        await learner.getByRole("button",{name:"Use a different invitation"}).click();
+        assert.equal(await learner.getByLabel("Private invitation link").inputValue(),"");
+        await learner.getByLabel("Private invitation link").fill(signupUrl);
+        await learner.locator("#auth-email").fill(uiEmail);
+        await learner.locator("#auth-password").fill(oldPassword);
+        await learner.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
+        await next();
+        await next();
+        assert.equal(await learner.getByLabel("Full name",{exact:true}).inputValue(),"");
+        assert.equal(await learner.getByLabel("Grade",{exact:true}).inputValue(),"");
         await finishAuthChecks(learner);
         await learner.close();
         console.log("PASS: interrupted student account, role and profile resume after Google cancellation redirects.");

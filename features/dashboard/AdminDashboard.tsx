@@ -113,7 +113,16 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
             id:"audit",title:"Inspect permission activity",
             description:"Review recent account role changes without exposing student workspaces.",
             context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
-            actionLabel:"View activity",onAction:()=>document.getElementById("admin-permission-activity")?.scrollIntoView({behavior:"smooth",block:"start"}),
+            actionLabel:"View activity",onAction:()=>{
+              const activityPanel=document.getElementById("admin-permission-activity");
+              activityPanel?.focus({preventScroll:true});
+              activityPanel?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
+            },
+          },
+          {
+            id:"preferences",title:"Adjust workspace appearance",
+            description:"Choose your theme, text size and motion preferences.",
+            actionLabel:"Open settings",onAction:()=>navigate("settings"),
           },
         ]}/>
       </DashboardPanel>
@@ -135,7 +144,7 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
           : "No staff requests are waiting for your approval."}</p>}
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
-    <div id="admin-permission-activity" className="dash-scroll-anchor">
+    <div id="admin-permission-activity" className="dash-scroll-anchor" tabIndex={-1} role="region" aria-label="Recent permission changes">
     <DashboardPanel title="Recent permission changes"
       detail="Changes to recently indexed accounts"
       action={<button type="button" className="btn ghost small" onClick={refresh} disabled={loading}>

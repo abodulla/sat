@@ -704,7 +704,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           url: "**/api/consent-links?kind=parent",
           loading: "Loading family connections",
           error: "Family connections unavailable",
-          content: ".family-overview-metrics, .family-workspace .role-operation-empty",
+          content: ".family-overview-metrics, .family-workspace .role-start",
         },
         center: {
           url: "**/api/consent-links?kind=center",

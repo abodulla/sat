@@ -1,4 +1,5 @@
 "use client";
+import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -153,6 +154,10 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
+          {screen === "overview" && !linked.length && accountId && (
+            <RoleStart role="center" accountId={accountId} navigate={navigate}
+              pending={links.some((link) => link.status === "pending")} />
+          )}
           {(screen === "overview" || screen === "students") && <div className="role-operation-metrics">
             <div className="card">
               <span>
@@ -176,7 +181,7 @@ export function CenterWorkspace({
           {screen === "overview" && (
             <>
               <div className="center-highlight-grid">
-                <button
+                {linked.length > 0 && <button
                   className="card center-action"
                   type="button"
                   onClick={() => navigate("center-instructors")}
@@ -187,7 +192,7 @@ export function CenterWorkspace({
                   <span>
                     Open instructors <ArrowRight size={15} />
                   </span>
-                </button>
+                </button>}
                 <button
                   className="card center-action"
                   type="button"

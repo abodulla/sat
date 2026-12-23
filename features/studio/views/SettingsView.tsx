@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
 import { SectionHeading } from "@/components/ui/StudioUI";
+import { AccountSecurity } from "./AccountSecurity";
 import { GoogleAccess } from "../onboarding/GoogleAccess";
 import { RoleSettings } from "@/features/dashboard/RoleSettings";
 import { RequestAccessPanel } from "@/features/access/RequestAccessPanel";
@@ -60,6 +61,9 @@ export function SettingsView(props: SettingsProps) {
       {setup.specialty&&<p>Teaching focus · {setup.specialty}</p>}
     </section>}
     {props.accountRole !== "student" && props.appearanceSettings}
+    {props.accountId && props.mode === "cloud" && <AccountSecurity key={props.accountId}
+      accountId={props.accountId} linked={Boolean(props.googleLinked)}
+      disabled={Boolean(props.saving || props.cloudConflict || props.cloudSaveError || props.restoreBusy || props.profileBusy || props.workspaceExperienceBusy)}/>}
     {google}</>;
 }
 function ProfileSettings(props: SettingsProps) {
@@ -137,6 +141,7 @@ function StudentSettings({
             ["student-workspace-setting", "Workspace"],
             ["appearance-heading", "Appearance"],
             ["student-recovery", "Data recovery"],
+            ["security-heading", "Sign-in details"],
           ].map(([id, label]) => (
             <button key={id} type="button" onClick={() => {
               const target = document.getElementById(id);

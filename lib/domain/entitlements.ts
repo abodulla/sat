@@ -43,7 +43,7 @@ export const APPEARANCE_CHOICES = {
   speed: ["quick", "slow"],
   buttons: ["square", "rounded", "pill"],
   shadows: ["off", "soft", "raised"],
-  effects: ["plain"],
+  effects: ["plain", "circles"],
   dashboard: ["study", "progress"],
   sidebar: ["compact", "collapsed"],
   chartPalette: ["high-contrast", "monochrome"],

@@ -125,3 +125,20 @@ test("five-step signup stores private profile choices and keeps privileges serve
   assert.equal(parseSetup({ profile: { tutor: "true" } }, "instructor"), null);
   assert.equal(parseSetup({ ...tutor, approved: true }, "instructor"), null);
 });
+
+test("setup advances only between adjacent pages or to a final completion", () => {
+  const ready = parseSetup({ profile: {} }, "student")!;
+  const move = (setup: typeof ready, stage: string) =>
+    advanceSetup(setup, { stage, expectedRevision: setup.revision });
+  assert.equal(move(ready, "personalize"), null);
+  const welcome = move(ready, "welcome")!;
+  assert.equal(move(welcome, "welcome"), null);
+  const personalize = move(welcome, "personalize")!;
+  assert.equal(move(personalize, "personalize"), null);
+  const back = move(personalize, "welcome")!;
+  assert.equal(back.revision, 3);
+  const done = move(back, "complete")!;
+  assert.equal(done.revision, 4);
+  for (const stage of ["complete", "welcome", "personalize", "ready"])
+    assert.equal(move(done, stage), null);
+});

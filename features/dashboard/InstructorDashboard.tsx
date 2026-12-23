@@ -1,4 +1,5 @@
 "use client";
+import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 
 import {
@@ -86,6 +87,7 @@ async function loadInstructorData(
 }
 
 type InstructorDashboardProps = {
+  accountId: string | null;
   navigate: (page: Page) => void;
   openClassroom: (
     id: string,
@@ -135,7 +137,7 @@ const TEACHING_TOOLS = [
 
 /** Data is read from instructor-scoped endpoints; the dashboard never invents students or results. */
 export function InstructorDashboard({
-  alerts, navigate,
+  accountId, alerts, navigate,
   openClassroom,
 }: InstructorDashboardProps & { alerts: import("@/lib/domain/display").Display["alerts"] }) {
   const { data, error, loading, refresh } =
@@ -220,6 +222,10 @@ export function InstructorDashboard({
       )}
       {data && (
         <>
+          {!rooms.length && accountId && (
+            <RoleStart role="instructor" accountId={accountId} navigate={navigate} />
+          )}
+          {rooms.length > 0 && <>
           <div
             className="dash-stats instructor-overview-stats"
             aria-label="Teaching activity"
@@ -305,10 +311,8 @@ export function InstructorDashboard({
                 <div className="instructor-priorities-empty">
                   <CheckCircle2 size={24} aria-hidden="true" />
                   <div>
-                    <strong>{rooms.length ? "No setup tasks pending" : "Ready for your first class?"}</strong>
-                    <p>{rooms.length
-                      ? "All classrooms have activities and no enrollment requests are waiting."
-                      : "Create a classroom to invite learners and publish activities."}</p>
+                    <strong>No setup tasks pending</strong>
+                    <p>All classrooms have activities and no enrollment requests are waiting.</p>
                   </div>
                   <button
                     type="button"
@@ -399,7 +403,6 @@ export function InstructorDashboard({
               </button>
             }
           >
-            {rooms.length ? (
               <div className="instructor-room-grid">
                 {rooms.slice(0, 6).map((room) => (
                   <article className="instructor-room-card" key={room.id}>
@@ -450,25 +453,8 @@ export function InstructorDashboard({
                   </article>
                 ))}
               </div>
-            ) : (
-              <div className="instructor-priorities-empty">
-                <GraduationCap size={25} aria-hidden="true" />
-                <div>
-                  <strong>Create your first SAT classroom.</strong>
-                  <p>
-                    Create a classroom, share its private enrollment code, and review student requests.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => navigate("classrooms")}
-                >
-                  Create classroom
-                </button>
-              </div>
-            )}
           </DashboardPanel>
+          </>}
 
           <DashboardPanel
             className="instructor-toolkit-panel"

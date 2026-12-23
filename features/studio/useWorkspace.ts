@@ -302,8 +302,34 @@ export function useWorkspace({
   async function advanceAccountSetup(stage: AccountSetup["stage"]) {
     const accountId = cloudAccountId.current;
     if (!accountId || !accountSetup || signingOut.current) throw Error("Reopen your account.");
-    const {setup} = await req<{setup:AccountSetup}>("/api/auth/setup","PUT",
-      {stage,expectedRevision:accountSetup.revision},{accountId,timeoutMs:15000});
+    const nextRevision = accountSetup.revision + 1;
+    const matches = (value: AccountSetup) =>
+      value?.role === accountSetup.role && value.stage === stage && value.revision === nextRevision;
+    let setup: AccountSetup;
+    try {
+      const result = await req<{setup:AccountSetup}>("/api/auth/setup","PUT",
+        {stage,expectedRevision:accountSetup.revision},{accountId,timeoutMs:15000});
+      if (!matches(result.setup)) throw Error("Could not confirm the saved setup.");
+      setup = result.setup;
+    } catch (error) {
+      // The write may have committed even if the reply was interrupted. Confirm
+      // the exact transition without replaying the write or hydrating a different user.
+      if (error instanceof ApiError && error.status < 500 && error.status !== 409) throw error;
+      const session = await req<{user:SessionAccount|null}>("/api/auth/me","GET",undefined,{timeoutMs:10000})
+        .catch(() => null);
+      if (!session) throw Error("Could not confirm your setup. Check your connection and try again.");
+      const { user } = session;
+      if (user?.id !== accountId || user.role !== accountRole || !user.emailVerified) {
+        if (cloudAccountId.current === accountId) setSessionExpired(true);
+        throw Error("Your session changed. Sign in again.");
+      }
+      if (!user.setup || !matches(user.setup)) {
+        if (user.setup?.revision !== accountSetup.revision)
+          throw Error("Setup changed elsewhere. Reload to continue.");
+        throw Error("Setup was not saved. Please try again.");
+      }
+      setup = user.setup;
+    }
     if (cloudAccountId.current !== accountId || signingOut.current) throw Error("Account changed.");
     setAccountSetup(setup);
   }

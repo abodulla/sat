@@ -1,5 +1,6 @@
 "use client";
 
+import type { EntitlementDecision } from "@/lib/domain/entitlements";
 import { DateInput } from "@/components/molecules/DateInput";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
@@ -40,7 +41,7 @@ const filters: { id: TaskFilter; label: string }[] = [
 ];
 
 export function PlanView({
-  accountId, openLessonForMistake, addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask, alertTaskId,
+  accountId, planSetup, access, openLessonForMistake, addTask, navigate, focusPractice, data, taskText, taskCategory, showExamTask, alertTaskId,
   setTaskText, setTaskCategory, toggleTask, deleteTask, changeData,
   showToast, mode, cloudConflict, openClassroom, examHistoryLoading, examHistoryError,
 }: Pick<StudioViewProps,
@@ -48,7 +49,7 @@ export function PlanView({
   | "taskCategory" | "setTaskText" | "setTaskCategory" | "toggleTask"
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
-> & { showExamTask: boolean; alertTaskId?: string }) {
+> & { showExamTask: boolean; alertTaskId?: string; planSetup: boolean; access?: EntitlementDecision }) {
   const coursework = useStudyCommitments(mode === "cloud", accountId);
   const today = localDateKey();
   // Resolve the alert against the account's current schedule only on entry.
@@ -69,6 +70,13 @@ export function PlanView({
   }, []);
   const [taskMinutes, setTaskMinutes] = useState("20");
   const plannerRef = useRef<HTMLDivElement>(null);
+  function focusPlanSetup() {
+    plannerRef.current?.focus({ preventScroll: true });
+    plannerRef.current?.scrollIntoView({ block: "start" });
+  }
+  useEffect(() => {
+    if (planSetup) focusPlanSetup();
+  }, [planSetup]);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
   const focusChecklist = useRef(false);
   const calendar = useStudyCalendar({ data, onChange: changeData, onToast: showToast, onFocus: focusPractice }, coursework.items);
@@ -146,10 +154,7 @@ export function PlanView({
       <div><h2>Study Planner</h2><p>Choose a day to review or add tasks.</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn secondary" onClick={() => navigate("calendar")}><CalendarDays size={16} aria-hidden="true" /> Calendar</button>
-        <button type="button" className="btn primary" onClick={() => {
-          plannerRef.current?.focus({ preventScroll: true });
-          plannerRef.current?.scrollIntoView({ block: "start" });
-        }}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
+        <button type="button" className="btn primary" onClick={focusPlanSetup}><CalendarClock size={16} aria-hidden="true" /> Build study plan</button>
       </div>
     </header>
 
@@ -306,7 +311,7 @@ export function PlanView({
 
     <div ref={plannerRef} tabIndex={-1} role="group" aria-label="Plan setup" style={{ scrollMarginTop: "8rem" }}>
       <AdaptiveStudyPlanPanel
-        data={data} coursework={coursework} cloudConflict={cloudConflict}
+        accountId={accountId} access={access} data={data} coursework={coursework} cloudConflict={cloudConflict}
         evidenceLoading={examHistoryLoading} evidenceError={examHistoryError}
         onChange={changeData} onToast={showToast} onOpenClassroom={openClassroom}
         onOpenCalendar={() => navigate("calendar")}

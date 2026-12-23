@@ -1,3 +1,4 @@
+import { addsGeneratedStudyPlan } from "@/lib/domain/study-planning";
 import { retainsPracticeHints } from "@/lib/domain/practice-reflection";
 import { verifyPracticeChanges } from "@/lib/server/practice-receipts";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
@@ -65,6 +66,8 @@ export async function PUT(req: NextRequest) {
       // same record protected by the conditional write, never browser claims.
       if (JSON.stringify(current.vocabulary ?? []) !== JSON.stringify(next.vocabulary ?? []))
         await requireFeature(user, "study.vocabulary");
+      if (addsGeneratedStudyPlan(current.tasks, next.tasks))
+        await requireFeature(user, "study.adaptive", true);
     });
     await recordPlatformActivity("workspace-save").catch(() => {
       console.warn("Platform activity counter unavailable for workspace save.");

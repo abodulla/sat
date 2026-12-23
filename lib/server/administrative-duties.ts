@@ -1,7 +1,7 @@
 import "server-only";
 import { kvGet, kvSetNX, kvCompareAndSet, rateLimited } from "./storage";
 import { loggedInAccount } from "./auth/sessions";
-import { hashToken } from "./auth/credentials";
+import { accountForEmail } from "./auth/accounts";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { isPrimaryAdminId } from "../domain/admin-access";
 import { retryAtomicUpdate } from "../domain/atomic-update";
@@ -177,9 +177,7 @@ export async function coverage(
           if (typeof input.expiresAt !== "number")
             reject("Set an expiration time.");
           const dates = windowFor(input, now);
-          const id = await kvGet<string>(
-            "email:" + hashToken(input.email.trim().toLowerCase()),
-          );
+          const id = (await accountForEmail(input.email.trim().toLowerCase()))?.id;
           if (!id || id === actor.id)
             reject("Choose another active instructor.");
           const staff = await recipient(id, input.expiresAt);

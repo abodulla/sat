@@ -42,16 +42,15 @@ export function AdminCentersDirectoryPanel({accountId}:{accountId?:string|null})
           </div>
           {accountId&&<CenterReview target={center.id} accountId={accountId}/>}
           {accountId&&<SponsoredSeats center={center.id} accountId={accountId}/>}
-          <span className="tag">Learning center</span>
         </article>)}
       </div>:data&&<p className="muted">No learning center accounts on this page.</p>}
-    <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>
+    {(page > 0 || data?.hasMore) && <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>
       <button type="button" className="btn secondary small" disabled={loading||page===0}
         onClick={()=>setPage(value=>Math.max(0,value-1))}><ChevronLeft size={16}/> Previous</button>
       <span className="muted" aria-live="polite">Page {page+1}{data?" · "+data.totalIndexed+" indexed":""}</span>
       <button type="button" className="btn secondary small" disabled={loading||!data?.hasMore}
         onClick={()=>setPage(value=>value+1)}>Next <ChevronRight size={16}/></button>
-    </div>
-    {data&&<p className="muted" style={{fontSize:12,marginTop:12}}>{data.note}</p>}
+    </div>}
+    {data&&<p className="muted" style={{marginTop:12}}>Missing a center? Look up its exact email in User Management. Older accounts also appear after signing in.</p>}
   </section>;
 }

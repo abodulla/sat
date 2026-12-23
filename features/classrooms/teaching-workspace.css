@@ -963,11 +963,39 @@
 .role-instructor .teaching-results-table {
   overflow-x: auto;
 }
-.role-instructor .teaching-results-table table {
-  min-width: 38rem;
+.role-layout .class-results summary { padding-block: 12px; cursor: pointer; }
+.class-results-roster { container-type: inline-size; }
+.class-results-roster table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
-.role-instructor .teaching-results-table :is(td, th) {
-  padding-inline-end: 14px;
+.class-results-roster :is(th,td) { padding: 10px 8px; }
+.class-results-roster tbody tr { border-top: 1px solid var(--v2-border); }
+.class-results-roster td > span { display: none; }
+@container (max-width: 36rem) {
+  .class-results-roster :is(table,tbody) { display: block; }
+  .class-results-roster thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .class-results-roster tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding-block: 14px;
+  }
+  .class-results-roster th[scope="row"] { grid-column: 1 / -1; }
+  .class-results-roster tbody :is(th,td) { padding: 0; }
+  .class-results-roster td > span {
+    display: block;
+    font-size: 12px;
+    color: var(--v2-muted);
+  }
 }
 .role-instructor .teaching-results-table:focus-visible {
   outline: 2px solid var(--v2-accent);

@@ -20,7 +20,7 @@ const destinations = [
   ["question-bank", "Question Bank", "Question Bank"],
   ["concepts", "Lessons", "Browse SAT lessons"],
   ["vocabulary", "Vocabulary", "Vocabulary flashcards"],
-  ["methodology", "SAT Resources", "Study guide and tools"],
+  ["methodology", "SAT Resources", "SAT Resources"],
   ["mistakes", "Mistake-to-Mastery", "Mistake-to-Mastery"],
   ["insights", "Analytics", "Performance analytics"],
   ["history", "Score Progress", /score progress/i],
@@ -33,7 +33,7 @@ const destinations = [
   ["student-messages", "Messages", "Instructor messages"],
   ["tutor", "AI Study Tutor", "Ask the AI Study Tutor"],
   ["agent", "AI Study Agent", "AI Study Agent"],
-  ["student-notifications", "Notifications", "Study and classroom updates"],
+  ["student-notifications", "Notifications", "Notifications"],
   ["student-parent-access", "Parent Connections", "Parent Connections"],
   ["billing", "Plans & Billing", "Plans & billing"],
   ["settings", "Profile & Settings", "Personal information"],
@@ -111,6 +111,21 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         } else {
           assert.ok(!image.includes("/workspace-art/student-"), "Dynamic keeps its own background");
         }
+      }
+      if (id === "methodology" && viewport.width <= 360) {
+        const tabs = await main.locator(".sat-guide__tabs button").evaluateAll(buttons =>
+          buttons.map(button => {
+            const rect = button.getBoundingClientRect();
+            const range = document.createRange();
+            const text = Array.from(button.childNodes).find(node =>
+              node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+            range.selectNodeContents(text);
+            return { top: rect.top, label: button.innerText, height: rect.height,
+              fits: button.scrollWidth <= button.clientWidth + 1, lines: range.getClientRects().length };
+          }));
+        assert.equal(tabs.length, 4);
+        assert.equal(new Set(tabs.map(tab => tab.top)).size, 2, "Resource tabs span two rows");
+        assert.ok(tabs.every(tab => tab.fits && tab.height >= 44 && tab.lines <= 2), JSON.stringify(tabs));
       }
       if (id === "help" && viewport.width <= 360) {
         const icons = main.locator(".help-center__topic-icon svg");
@@ -581,7 +596,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         "exam-launch": "Exam setup",
         "question-bank-math": "Question Bank Math topics",
         "question-drill": "Question Bank drill",
-        methodology: "Study guide and tools",
+        methodology: "SAT Resources",
         "sat-resources": "Official SAT Resources",
         "adaptive-study-plan": "Adaptive Study Plan",
         "add-test": "Log a score",

@@ -19,6 +19,15 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
   const [status, setStatus] = useState("all");
   const [until,setUntil]=useState("");
   const [query, setQuery] = useState("");
+  const [dateReset, setDateReset] = useState(0);
+  const [invalidDate, setInvalidDate] = useState(false);
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setUntil("");
+    setInvalidDate(false);
+    setDateReset(value => value + 1);
+  }
   if (!child.shareAssignments)
     return (
       <section className="card role-operation-empty">
@@ -29,12 +38,12 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           separately under Parent Connections in their student workspace.
         </p>
         <p className="muted">
-          Assignment sharing covers class names, titles, due dates, submission times and status. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
+          Assignment sharing covers class names, titles, due dates, submission times, status and released feedback summaries. Numeric results also require score sharing. Answers and teacher notes stay with the learner.
         </p>
       </section>
     );
   const assignments = child.assignments ?? [];
-  const filtered = assignments.filter(
+  const filtered = invalidDate ? [] : assignments.filter(
     (item) =>
       (!until||Boolean(item.dueAt&&Date.parse(item.dueAt)<=new Date(until+"T23:59:59.999").getTime()))&& (status === "all" || item.status === status) &&
       (item.title + " " + item.roomName)
@@ -43,41 +52,34 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
   );
   return (
     <>
-      <div className="family-stat-grid">
+      <div className="family-stat-grid assignment-totals">
         <div className="card">
           <small>Classroom assignments</small>
           <strong>{assignments.length}</strong>
-          <span>Published in enrolled classes</span>
         </div>
         <div className="card">
           <small>Submitted</small>
           <strong>
             {assignments.filter((item) => item.status === "submitted").length}
           </strong>
-          <span>Saved classroom submissions</span>
         </div>
         <div className="card">
           <small>Pending</small>
           <strong>
             {assignments.filter((item) => item.status === "pending").length}
           </strong>
-          <span>Still open or without a deadline</span>
         </div>
         <div className="card">
           <small>Overdue</small>
           <strong>
             {assignments.filter((item) => item.status === "overdue").length}
           </strong>
-          <span>Deadline passed without submission</span>
         </div>
       </div>
       <section className="card family-insight">
         <h3>
           <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
         </h3>
-        <p>
-          For personal study dates and task counts, open Study Calendar.
-        </p>
         <div className="family-filters">
           <label className="field">
             <span>Find an assignment</span>
@@ -100,12 +102,18 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
               <option value="submitted">Submitted</option>
             </select>
           </label>
+          <label className="field">
+            <span>Due by</span>
+            <DateInput key={dateReset} aria-label="Due by" value={until}
+              onChange={setUntil} onInvalidChange={setInvalidDate} />
+          </label>
+          <button type="button" className="btn ghost small" onClick={clearFilters}
+            disabled={!query && status === "all" && !until && !invalidDate}>
+            Clear filters
+          </button>
         </div>
-          <label className="field">Due by<DateInput value={until} onChange={setUntil}/></label>
-        {filtered.length > 0 && (
-          <p role="status">
-            Showing {filtered.length} of {assignments.length} · Overdue work appears first.
-          </p>
+        {!invalidDate && assignments.length > 0 && (
+          <p role="status">Showing {filtered.length} of {assignments.length} assignments</p>
         )}
         <div className="role-operation-cards">
           {filtered.map((item) => (
@@ -160,16 +168,16 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
               )}
             </article>
           ))}
-          {!filtered.length && (
+          {!invalidDate && !filtered.length && (
             <p className="role-operation-status" role="status">
               {assignments.length
-                ? <>No assignments match these filters. <button type="button" className="btn ghost small" onClick={() => { setQuery(""); setStatus("all"); }}>Clear filters</button></>
+                ? "No assignments match these filters."
                 : "No assignments in the learner's approved classrooms yet."}
             </p>
           )}
         </div>
         <p className="muted">
-          The learner controls this permission. Question content, answers, private notes and teacher comments are not shared.
+          The learner controls this permission. Question content, answers, private notes and private teacher comments are not shared.
         </p>
       </section>
     </>

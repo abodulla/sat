@@ -532,15 +532,15 @@ export async function runSatBrowserAcceptance({
     const adminRouteChecks = [
       {label:"Role Permissions", heading:"Role Permissions"},
       {label:"Staff Approvals", heading:"Staff Approvals"},
-      {label:"Learning Centers", heading:"Learning Center Management"},
+      {label:"Learning Centers", heading:"Learning Centers"},
       {label:"Classroom Directory", heading:"Classroom Directory"},
       {label:"Content Governance", heading:"Content Governance"},
       {label:"Security Center", heading:"Security Center"},
       {label:"Permission Activity", heading:"Permission Activity"},
       {label:"Database Reliability", heading:"Database Reliability", panelHeading:"Storage reliability checks"},
-      {label:"Backup & Recovery", heading:"Backup and Recovery", panelHeading:"Workspace recovery readiness"},
+      {label:"Backup & Recovery", heading:"Backup & Recovery", panelHeading:"Workspace recovery readiness"},
       {label:"Platform Analytics", heading:"Platform Analytics", panelHeading:"Platform overview"},
-      {label:"Integrations", heading:"System Integrations", panelHeading:"External service configuration"},
+      {label:"Integrations", heading:"Integrations", panelHeading:"External service configuration"},
       {label:"User Management", heading:"Registered accounts"},
     ];
     for (const route of adminRouteChecks) {
@@ -822,7 +822,7 @@ export async function runSatBrowserAcceptance({
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Notifications", level: 2, exact: true }).waitFor();
     await student.getByText(/\d+ unread private message/).waitFor({ timeout: 20000 });
     await student.getByRole("button",{name:"Open messages"}).click();
     await student.getByRole("heading",{name:"Instructor messages",exact:true}).waitFor();
@@ -845,7 +845,7 @@ export async function runSatBrowserAcceptance({
     if (await personalGroup.getAttribute("aria-expanded") === "false")
       await personalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Notifications", level: 2, exact: true }).waitFor();
     await student.getByText("Math check-in", { exact: true }).waitFor();
     await student.getByRole("button", { name: "Mark all read" }).click();
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
@@ -854,7 +854,7 @@ export async function runSatBrowserAcceptance({
     if (await reopenedPersonalGroup.getAttribute("aria-expanded") === "false")
       await reopenedPersonalGroup.click();
     await student.getByRole("button", { name: "Notifications", exact: true }).click();
-    await student.getByRole("heading", { name: "Study and classroom updates", exact: true }).waitFor();
+    await student.getByRole("heading", { name: "Notifications", level: 2, exact: true }).waitFor();
     await student.getByRole("button", { name: /Unread \(0\)/ }).waitFor();
     await student.getByRole("button", { name: /Unread \(0\)/ }).click();
     await student.getByRole("heading", { name: "You're all caught up!", exact: true }).waitFor();

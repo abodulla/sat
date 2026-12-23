@@ -42,7 +42,21 @@ export function StudentMessagesView({
   onToast,
 }: Props) {
   const [conversations, setConversations] = useState<ConversationPreview[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState("");
+  const [requestedRoomId, setRequestedRoomId] = useState(initialRoomId);
+  // Opening a thread marks it read. Wait for approved membership and never
+  // substitute another conversation when a requested room disappears.
+  const selected = conversations.find(
+    ({ room }) => room.id === requestedRoomId,
+  );
+  const selectedRoomId = selected?.room.id ?? "";
+  const activeConversation = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const button = activeConversation.current;
+    const list = button?.parentElement;
+    if (button && list && list.scrollWidth > list.clientWidth) {
+      button.scrollIntoView({ inline: "nearest", block: "nearest" });
+    }
+  }, [selectedRoomId]);
   const [threads, setThreads] = useState<Record<string, ThreadView>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -98,13 +112,7 @@ export function StudentMessagesView({
       if (!mounted.current || controller.signal.aborted) return;
       setConversations(previews);
       const availableRooms = new Set(rooms.map((room) => room.id));
-      // Opening a thread marks it read. Never substitute another conversation
-      // when the classroom from an alert is no longer approved.
-      setSelectedRoomId((current) => {
-        const requested = current || initialRoomId;
-        if (!requested) return previews[0]?.room.id ?? "";
-        return availableRooms.has(requested) ? requested : "";
-      });
+      setRequestedRoomId(current => current || previews[0]?.room.id || "");
       setThreads((current) =>
         Object.fromEntries(
           Object.entries(current).filter(([id]) => availableRooms.has(id)),
@@ -124,7 +132,7 @@ export function StudentMessagesView({
     } finally {
       if (mounted.current && !controller.signal.aborted) setLoading(false);
     }
-  }, [accountId, initialRoomId]);
+  }, [accountId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -309,9 +317,6 @@ export function StudentMessagesView({
     }
   };
 
-  const selected = conversations.find(
-    (item) => item.room.id === selectedRoomId,
-  );
   return (
     <div
       className="dash-page role-operation-page"
@@ -337,6 +342,11 @@ export function StudentMessagesView({
       {error && (
         <p className="dash-warning" role="alert">
           {error}
+        </p>
+      )}
+      {!loading && !error && requestedRoomId && !selected && (
+        <p role="alert" className="dash-warning">
+          This conversation is no longer available. Check your classroom enrollment.
         </p>
       )}
       {loading && conversations.length === 0 ? (
@@ -379,11 +389,12 @@ export function StudentMessagesView({
                 <button
                   key={room.id}
                   type="button"
+                  ref={selectedRoomId === room.id ? activeConversation : undefined}
                   aria-pressed={selectedRoomId === room.id}
                   className={
                     selectedRoomId === room.id ? "btn secondary" : "btn ghost"
                   }
-                  onClick={() => setSelectedRoomId(room.id)}
+                  onClick={() => setRequestedRoomId(room.id)}
                   style={{ textAlign: "left", display: "grid", gap: 3 }}
                 >
                   <strong>{room.teacherName}</strong>
@@ -409,7 +420,7 @@ export function StudentMessagesView({
               ))}
             </nav>
             {!selected ? (
-              <p role="status">That conversation is unavailable. Choose another classroom.</p>
+              <p role="status">Choose another classroom to open its conversation.</p>
             ) : <section
               className="student-private-messages-thread"
               aria-label={`Conversation with ${selected?.room.teacherName ?? "instructor"}`}

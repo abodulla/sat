@@ -160,11 +160,9 @@ export function StudentNotificationsView({
           });
         }
 
-        // The preview endpoint enforces approved membership server-side.
-        // Do not gate actionable alerts on a potentially stale client summary
-        // status; a pending member receives 403 from the protected preview API.
+        // Only preview approved classrooms. The endpoints recheck current access.
         const studentRooms = (classroomResponse.classrooms ?? []).filter(
-          (room) => room.role === "student",
+          (room) => room.role === "student" && room.status === "approved",
         );
         const messagePreviews = await Promise.all(
           studentRooms.map(async (room) => {
@@ -178,7 +176,7 @@ export function StudentNotificationsView({
               );
               return { room, unreadCount: Number(result.unreadCount ?? 0), lastMessage: result.thread.messages.at(-1) ?? null };
             } catch {
-              if (room.status === "approved") incomplete = true;
+              incomplete = true;
               return null;
             }
           }),
@@ -212,7 +210,7 @@ export function StudentNotificationsView({
               );
               return { room, detail: response.room };
             } catch {
-              if (room.status === "approved") incomplete = true;
+              incomplete = true;
               return null;
             }
           }),
@@ -348,7 +346,7 @@ export function StudentNotificationsView({
     >
       <header className="role-operation-header">
         <div>
-          <h2>Study and classroom updates</h2>
+          <h2>Notifications</h2>
           <p>Check your study tasks, assignments and instructor messages.</p>
         </div>
 

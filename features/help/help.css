@@ -191,3 +191,13 @@
   }
   .role-layout .help-center__topics a > svg { display: none; }
 }
+
+.role-layout .help-center details > .btn {
+  white-space: normal;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+.role-layout .help-center details > .btn svg { flex: none; }

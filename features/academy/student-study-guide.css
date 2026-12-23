@@ -81,8 +81,8 @@
 @media(max-width:700px){.role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__aside{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:580px){
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide{gap:13px}
-  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__tabs{width:100%}
-  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__tabs button{flex:1;padding:8px 6px;font-size:12px}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__tabs button{min-width:0;min-height:44px;padding:8px 6px;font-size:12px;gap:5px;line-height:1.35}
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__tabs button svg{flex:none;width:16px}
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__step{grid-template-columns:30px minmax(0,1fr);gap:10px}
   .role-layout.role-student[data-workspace-theme]:not([data-exam-session="active"]) .sat-guide .sat-guide__step-number{width:30px;height:30px;font-size:12px}
@@ -98,6 +98,3 @@
 .sat-guide .sat-guide__graph p { line-height: 1.6; margin: 12px 0; color: var(--v2-muted); }
 .sat-guide .sat-guide__graph .field { display: grid; gap: 6px; }
 .sat-guide .sat-guide__graph .academy-graph { background: #101c34; min-height: auto; }
-@media (max-width: 530px) {
-  .sat-guide .sat-guide__tabs button:last-child { flex-basis: 100%; }
-}

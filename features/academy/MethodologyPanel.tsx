@@ -35,7 +35,7 @@ const learningSteps = [
   {
     title:"Build exam pacing", Icon:Clock3,
     detail:"Use compact practice for timed modules, then take a full-length SAT Studio exam with a scheduled break. Try adaptive practice or use Bluebook for official tests.",
-    actions:[{label:"SAT Exam Simulator",page:"exams"}],
+    actions:[{label:"SAT Exams",page:"exams"}],
   },
 ] satisfies {title:string;Icon:typeof Target;detail:string;actions:{label:string;page:Page}[]}[];
 
@@ -88,7 +88,7 @@ function ExamStructure({onNavigate}:{onNavigate:(page:Page)=>void}){
   const testMinutes=SAT_PRACTICE_MODULES.reduce((total,item)=>total+item.durationSeconds,0)/60;
   const breakMinutes=SAT_BREAK_SECONDS/60;
   return <section className="card sat-guide__structure" aria-labelledby="sat-guide-format">
-    <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Clock3 size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-format">Digital SAT format</h3></div>
+    <div className="sat-guide__card-title"><span className="sat-guide__section-icon"><Clock3 size={21} strokeWidth={1.8} aria-hidden="true"/></span><h3 id="sat-guide-format">Full SAT Studio simulation</h3></div>
     <div className="sat-guide__format-metrics">
       <div><strong>{questionCount}</strong><span>Questions</span></div>
       <div><strong>{testMinutes} min</strong><span>Testing time</span></div>
@@ -103,7 +103,7 @@ function ExamStructure({onNavigate}:{onNavigate:(page:Page)=>void}){
         </div>
       </div>)}
     </div>
-    <button type="button" className="btn secondary" onClick={()=>onNavigate("exams")}>Open SAT Exam Simulator <ArrowRight size={16} aria-hidden="true"/></button>
+    <button type="button" className="btn secondary" onClick={()=>onNavigate("exams")}>Open SAT Exams <ArrowRight size={16} aria-hidden="true"/></button>
   </section>;
 }
 
@@ -115,7 +115,7 @@ export function MethodologyPanel({accountId,onAskTutor,onNavigate}:{
   const [view,setView]=useState<"guide"|"resources"|"graph"|"tools">("guide");
   return <div className="sat-guide">
     <header className="sat-guide__header">
-      <h2>Study guide and tools</h2>
+      <h2>SAT Resources</h2>
       <p>Choose a study routine, visit official practice sites or graph a function.</p>
     </header>
     <div className="sat-guide__tabs" role="group" aria-label="SAT study resources view">

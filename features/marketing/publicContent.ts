@@ -134,7 +134,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Track assigned work",
-            body: "Open Assignments to see deadlines across your classes. Choose an activity to submit work or read feedback. Personal practice stays separate.",
+            body: "Open Assignments to see deadlines, submit work and read feedback. Use Messages for a private conversation with your instructor. Personal practice stays separate.",
           },
         ],
       },
@@ -191,7 +191,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Use classroom analytics",
-            body: "Check submission counts and accuracy by topic to decide what to review with your class.",
+            body: "Use Class Analytics to compare submission counts and accuracy by topic. Missing work stays separate from incorrect answers.",
           },
         ],
       },
@@ -244,7 +244,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       {
         question: "Can a parent see private answers or notes?",
         answer:
-          "Shared progress and approved assignment summaries exclude private answers, saved questions and personal study notes.",
+          "No. Answers, saved questions and personal notes stay private. Assignment sharing can include released feedback summaries. Students can turn it off while keeping other permissions.",
       },
     ],
     related: ["students", "teachers"],
@@ -260,11 +260,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Read for evidence",
-            body: "Practice identifying the main idea, using details to support an inference and interpreting words in context.",
+            body: "State the main idea in your own words. Find a line that supports it, then check each answer against that evidence.",
           },
           {
             title: "Edit for clarity",
-            body: "Review sentence boundaries, agreement, transitions and the role a sentence plays in a passage.",
+            body: "Read the sentences on both sides of a gap. Decide whether the second adds a point, gives a result or introduces a contrast before choosing a transition.",
           },
         ],
       },
@@ -274,7 +274,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Solve and check",
-            body: "Review equations, functions, data, geometry and trigonometry. Check units and whether your result makes sense.",
+            body: "Define the variable and its units before writing an equation. Substitute your answer back into the original problem and check what the question asks for.",
           },
           {
             title: "Practice with a graphing calculator",

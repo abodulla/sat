@@ -437,7 +437,7 @@ async function grade(f,p,peer,mode,{read,path,title},kind){
   const editor=page=>page.locator(rubric?".classroom-rubric-item":'[aria-label="Instructor feedback"] .academy-question').filter({hasText:title});
   const text=page=>control(editor(page),"textbox",rubric?"Rubric comment (optional)":"Feedback to student");
   const points=page=>editor(page).locator(".classroom-rubric-fields select");
-  const save=page=>f.button(editor(page),"Save "+kind);
+  const save=page=>f.button(editor(page),rubric?"Save rubric":"Save feedback and publish");
   const start=async page=>{
     await f.inspect(page,"instructor",mode);
     await f.button(editor(page),rubric?"Grade with rubric":"Write feedback").click();

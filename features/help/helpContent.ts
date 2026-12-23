@@ -1,7 +1,19 @@
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 
-export const HELP_TOPICS = [
+type Guide = {
+  keywords?: string;
+  question: string;
+  answer: string;
+  destination?: Page;
+  role?: AccountRole;
+};
+
+export const HELP_TOPICS: readonly {
+  id: string;
+  title: string;
+  guides: readonly Guide[];
+}[] = [
   {
     id: "accounts",
     title: "Accounts and sign-in",
@@ -24,6 +36,7 @@ export const HELP_TOPICS = [
           "Verify your email before signing in. If delivery is unavailable, a verification link cannot be sent. Check the sign-in screen again when delivery is restored, then choose Resend verification email. Keep your password and verification link private.",
       },
       {
+        destination: "admin-approvals",
         question: "Who reviews staff requests?",
         answer:
           "Students and instructors can check Request staff access in settings. Administrators review instructor requests in Staff Approvals. Only the primary administrator can review requests for administrator access.",
@@ -35,6 +48,7 @@ export const HELP_TOPICS = [
     title: "Practice and exams",
     guides: [
       {
+        destination: "practice",
         question: "Should I start with Practice or SAT Exams?",
         answer:
           "Choose a topic in Practice or take the untimed 16-question diagnostic. For timed work, open SAT Exams and choose Open practice tests. SAT Studio reports practice accuracy. Visit College Board for official practice materials.",
@@ -46,6 +60,7 @@ export const HELP_TOPICS = [
           "The full simulation has 98 questions and 134 minutes of testing, plus a 10-minute break before Math. The compact exam has 32 questions in 44 minutes with no scheduled break. In adaptive mode, your first module in each section determines the difficulty of the second.",
       },
       {
+        destination: "exams",
         question: "Where do I resume an exam or review a result?",
         keywords: "timer session interrupted",
         answer:
@@ -57,6 +72,7 @@ export const HELP_TOPICS = [
           "Keep the exam open, check your connection and choose Retry unsaved answers if available. If you see a recovery prompt, Restore browser answers can replace or clear saved responses. Choose Keep server answers to discard the unsaved edits. Only answers confirmed before the module deadline count.",
       },
       {
+        destination: "history",
         question: "How do I add a test score to Score Progress?",
         answer:
           "Choose Log a score in Score Progress. Enter the date, source and both section scores from your score report. SAT Studio shows practice accuracy separately and does not convert it into a predicted SAT score.",
@@ -74,16 +90,22 @@ export const HELP_TOPICS = [
           "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
       },
       {
+        destination: "settings",
+        role: "student",
         question: "How do I keep a copy of my study records?",
         answer:
           "In Profile & Settings, open Data & recovery. Choose Export JSON backup for study records and completed exam history, or Export score history for a CSV of recorded scores. Keep both files private. A JSON export excludes access to unfinished exams.",
       },
       {
+        destination: "settings",
+        role: "student",
         question: "What happens to an unfinished exam if I import a JSON backup?",
         answer:
           "Restore from JSON keeps the unfinished exam already in your account. It can replace newer scores and study tasks. Export your current JSON backup before choosing a file and confirming replacement. For a daily snapshot, finish the exam first.",
       },
       {
+        destination: "settings",
+        role: "student",
         question: "How do I restore a daily snapshot?",
         answer:
           "Finish any active exam and wait for saving to complete. In Data & recovery, choose Preview backup and compare dates and records. Download a current JSON backup first. Type RESTORE only to replace your progress. Completed exam history stays in your account.",
@@ -95,42 +117,75 @@ export const HELP_TOPICS = [
     title: "Classrooms and permissions",
     guides: [
       {
+        destination: "classrooms",
+        role: "student",
         question: "How do I join a classroom?",
         answer:
           "In My Classrooms, choose Join classroom. Enter your teacher’s join code and select Request to join. Review any center enrollment disclosure before confirming. Check My Teachers for approval. Your personal practice stays separate from classroom activity.",
       },
       {
+        destination: "student-assignments",
         question: "Where are my assignments and feedback?",
         answer:
           "Open Assignments to check deadlines across approved classes. Choose an activity to open it in its classroom. Submitted work and instructor feedback stay separate from your personal practice.",
       },
       {
+        destination: "student-messages",
+        question: "How do I reply to a private message?",
+        answer:
+          "Open Messages and choose the classroom. Check the instructor and class name before sending. A message alert opens that conversation while your enrollment is approved. Mark all read in Notifications clears the alerts only. Open the conversation to read the messages.",
+      },
+      {
+        destination: "instructor-analytics",
+        question: "How do I check which topics my class needs to review?",
+        answer:
+          "In Class Analytics, choose a classroom. Topics appear after three graded answers in that topic, with the lowest accuracy first. Check individual submissions in Gradebook before choosing a follow-up activity. Missing work stays separate from answer accuracy.",
+      },
+      {
+        destination: "center-calendar",
+        question: "How do I export a teaching schedule?",
+        answer:
+          "In Calendar, choose a classroom and dates. Select Sessions only for lessons and exams, or All events to include deadlines. Export calendar downloads a file for your calendar app. Export again after schedule changes.",
+      },
+      {
+        destination: "admin-centers",
+        question: "Why is a learning center missing from the directory?",
+        answer:
+          "Look up the exact account email in User Management to include an older account in Learning Centers. A directory entry gives no access to private classroom work.",
+      },
+      {
+        destination: "parent-children",
         question: "How do I connect with my child?",
         answer:
           "In the parent workspace, open My Children. Enter the student’s SAT Studio email and choose Request connection. The student reviews the request in Parent Connections. Wait for their approval before opening Child Progress.",
       },
       {
+        destination: "parent-children",
         question: "What can a parent see?",
         keywords: "privacy consent",
         answer:
-          "In Parent Connections, a student approves each guardian and independently controls scores, study activity, assignments, attendance and calendar access. Assignment titles, deadlines and status require assignment sharing. Numeric results also require score sharing. The student can turn off assignment sharing or revoke the connection. Answers and instructor comments stay private.",
+          "In Parent Connections, a student approves each guardian and independently controls scores, study activity, assignments, attendance and calendar access. Assignment titles, deadlines, status and released feedback summaries require assignment sharing. Numeric results also require score sharing. The student can turn off assignment sharing or revoke the connection. Answers and private instructor comments stay private.",
       },
       {
+        destination: "student-parent-access",
         question: "How do I stop sharing with a parent?",
         answer:
           "Open Parent Connections. Turn off individual categories or revoke the connection to stop all sharing with that guardian. Other guardians keep their own permissions.",
       },
       {
+        destination: "parent-assignments",
         question: "Why is Assignment Overview empty for my child?",
         answer:
           "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Sharing progress alone does not give you access to assignments.",
       },
       {
+        destination: "instructor-centers",
         question: "Where do instructors review center requests?",
         answer:
           "Open Center Invitations to review requests. Connecting alone shares no classroom data. Approve Aggregate reports separately to share class totals, attendance counts and scheduled events. Only grant the classroom controls you want the center to manage. Choose Revoke classroom management to end access to that class’s controls, or Revoke access to end the connection and all management access.",
       },
       {
+        destination: "center-classrooms",
         question: "When can a learning center manage a class?",
         answer:
           "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Students review the center’s access to names, enrollment and attendance before joining. Revocation stops management and preserves classroom and learner records.",
@@ -142,22 +197,27 @@ export const HELP_TOPICS = [
     title: "Plans and payments",
     guides: [
       {
+        destination: "billing",
         question: "How do prepaid passes work?",
         keywords: "prices pricing cost",
         answer:
           "Live checkout is closed. Students can check Plans & Billing and parents can check Plans & Gifts. A prepaid pass requires one confirmed payment in Egyptian pounds (EGP) and never renews automatically. Test orders do not activate a pass.",
       },
       {
+        destination: "billing",
         question: "What if payment is still pending?",
         answer:
           "Find the order reference in Payment history. Choose Refresh payment status when available. If checkout was interrupted, use the saved attempt to check the order before trying to pay again.",
       },
       {
+        destination: "billing",
         question: "Where can I check a refund or billing review?",
         answer:
           "Open Payment history in the account that placed the order. A verified refund shows the amount returned. If the order needs review, open Report a problem or check a request in Help & guides. Include the order reference. Never send card details, passwords or verification links.",
       },
       {
+        destination: "billing",
+        role: "parent",
         question: "Can I give a pass to a student?",
         answer:
           "An approved parent can choose a connected student as the gift recipient when gift checkout is available. Check the recipient and order status in Plans & Gifts.",
@@ -169,29 +229,34 @@ export const HELP_TOPICS = [
     title: "Study tools",
     guides: [
       {
+        destination: "methodology",
         question: "Where can I find lessons and official practice?",
         answer:
           "Use Lessons for SAT concepts and Vocabulary for flashcards. Open SAT Resources for the Graphing Calculator, study strategies and links to College Board practice.",
       },
       {
+        destination: "question-bank",
         question: "How do I practice a skill from Question Bank?",
         answer:
           "Choose a subject, topic, difficulty and skill, then choose Set up practice. Text search only filters the bank. A narrow filter can give you fewer questions than your limit. Submit before leaving Practice to save the result.",
       },
       {
+        destination: "methodology",
         question: "Where can I use a calculator?",
         answer:
           "Open Graphing Calculator in SAT Resources, or choose Calculator on a Math question. Use Desmos graphing, Desmos scientific or the offline calculator. The exam timer keeps running.",
       },
       {
+        destination: "plan",
         question: "How do I add a study plan to my calendar?",
         answer:
           "In Study Planner, choose Build study plan and set your availability. Select Generate my plan to save your available times and preview the tasks. Choose Apply study plan to schedule them. Marking a study task complete does not submit a classroom assignment.",
       },
       {
+        destination: "mistakes",
         question: "Where can I review missed or saved questions?",
         answer:
-          "Open Mistake-to-Mastery to revisit mistakes from personal practice. Use Saved Questions for questions you bookmarked. For an exam, open SAT Exams and select the completed attempt.",
+          "Open Mistake-to-Mastery for missed questions from completed practice and exams. Open Saved Questions for bookmarks. To review an entire exam, choose the completed attempt in SAT Exams.",
       },
       {
         question: "When are AI tools available?",
@@ -212,9 +277,8 @@ export function searchHelpTopics(query: string) {
   return HELP_TOPICS.flatMap((topic) => {
     const guides = topic.guides.filter((guide) => {
       if (!terms.length) return true;
-      const keywords = "keywords" in guide ? guide.keywords : "";
       const words = guideWords(
-        [topic.title, guide.question, guide.answer, keywords]
+        [topic.title, guide.question, guide.answer, guide.keywords]
           .join(" ")
           .replace(/&/g, " and "),
       );

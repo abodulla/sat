@@ -190,6 +190,9 @@ export function CenterSchedule({
           Choose an end date on or after the start date.
         </p>
       )}
+      {!invalidRange && !roomUnavailable && entries.length > 0 && (
+        <p role="status">{entries.length} shared {entries.length === 1 ? "event" : "events"}</p>
+      )}
       <div className="family-agenda" aria-live="polite">
         {entries.map((event) => (
           <article

@@ -374,6 +374,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           }
         }
         if(path==="/families"){
+          const labels = page.locator("#parent-linking article strong, #center-operations article strong");
+          const heights = await labels.evaluateAll(nodes => nodes.map(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [node.innerText, range.getClientRects().length];
+          }));
+          assert.ok(heights.length >= 10, "Permission previews should include all labels");
+          assert.deepEqual(heights.filter(([, lines]) => lines > 2), [], device + " permission labels");
           const preview=page.locator("#sharing-preview");
           await preview.getByLabel("Scores",{exact:true}).check();
           await preview.locator("select").selectOption("1");
@@ -523,6 +531,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
     console.log("PASS: Platinum public themes, all 12 dark routes, live motion, persistence and reduced-motion controls.");
     await testHelp(page);
+    assert.equal(await page.locator(".help-center details button").count(), 0);
     await page.getByRole("link", { name: "Support contact" }).click();
     assert.equal(new URL(page.url()).hash, "#contact-support");
     assert.equal(await page.getByRole("link", { name: supportEmail }).getAttribute("href"), `mailto:${supportEmail}`);
@@ -978,6 +987,32 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await new Promise(resolve => requestAnimationFrame(resolve));
         return document.activeElement === input;
       }), "Navigating to Help stole focus from guide search");
+      const guideLinks = main.locator(".help-center details button");
+      const links = await guideLinks.allTextContents();
+      const expectedLinks = { student: 18, instructor: 2, parent: 7, center: 2, admin: 2 };
+      assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
+      for (const link of links)
+        assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
+      const [query, target] = {
+        student: ["private message", "Messages"],
+        instructor: ["class needs", "Class Analytics"],
+        parent: ["assignment overview", "Assignment Overview"],
+        center: ["teaching schedule", "Calendar"],
+        admin: ["directory", "Learning Centers"],
+      }[role];
+      const guideSearch = main.getByRole("searchbox", { name: "Search guides" });
+      await guideSearch.fill(query);
+      const guideAction = main.getByRole("button", { name: "Go to " + target, exact: true });
+      await guideSearch.press("Enter");
+      await page.keyboard.press("Space");
+      await guideAction.waitFor();
+      await checkWidth(page, role + " expanded guide");
+      await capture(page, role + "-help-action");
+      await guideAction.press("Enter");
+      await heading(target).waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+      await helpButton.click();
+      await main.getByRole("navigation", {name: "Help topics"}).waitFor();
       for (const [action, destination] of helpDestinations[role]) {
         await helpButton.click();
         await main.getByRole("button", { name: action, exact: true }).click();
@@ -1389,10 +1424,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await vocabulary.getByRole("region",{name:"Vocabulary empty state",exact:true}).waitFor();
         await openFromSearch("SAT Resources");
         const guide=main.locator(".sat-guide");
-        await guide.getByRole("heading",{name:"Study guide and tools",exact:true}).waitFor();
+        await guide.getByRole("heading",{name:"SAT Resources",exact:true}).waitFor();
         assert.equal(await guide.locator(".sat-guide__step").count(),5);
         assert.equal(await guide.locator(".sat-guide__module").count(),4);
-        await guide.getByRole("region",{name:"Digital SAT format",exact:true}).getByText("10 min",{exact:true}).waitFor();
+        await guide.getByRole("region",{name:"Full SAT Studio simulation",exact:true}).getByText("10 min",{exact:true}).waitFor();
         await guide.getByRole("button",{name:"Official resources",exact:true}).click();
         assert.equal(await guide.locator(".sat-guide__resource").count(),4);
         for(const [name,href] of [
@@ -1431,6 +1466,18 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(await roster.inputValue(), "");
         await main.getByRole("button",{name:/Remove .+ from classroom/}).first().waitFor();
         await checkWidth(page,"Instructor roster");
+        await openFromSearch("Class Analytics");
+        await main.getByLabel("Teaching classroom", {exact:true}).selectOption({label:"Integration SAT Classroom"});
+        await main.getByRole("heading", {name:"Classroom results"}).waitFor();
+        await main.getByRole("heading", {name:"Student support overview"}).waitFor();
+        await checkWidth(page, "Instructor class results");
+        const results = main.getByRole("table", {name: "Student results"});
+        await results.getByRole("rowheader").first().waitFor();
+        assert.ok(await results.locator("tbody td > span").first().isVisible());
+        const followUps = main.locator("summary", {hasText:"Suggested follow-ups"});
+        await followUps.press("Enter");
+        await main.getByText(/Check the student’s work/).waitFor();
+        await capture(page, "instructor-class-results");
         await openFromSearch("Lesson Materials");
         await main.locator(".classroom-files").waitFor();
         const messageRequests = [];
@@ -1628,7 +1675,21 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(await secondCard.getByRole("button", { name: "View assignments" }).count(), 0);
         await firstCard.getByRole("button", { name: "View assignments" }).click();
         await heading("Assignment Overview").waitFor();
-        await main.getByLabel("Find an assignment").waitFor();
+        const assignmentSearch = main.getByLabel("Find an assignment");
+        await assignmentSearch.waitFor();
+        const dueBy = main.getByRole("textbox", { name: "Due by", exact: true });
+        const submissionFilter = main.getByLabel("Submission status");
+        await assignmentSearch.fill("Sample");
+        await submissionFilter.selectOption("late");
+        await dueBy.fill("01/01/2025");
+        await dueBy.press("Tab");
+        assert.equal(await dueBy.inputValue(), "01/01/2025");
+        await main.getByRole("button", { name: "Clear filters", exact: true }).click();
+        assert.equal(await assignmentSearch.inputValue(), "");
+        assert.equal(await submissionFilter.inputValue(), "all");
+        assert.equal(await dueBy.inputValue(), "");
+        await checkWidth(page, "Parent assignment filters");
+        await capture(page, "parent-assignment-filters");
         assert.equal(await selector.inputValue(), ids[0]);
         await openFromSearch("My Children");
         await secondCard.getByRole("button", { name: "View progress" }).click();

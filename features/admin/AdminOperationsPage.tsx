@@ -66,15 +66,15 @@ type SecurityResponse = {
 const TITLES: Record<AdminScreen, string> = {
   approvals: "Staff Approvals",
   roles: "Role Permissions",
-  centers: "Learning Center Management",
+  centers: "Learning Centers",
   classrooms: "Classroom Directory",
   content: "Content Governance",
   security: "Security Center",
   activity: "Permission Activity",
   database: "Database Reliability",
-  backups: "Backup and Recovery",
+  backups: "Backup & Recovery",
   analytics: "Platform Analytics",
-  integrations: "System Integrations",
+  integrations: "Integrations",
 };
 
 /** Operational pages use protected admin endpoints, never browser demo data. */
@@ -307,12 +307,12 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "centers" && (
         <>
           <AdminCentersDirectoryPanel accountId={accountId}/>
-          <section className="card" style={{ marginTop: 16 }}>
-            <h3>Consent and data access</h3>
+          <details className="card" style={{ marginTop: 16 }}>
+            <summary>Consent and data access</summary>
             <p className="muted">
               Connecting with an instructor shares no classroom data. The instructor must approve reporting for each classroom. Managing enrollment, scheduling and attendance also requires approval for each class. Students see the center’s access before requesting enrollment. This directory excludes learner records.
             </p>
-          </section>
+          </details>
         </>
       )}
 

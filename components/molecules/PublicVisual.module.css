@@ -21,7 +21,7 @@
 .card p, .resource p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--public-muted, var(--studio-muted)); }
 .panel { min-width: 0; display: grid; align-items: center; position: relative; isolation: isolate; overflow: hidden; min-height: 158px; padding: clamp(12px, 2vw, 20px); border-radius: 15px; background: radial-gradient(ellipse at 100% 0%, var(--platinum-shine), transparent 64%), var(--wash); color: var(--ink); }
 .panel::before { content: ""; position: absolute; z-index: -1; width: 160px; aspect-ratio: 1; right: -65px; bottom: -90px; border-radius: 50%; border: 1px solid currentColor; opacity: .13; box-shadow: 0 0 0 22px currentColor, 0 0 0 44px var(--studio-surface); pointer-events: none; }
-.mock { min-width: 0; display: grid; gap: 8px; padding: 12px; background: var(--studio-surface); border: 1px solid var(--studio-border); border-radius: 12px; box-shadow: 0 8px 24px var(--platinum-shadow); }
+.mock { container-type: inline-size; min-width: 0; display: grid; gap: 8px; padding: 12px; background: var(--studio-surface); border: 1px solid var(--studio-border); border-radius: 12px; box-shadow: 0 8px 24px var(--platinum-shadow); }
 .mockTitle { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; color: var(--ink); }
 .mockTitle svg, .row svg { flex: none; }
 .row { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 7px; background: var(--studio-subtle); color: var(--studio-ink); font-size: 11px; }
@@ -85,9 +85,28 @@
 .helpTile:hover { border-color: var(--studio-accent); background: var(--studio-selection); }
 .helpTile svg { flex: none; }
 @media (max-width: 1020px) { .quad { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .grid, .reverse, .hero, .policyLayout { grid-template-columns: minmax(0, 1fr); } .triple { grid-template-columns: repeat(2, minmax(0, 1fr)); } .policyNav { display: none; } .hero .panel { min-height: 185px; } }
+@media (max-width: 760px) { .grid, .reverse, .hero, .policyLayout { grid-template-columns: minmax(0, 1fr); } .policyNav { display: none; } .hero .panel { min-height: 185px; } }
 @media (max-width: 520px) { .triple, .quad, .helpTiles { grid-template-columns: minmax(0, 1fr); } .policy { gap: 10px; } .heroActions { align-items: stretch; } .heroActions a { flex: 1 1 100%; } }
-@media (max-width: 340px) { .timerLayout { grid-template-columns: 1fr; } }
+/* Cards can be narrower on tablets than they are on phones. */
+@container (max-width: 300px) {
+  .timerLayout { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 235px) {
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 7px; }
+  .row small { grid-column: 2; }
+}
+@media (max-width: 1020px) {
+  .triple { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 640px) and (max-width: 1020px) {
+  .triple .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 24px;
+  }
+  .triple .panel { grid-column: 2; grid-row: 1 / 4; }
+}
 @media (prefers-reduced-motion: reduce) { .card, .resource, .action svg { transition: none; } .action:hover svg { transform: none; } }
 
 .homePreview { padding: clamp(13px, 2vw, 22px); border: 1px solid var(--studio-border); border-radius: 26px; background: var(--platinum-glass); box-shadow: 0 18px 46px var(--platinum-shadow); }

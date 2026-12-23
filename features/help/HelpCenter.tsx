@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { CircleHelp, Mail, Search } from "lucide-react";
+import { ArrowRight, CircleHelp, Mail, Search } from "lucide-react";
 import styles from "@/components/molecules/PublicVisual.module.css";
 import { HELP_ICONS } from "@/features/marketing/publicVisualContent";
+import { navigationForRole } from "@/features/studio/navigation";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 import { HELP_ACTIONS, searchHelpTopics } from "./helpContent";
@@ -27,6 +28,10 @@ export function HelpCenter({
     setQuery("");
     search.current?.focus();
   };
+  const destinations =
+    role && onNavigate
+      ? navigationForRole(role).flatMap((group) => group.items)
+      : [];
   const topics = searchHelpTopics(query);
   const resultCount = topics.reduce(
     (sum, topic) => sum + topic.guides.length,
@@ -197,18 +202,41 @@ export function HelpCenter({
           data-platinum-surface={isWorkspace ? undefined : "card"}
         >
           <TopicTitle>{title}</TopicTitle>
-          {guides.map(({ question, answer }, guideIndex) => (
-            <details key={question}>
-              <summary
-                ref={
-                  topicIndex === 0 && guideIndex === 0 ? firstGuide : undefined
-                }
-              >
-                {question}
-              </summary>
-              <p>{answer}</p>
-            </details>
-          ))}
+          {guides.map(
+            (
+              { question, answer, destination, role: guideRole },
+              guideIndex,
+            ) => {
+              const action =
+                !guideRole || guideRole === role
+                  ? destinations.find((item) => item.id === destination)
+                  : undefined;
+              return (
+                <details key={question}>
+                  <summary
+                    ref={
+                      topicIndex === 0 && guideIndex === 0
+                        ? firstGuide
+                        : undefined
+                    }
+                  >
+                    {question}
+                  </summary>
+                  <p>{answer}</p>
+                  {action && onNavigate && (
+                    <button
+                      className="btn secondary small"
+                      type="button"
+                      onClick={() => onNavigate(action.id)}
+                    >
+                      Go to {action.label}{" "}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </details>
+              );
+            },
+          )}
         </section>
       ))}
       {!isWorkspace && (

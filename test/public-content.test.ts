@@ -7,6 +7,11 @@ import {
 } from "../features/marketing/publicContent.ts";
 import { PUBLIC_NAVIGATION } from "../features/marketing/navigation.ts";
 import { publicSeoOrigin } from "../features/marketing/seo.ts";
+import {
+  MOCK_EXAM_MODULES,
+  SAT_PRACTICE_MODULES,
+  SAT_BREAK_SECONDS,
+} from "../lib/domain/mock-exams.ts";
 import { HELP_TOPICS, searchHelpTopics } from "../features/help/helpContent.ts";
 
 test("the public navigation includes every information route and Help", () => {
@@ -109,5 +114,32 @@ test("search indexing requires a production HTTPS origin", () => {
     "https://user:pass@sat.example",
   ]) {
     assert.equal(publicSeoOrigin({ ...production, SAT_PUBLIC_BASE_URL: url }), undefined);
+  }
+});
+
+test("public timing and Help describe the running simulator", () => {
+  const totals = (modules: readonly { count: number; durationSeconds: number }[]) => ({
+    questions: modules.reduce((sum, module) => sum + module.count, 0),
+    minutes: modules.reduce((sum, module) => sum + module.durationSeconds, 0) / 60,
+  });
+  const full = totals(SAT_PRACTICE_MODULES);
+  const compact = totals(MOCK_EXAM_MODULES);
+  const breakTime = SAT_BREAK_SECONDS / 60;
+  const guide = HELP_TOPICS.find(topic => topic.id === "practice")?.guides
+    .find(item => item.question.includes("full and compact"));
+  assert.ok(guide);
+  assert.ok(guide.answer.includes(`${full.questions} questions and ${full.minutes} minutes`));
+  assert.ok(guide.answer.includes(`${breakTime}-minute break`));
+  assert.ok(guide.answer.includes(`${compact.questions} questions in ${compact.minutes} minutes`));
+
+  const page = PUBLIC_PAGES["digital-sat"];
+  assert.ok(page.lead.includes(`${full.questions}-question`));
+  assert.ok(page.lead.includes(`${compact.questions}-question compact exam (${compact.minutes} minutes)`));
+  const elapsed = full.minutes + breakTime;
+  assert.ok(page.lead.includes(`${Math.floor(elapsed / 60)} hours and ${elapsed % 60} minutes`));
+  const cards = page.sections.flatMap(section => section.cards);
+  for (const module of SAT_PRACTICE_MODULES) {
+    const card = cards.find(item => item.title === (module.section === "math" ? "Math" : "Reading & Writing"));
+    assert.ok(card?.body.includes(`${module.durationSeconds / 60} minutes`));
   }
 });

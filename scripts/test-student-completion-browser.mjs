@@ -795,12 +795,54 @@ export async function runStudentCompletionBrowser({
     const target = approved[0].id === managed.id ? second : managed;
     const targetMessage = followUp + " " + target.id;
     const unreadRoom = target.id === managed.id ? second : managed;
+    const previousSize = student.viewportSize();
+    await student.setViewportSize({ width: 320, height: 740 });
     await student.locator(".student-alerts article")
       .filter({ hasText: target.id === managed.id ? managed.name : secondRoomName })
       .getByRole("button", { name: "Open messages", exact: true }).click();
     await thread.getByRole("article").getByText(targetMessage, { exact: true }).waitFor();
     assert.equal(await (target.id === managed.id ? firstRoom : secondRoom).getAttribute("aria-pressed"), "true");
     assert.ok((await api(studentCookie, `/api/classrooms/${unreadRoom.id}/messages?preview=1`)).unreadCount > 0);
+    await student.waitForFunction(() => {
+      const selected = document.querySelector('.student-private-messages-list [aria-pressed="true"]');
+      if (!selected) return false;
+      const box = selected.getBoundingClientRect();
+      const list = selected.parentElement.getBoundingClientRect();
+      return box.left >= list.left - 1 && box.right <= list.right + 1;
+    });
+    await screenshot(student, "student-alert-conversation", true);
+    if (previousSize) await student.setViewportSize(previousSize);
+
+    // Approval disappears after the alert loads. Refresh must not read a different thread.
+    await navigate(student, "PERSONAL", "Notifications");
+    const followUpAlert = student.locator(".student-alerts article")
+      .filter({ hasText: unreadRoom.id === managed.id ? managed.name : secondRoomName })
+      .getByRole("button", { name: "Open messages", exact: true });
+    await followUpAlert.waitFor();
+    const classroomList = url => url.pathname === "/api/classrooms";
+    const opened = [];
+    const trackThread = request => {
+      const url = new URL(request.url());
+      if (/^\/api\/classrooms\/[^/]+\/messages$/.test(url.pathname) && !url.search)
+        opened.push(url.pathname);
+    };
+    await student.route(classroomList, route => route.fulfill({
+      json: {classrooms: approved.filter(room => room.id !== unreadRoom.id)},
+    }));
+    student.on("request", trackThread);
+    try {
+      await followUpAlert.click();
+      const unavailable = student.getByRole("alert").filter({hasText:"no longer available"});
+      await unavailable.waitFor();
+      await student.locator(".role-operation-header").getByRole("button", {name:"Refresh", exact:true}).click();
+      await student.locator(".role-operation-header button:enabled").waitFor();
+      await unavailable.waitFor();
+      assert.equal(await editor.count(), 0);
+      assert.deepEqual(opened, []);
+    } finally {
+      student.off("request", trackThread);
+      await student.unroute(classroomList);
+    }
 
     const history = await open(historyCookie, "history-student");
     await navigate(history, "LEARNING", "Practice");

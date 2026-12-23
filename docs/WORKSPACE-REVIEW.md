@@ -2,6 +2,29 @@
 
 This phase builds on [038cacb](https://github.com/abodulla/sat/commit/038cacbebc074e797705b72d6a55042910325c49) on `dev-compined-workspaces`. That revision already included Help, the public policy pages, the dashboard changes through `6c49ebe`, both student workspace designs and invitation-only signup. This review covers the combined product and the follow-up changes below.
 
+## Classroom and Help follow-up on the combined branch
+
+This update adapts the local dashboard work to [dae54bc](https://github.com/abodulla/sat/commit/dae54bc649681b0c8f08f170c86591a24bd241f9). That revision already handled classroom-specific alerts, partial notification failures, permission refreshes and the two student workspace designs. It also introduced released feedback summaries for parents. Those summaries are distinct from private notes and answers. No routes, providers, prices, storage formats, scoring or access rules changed.
+
+| Area | What to check |
+| --- | --- |
+| Public site | Families can distinguish released summaries from private notes. Resources gives short exercises on evidence, transitions and checking an equation. Tablet cards keep permission labels readable. |
+| Help | A guide can open a destination in the current role’s menu. Student recovery guides only offer settings to students. Public guides have no workspace actions. Existing search, support cases and keyboard shortcuts remain available. |
+| Student | An alert scrolls the selected conversation into view on narrow screens. If access disappears, opening or refreshing that alert cannot mark a different classroom read. Notifications only loads approved classrooms. SAT Resources identifies the full simulation. |
+| Instructor | Class Analytics shows all learners before optional suggestions. Each narrow row labels its own measures. Skill accuracy uses at least three graded answers per topic. |
+| Parent | Assignment Overview clears the due date together with the search and status. An invalid date no longer shows results for an earlier date. Changing learner still resets the filters. |
+| Center | Calendar counts the currently matching events. The existing reset and current-access checks still apply to scheduling and calendar export. |
+| Administrator | Learning Centers explains how to find older accounts and removes repeated role tags and one-page navigation. Organization review and sponsored seats remain available. |
+
+The [previous validation](https://github.com/abodulla/sat/actions/runs/51396109040) timed out waiting for an offline feedback save. The exact button text changed to **Save feedback and publish**. The test now uses that label and still checks the failed request, private draft recovery, a conflicting edit, explicit resolution and retry in both modes.
+
+### Verification on the combined branch
+
+- Typechecking, 787 unit tests, the production build, local authentication with Chromium and isolated integration passed. The source audit listed 11 advisory candidates. The client scan checked 146 assets against 1,539 private explanations.
+- Chromium exercised all 12 public routes and five role menus, including keyboard navigation and the 31 role-specific links in guide answers. The test follows a search result in each workspace. It also checks parent filter clearing, classroom access lost between notification and thread, and the teaching calendar’s event count.
+- The student layout matrix covered 1,024 combinations across both designs and themes. Screenshot review found the four SAT Resources tabs splitting words on phones. After switching to two columns, a fresh build passed a separate check of both designs at 320, 360, 375, 390, 410, 480, 540 and 580 px. The matrix now checks tab rows, text lines, width and minimum height on phones.
+- The tests use temporary accounts and local services. The GitHub results for this revision must be checked separately from the previous run.
+
 ## Recovered workspace refinements
 
 These changes adapt [e7a526a](https://github.com/abodulla/sat/commit/e7a526a4aa37e643f339868f5b47717abc0a4629) to the combined workspace. The original dashboard test results cover a different revision. Phase 4 acceptance remains separate.

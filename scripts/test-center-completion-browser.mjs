@@ -373,6 +373,9 @@ export async function runCenterCompletionBrowser({
     assert.match(calendar, /Shared practice deadline/);
     await center.getByRole("combobox", { name: "Event type" }).selectOption("sessions");
     await center.getByRole("heading", { name: "Teaching sessions", exact: true }).waitFor();
+    const visibleEvents = await center.locator(".center-calendar-row").count();
+    assert.ok(visibleEvents > 0);
+    await center.getByRole("status").filter({ hasText: new RegExp("^" + visibleEvents + " shared events?$") }).waitFor();
     assert.equal(await center.getByText("Shared practice deadline", { exact: true }).count(), 0);
     const sessions = await downloadText(
       center,
@@ -395,6 +398,8 @@ export async function runCenterCompletionBrowser({
       assert.ok(await center.getByRole("button", { name: "Export calendar", exact: true }).isDisabled());
       await center.getByRole("button", { name: "Reset filters" }).click();
       assert.equal(await roomFilter.inputValue(), "");
+      assert.equal(await center.getByRole("combobox", { name: "Event type" }).inputValue(), "all");
+      assert.equal(await center.getByRole("combobox", { name: "Time period" }).inputValue(), "upcoming");
       await center.getByText("No shared classrooms yet.", { exact: true }).waitFor();
     } finally {
       await center.unroute(consentPath);

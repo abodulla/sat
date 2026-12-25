@@ -60,7 +60,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
         <div className="card">
           <small>Submitted</small>
           <strong>
-            {assignments.filter((item) => item.status === "submitted").length}
+            {assignments.filter((item) => item.status === "submitted" || item.status === "late").length}
           </strong>
         </div>
         <div className="card">
@@ -158,6 +158,9 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
                     {timestamp(item.submittedAt)}
                   </time>
                 </p>
+              )}
+              {item.submittedAt && item.accuracy === null && (
+                <p>Results are private or awaiting release.</p>
               )}
               {item.accuracy !== null && (
                 <p>

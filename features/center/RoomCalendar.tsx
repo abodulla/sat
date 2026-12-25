@@ -4,7 +4,7 @@ import { ClassroomVenues } from "./ClassroomVenues";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
-import { roomMatches, type SiteCalendar } from "@/lib/domain/room-reservations";
+import { roomMatches, sameSite, type SiteCalendar } from "@/lib/domain/room-reservations";
 
 export function RoomCalendar({ accountId }: { accountId: string }) {
   const [state, setState] = useState<SiteCalendar | null>(null);
@@ -158,6 +158,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                 <label className="field">
                   Location
                   <input
+                    maxLength={80}
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
                   />
@@ -165,6 +166,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                 <label className="field">
                   Required equipment, separated by commas
                   <input
+                    maxLength={200}
                     value={equipment}
                     onChange={(e) => setEquipment(e.target.value)}
                   />
@@ -245,7 +247,10 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                         if (
                           confirm(
                             "Reserve " +
-                              r.name +
+                              r.name + " at " + r.location +
+                              " for " + seats + " seat(s)" +
+                              (accessible ? " with step-free access" : "") +
+                              (equipment.trim() ? " and equipment (" + equipment.trim() + ")" : "") +
                               " from " +
                               new Date(from).toLocaleString("en-US") +
                               " to " +
@@ -257,6 +262,13 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
                             action: "reserve",
                             id: crypto.randomUUID(),
                             roomId: r.id,
+                            accessible,
+                            equipment: equipment.trim(),
+                            location: location.trim(),
+                            expectedLocation: r.location,
+                            branchId: state.branches?.find((b) =>
+                              sameSite(b.location, r.location),
+                            )?.id ?? null,
                             start: from,
                             end: to,
                             seats: Number(seats),

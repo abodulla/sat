@@ -15,7 +15,14 @@ import {
   workState,
   offerCount,
 } from "../domain/teaching";
-import { amend, overlaps, type Input } from "../domain/lesson-actions";
+import { teachingOverview } from "../domain/gradebook";
+import type { SiteCalendar } from "../domain/room-reservations";
+import {
+  amend,
+  overlaps,
+  validateMakeupSchedule,
+  type Input,
+} from "../domain/lesson-actions";
 import {
   hasCenterEnrollmentConsent,
   managementScopes,
@@ -118,6 +125,7 @@ async function entry(actor: Account, id: string) {
     return {
       id: e.id,
       title: e.title,
+      kind: e.kind,
       start: e.startsAt,
       end: e.endsAt,
       managed: !!s,
@@ -135,17 +143,11 @@ async function entry(actor: Account, id: string) {
           : [],
     };
   });
+  const overview = teacher ? teachingOverview(room) : undefined;
   const tasks = (teacher || student ? room.assignments : [])
     .filter((a) => teacher || eligible(a, actor.id))
     .map((a) => {
-      const roster = room.members.filter(
-        (m) => eligible(a, m.id) && a.rules?.decisions?.[m.id] !== "excused",
-      );
-      const submitted = roster.filter((m) =>
-        room.submissions.some(
-          (s) => s.studentId === m.id && s.assignmentId === a.id,
-        ),
-      ).length;
+      const summary = overview?.get(a.id);
       const mine = room.submissions.find(
         (s) => s.studentId === actor.id && s.assignmentId === a.id,
       );
@@ -156,17 +158,12 @@ async function entry(actor: Account, id: string) {
         due: student ? learnerDeadline(a, actor.id) : a.dueAt,
         held: held(a),
         ticket: a.rules?.ticket,
-        submitted: teacher ? submitted : undefined,
-        missing: teacher ? roster.length - submitted : undefined,
-        members: teacher ? roster.map((m) => m.id) : [],
+        submitted: summary?.submitted,
+        missing: summary?.missing,
+        overdue: summary?.overdue,
+        late: summary?.late,
+        members: summary?.members ?? [],
         state: student ? workState(a, actor.id, mine) : undefined,
-        late: teacher
-          ? room.submissions.filter(
-              (s) =>
-                s.assignmentId === a.id &&
-                workState(a, s.studentId, s) === "late",
-            ).length
-          : undefined,
         form: student ? a.rules?.forms?.[actor.id] : undefined,
         retry:
           student &&
@@ -222,7 +219,14 @@ async function entry(actor: Account, id: string) {
     tasks,
     reviews,
     attendanceRows,
-    pending: enroll ? people(room.pendingMembers ?? []) : [],
+    pending: enroll
+      ? people(room.pendingMembers ?? []).map((person) => ({
+          ...person,
+          offeredUntil: b.offers.find(
+            (o) => o.student === person.id && o.expires > Date.now(),
+          )?.expires,
+        }))
+      : [],
     capacity: enroll ? (room.capacity ?? 200) : 0,
     priority: teacher ? b.priority : undefined,
     pins: files.filter((f) => b.pins.includes(f.id)),
@@ -283,6 +287,42 @@ async function checkTimetable(actor: Account, r: Classroom) {
         reject("Instructor unavailable. Try a later hour or another day.", 409);
     }
 }
+// Read commitments again immediately before each conditional classroom write.
+// Only availability leaves this check, never other groups, centers or learners.
+async function checkMakeupSchedule(
+  room: Classroom,
+  learner: string,
+  event: unknown,
+) {
+  const ids = (await kvGet<string[]>("academy-index:" + learner)) ?? [];
+  const others = (
+    await Promise.all(ids.filter((id) => id !== room.id).map(read))
+  ).filter(
+    (r): r is Classroom => !!r && r.members.some((m) => m.id === learner),
+  );
+  const centers = new Set(
+    [room, ...others].flatMap((r) =>
+      r.centerManagement ? [r.centerManagement.centerId] : [],
+    ),
+  );
+  const calendars = await Promise.all(
+    [...centers].map((id) => kvGet<SiteCalendar>("center-rooms:v1:" + id)),
+  );
+  const exams = calendars.flatMap(
+    (site) =>
+      site?.program?.exams.flatMap((exam) =>
+        exam.seats
+          .filter((seat) => seat.member === learner)
+          .map((seat) => ({
+            start: exam.start,
+            end:
+              site.bookings.find((b) => b.id === seat.booking)?.end ?? exam.end,
+          })),
+      ) ?? [],
+  );
+  validateMakeupSchedule(room, learner, event, others, exams);
+}
+
 async function family(id: string) {
   const links =
     (await kvGet<ConsentRecord[]>("consent-links:v1:parent:" + id)) ?? [];
@@ -333,8 +373,14 @@ export async function updateDesk(actor: Account, input: Input) {
       }
       return { changed: true, result: true };
     },
-    async () => {
+    async (previous) => {
       await current(actor);
+      if (input.action === "makeup" || input.action === "makeupAccept")
+        await checkMakeupSchedule(
+          previous,
+          input.action === "makeupAccept" ? actor.id : String(input.student),
+          input.event,
+        );
       if (role === "center") await authorizedManagedRoom(actor, id);
       if (isOffer) {
         const managed = original.centerManagement;

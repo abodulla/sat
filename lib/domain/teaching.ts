@@ -75,6 +75,7 @@ export type LessonBook = {
     body: string;
     when: string;
     student?: string;
+    sessionUpdate?: boolean;
   }[];
   sessions: Session[];
   priority?: string;
@@ -289,7 +290,7 @@ export function importPreview(
             : members.includes(person)
               ? "Already enrolled"
               : "Ready";
-      seen.add(id);
+      if (status !== "Invalid or unconfirmed") seen.add(id);
       return { id, name, status };
     });
 }

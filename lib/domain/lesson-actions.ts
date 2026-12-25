@@ -48,6 +48,89 @@ function selected<T extends { id: string }>(items: T[], id: unknown) {
 const id = () => crypto.randomUUID();
 export const overlaps = (a: string, b: string, c: string, d: string) =>
   Date.parse(a) < Date.parse(d) && Date.parse(c) < Date.parse(b);
+// Recheck the learner's timetable without exposing other classrooms or exam details.
+export function validateMakeupSchedule(
+  room: Classroom,
+  learner: string,
+  eventId: unknown,
+  otherRooms: Classroom[] = [],
+  intervals: { start: number; end: number }[] = [],
+) {
+  selected(room.members, learner);
+  const target = selected(room.events ?? [], eventId);
+  const start = Date.parse(target.startsAt);
+  const end = Date.parse(target.endsAt ?? "");
+  if (target.kind !== "lesson" || !(start > Date.now() && end > start))
+    reject("Choose a future lesson with a start and end time.", 409);
+  const busy = (from: number, to: number) => from < end && start < to;
+  const conflict = [room, ...otherRooms].some((r) => {
+    if (!r.members.some((m) => m.id === learner)) return false;
+    return (
+      r.events?.some((event) => {
+        if (r.id === room.id && event.id === target.id) return false;
+        const from = Date.parse(event.startsAt);
+        return event.endsAt
+          ? busy(from, Date.parse(event.endsAt))
+          : from >= start && from < end;
+      }) ||
+      r.assignments.some((task) => {
+        // An assigned common exam blocks time even before seats are allocated.
+        if (
+          !task.rules?.examId ||
+          !task.rules.starts ||
+          !eligible(task, learner)
+        )
+          return false;
+        const deadline = learnerDeadline(task, learner);
+        return (
+          !!deadline &&
+          busy(Date.parse(task.rules.starts), Date.parse(deadline))
+        );
+      }) ||
+      r.book?.groups.some((group) => {
+        const from = Date.parse(group.slot);
+        return group.members.includes(learner) && busy(from, from + 3600000);
+      })
+    );
+  });
+  if (conflict || intervals.some((i) => busy(i.start, i.end)))
+    reject("Learner unavailable. Choose another lesson.", 409);
+  return target;
+}
+
+function checkMakeup(
+  room: Classroom,
+  learner: string,
+  date: string,
+  eventId: unknown,
+  capacity: number,
+) {
+  const target = validateMakeupSchedule(room, learner, eventId);
+  const { makeups } = book(room);
+  if (
+    !room.attendance?.some(
+      (m) =>
+        m.studentId === learner && m.date === date && m.status === "absent",
+    ) ||
+    makeups.some(
+      (m) =>
+        m.student === learner &&
+        m.accepted &&
+        (m.date === date || m.event === target.id),
+    )
+  )
+    reject(
+      "Choose a recorded absence and a lesson with no existing credit.",
+      409,
+    );
+  const accepted = makeups.filter((m) => m.event === target.id && m.accepted);
+  if (
+    accepted.length >=
+    Math.min(capacity, target.venue?.capacity ?? 200, room.capacity ?? 200)
+  )
+    reject("Replacement is full.", 409);
+}
+
 export function amend(
   room: Classroom,
   actor: string,
@@ -111,29 +194,8 @@ export function amend(
             m.date === input.date &&
             !m.accepted,
         );
-      if (
-        !offer ||
-        Date.parse(target.startsAt) <= now ||
-        !room.attendance?.some(
-          (m) =>
-            m.studentId === actor &&
-            m.date === offer.date &&
-            m.status === "absent",
-        ) ||
-        b.makeups.some(
-          (m) => m.student === actor && m.date === offer.date && m.accepted,
-        )
-      )
-        reject("Replacement is no longer eligible.", 409);
-      if (
-        b.makeups.filter((m) => m.event === target.id && m.accepted).length >=
-        Math.min(
-          offer.capacity,
-          target.venue?.capacity ?? 200,
-          room.capacity ?? 200,
-        )
-      )
-        reject("Replacement is full.", 409);
+      if (!offer) reject("Replacement is no longer eligible.", 409);
+      checkMakeup(room, actor, offer.date, target.id, offer.capacity);
       offer.accepted = true;
       return;
     }
@@ -199,7 +261,9 @@ export function amend(
       group = selected(b.groups, request?.group ?? input.group);
     if (input.confirm !== true)
       reject("Review changes before moving the learner.");
-    if (request && group.slot !== request.time)
+    // The preferred-time control has minute precision. Existing group slots
+    // can include seconds, which must not invalidate an unchanged preference.
+    if (request && group.slot.slice(0, 16) !== request.time.slice(0, 16))
       reject(
         "The requested time differs from this group. Review with the learner first.",
       );
@@ -287,22 +351,19 @@ export function amend(
     const target = event(),
       who = student(),
       date = field(input.date);
-    if (
-      !room.attendance?.some(
-        (m) => m.studentId === who && m.date === date && m.status === "absent",
-      ) ||
-      Date.parse(target.startsAt) <= now ||
-      b.makeups.some((m) => m.student === who && m.date === date)
-    )
-      reject(
-        "Choose a missed date with no existing credit and a future session.",
-      );
     const capacity = integer(
       input.capacity,
       Math.min(target.venue?.capacity ?? 200, room.capacity ?? 200),
     );
     if (b.makeups.some((m) => m.event === target.id && m.capacity !== capacity))
       reject("Use the same replacement capacity.");
+    checkMakeup(room, who, date, target.id, capacity);
+    if (b.makeups.some((m) => m.student === who && m.event === target.id))
+      reject("A replacement for this lesson already exists.", 409);
+    // A new choice supersedes only this learner's pending offer for this absence.
+    b.makeups = b.makeups.filter(
+      (m) => m.student !== who || m.date !== date || m.accepted,
+    );
     b.makeups.push({
       student: who,
       date,
@@ -390,6 +451,7 @@ export function amend(
       room.events = events;
     }
     b.posts.push({
+      sessionUpdate: true,
       id: id(),
       title:
         action === "cancel"
@@ -400,7 +462,13 @@ export function amend(
       body:
         (current?.title ?? String(input.title)) +
         " · " +
-        (action === "cancel" ? current!.startsAt : instant(input.start)),
+        new Date(
+          action === "cancel" ? current!.startsAt : instant(input.start),
+        ).toLocaleString("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        }) + " UTC",
       when: at,
     });
     return;

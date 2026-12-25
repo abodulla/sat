@@ -1,4 +1,5 @@
 import { catalogExclusions } from "@/lib/server/catalog-review";
+import { eligible } from "@/lib/domain/teaching";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -63,9 +64,10 @@ export async function POST(
           if (
             learnerId !== undefined &&
             (typeof learnerId !== "string" ||
-              !current.members.some((member) => member.id === learnerId))
+              !current.members.some((member) => member.id === learnerId) ||
+              !eligible(activity, learnerId))
           )
-            throw new ApplicationError("Choose an enrolled student.", 400);
+            throw new ApplicationError("Choose an enrolled recipient.", 400);
           const dueAt = learnerId
             ? learnerDeadline(activity, learnerId)
             : activity.dueAt;

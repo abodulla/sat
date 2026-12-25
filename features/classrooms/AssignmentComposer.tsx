@@ -8,6 +8,13 @@ import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
 import { Plus } from "lucide-react";
 import type { ClassroomsViewProps } from "./useClassroomsController";
 
+function previewTime(value: string) {
+  return new Date(value).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
 export function AssignmentComposer({room,preview,setPreview,
   bankQuestionIds,
   section,
@@ -294,7 +301,14 @@ export function AssignmentComposer({room,preview,setPreview,
           Only publish your own questions or material you are authorized to redistribute. Official SAT exam questions are not automatically included.
         </Note>
         {room&&<DeliveryFields onToggle={setAdvanced} key={room.id} room={room} preview={preview} duration={Number(duration)} reset={()=>setPreview(undefined)} />}
-        {preview&&<p>Answer review · {withholdSolutions?releaseAt||"Held until manual release":"After submission"} · Deadline {dueAt||"None"}</p>}
+        {preview && (
+          <p>
+            Answer review · {withholdSolutions
+              ? releaseAt ? previewTime(releaseAt) : "Held until manual release"
+              : "After submission"}
+            {" · "}Deadline {dueAt ? previewTime(dueAt) : "None"}
+          </p>
+        )}
         <button
           disabled={busy || !rightsConfirmed}
           type="submit"

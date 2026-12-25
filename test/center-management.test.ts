@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { book, importPreview } from "../lib/domain/teaching.ts";
 import type { Classroom, ClassroomMember } from "../lib/academy.ts";
 import {
   canManageCenterClassroom,
+  projectDuties,
   canReport,
   centerJoinConsent,
   hasCenterEnrollmentConsent,
@@ -403,4 +405,30 @@ test("classroom responsibilities independently narrow the center projection", ()
       /PRIVATE_|submissions|teacherFeedback/,
     );
   }
+});
+
+test("active offers reserve the last seat without disclosing requests to schedule staff", () => {
+  const room = classroom();
+  room.capacity = room.members.length + 1;
+  const expires = Date.now() + 60_000;
+  book(room).offers.push({ student: "applicant", expires });
+  const view = () => managedClassroomProjection(room, center, "revision");
+  assert.equal(view().full, true);
+  assert.equal(view().pendingMembers[0].offeredUntil, expires);
+  const schedule = projectDuties(view(), ["schedule"]);
+  assert.deepEqual(schedule.pendingMembers, []);
+  assert.equal(schedule.full, false);
+  book(room).offers[0].expires = Date.now() - 1;
+  assert.equal(view().full, false);
+  assert.equal(view().pendingMembers[0].offeredUntil, undefined);
+});
+
+test("a mismatched import row does not suppress the first confirmed request", () => {
+  const room = classroom();
+  const rows = importPreview(
+    "applicant,wrong\napplicant,applicant\napplicant,applicant\nlearner,learner",
+    room.members, room.pendingMembers!,
+  );
+  assert.deepEqual(rows.map((row) => row.status),
+    ["Invalid or unconfirmed", "Ready", "Duplicate", "Already enrolled"]);
 });

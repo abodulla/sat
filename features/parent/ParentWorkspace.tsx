@@ -232,7 +232,7 @@ export function ParentWorkspace({
                 </button>
               </section>
             )}
-            {child?.attendance && (screen === "overview" || screen === "progress") && <section className="card family-insight"><h3>Attendance</h3>
+            {child?.attendance && (screen === "overview" || screen === "progress" || screen === "calendar") && <section className="card family-insight"><h3>Attendance</h3>
               {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{displayDate(mark.date)} · {mark.roomName} · {mark.status}</p>)}
             </section>}
             {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
@@ -416,7 +416,8 @@ export function ParentWorkspace({
             {screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
             {child.classDates?.map((e,i)=><p key={i}>{e.room} · {e.title} · {displayDateTime(e.startsAt)}</p>)}
             {child.assignments?.filter(a=>a.dueAt).map(a=><p key={a.roomId+a.assignmentId}>{a.title} due {displayDateTime(a.dueAt!)}</p>)}
-            <p>Only recorded marks appear in attendance. Other dates are unmarked.</p></section>}
+            {!child.classDates?.length && !child.assignments?.some(a => a.dueAt) && <p>No class dates or deadlines shared yet.</p>}
+            {child.permissions.attendance && <p>Only recorded marks appear in attendance. Other dates are unmarked.</p>}</section>}
             {progress?.calendar && screen === "calendar" && (
               <>
                 <section className="card family-insight">

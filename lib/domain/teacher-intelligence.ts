@@ -1,5 +1,4 @@
-import { eligible,type WorkRules } from "./teaching.ts";
-import { learnerDeadline } from "./classroom-attempt-timing.ts";
+import { eligible,workState,type WorkRules } from "./teaching.ts";
 import { latestClassroomSubmissions } from "./classroom-submission-index.ts";
 
 /**
@@ -49,10 +48,9 @@ export function teacherIntelligence(room: InsightRoom, asOf = new Date()) {
     const mine = validSubmissions.filter(s => s.studentId === member.id);
     const completedIds = new Set(mine.map(s => s.assignmentId));
     const mineAssigned=room.assignments.filter(a=>assigned(a,member.id));
-    const overdue = mineAssigned.filter(a => {
-      const dueAt = learnerDeadline(a, member.id);
-      return dueAt && Date.parse(dueAt) < now && !completedIds.has(a.id);
-    }).length;
+    const overdue = mineAssigned.filter(a =>
+      !completedIds.has(a.id) && workState(a, member.id, undefined, now) === "overdue"
+    ).length;
     const total = mine.reduce((n,s) => n+s.total,0);
     const correct = mine.reduce((n,s) => n+s.correct,0);
     const accuracy = total ? Math.round(correct/total*100) : null;

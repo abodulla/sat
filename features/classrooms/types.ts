@@ -11,6 +11,8 @@ export type ClassroomSection =
   | "activities"
   | "compose"
   | "gradebook"
+  | "overdue"
+  | "late"
   | "feedback"
   | "resources"
   | "analytics"

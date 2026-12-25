@@ -1,4 +1,5 @@
 import {activeAt,grantDates,type Window} from "./permissions.ts";
+import { offerCount } from "./teaching.ts";
 import type { Classroom, ClassroomMember } from "../academy.ts";
 import type { AccountRole } from "../roles.ts";
 
@@ -123,14 +124,20 @@ export function managedClassroomProjection(
       instructorApprovedAt: room.centerManagement!.instructorApprovedAt,
     },
     capacity:enrollment?room.capacity??200:0,
-    full:enrollment&&room.members.length>=(room.capacity??200),
+    full: enrollment && room.members.length + offerCount(room) >= (room.capacity ?? 200),
     members: enrollment||attendance ? members.map(visible):[],
     pendingMembers: (enrollment?room.pendingMembers ?? []:[])
       .filter((member) => hasCenterEnrollmentConsent(room, member))
-      .map(visible),
+      .map((member) => ({
+        ...visible(member),
+        offeredUntil: room.book?.offers.find(
+          (offer) => offer.student === member.id && offer.expires > Date.now(),
+        )?.expires,
+      })),
     events: (scopes.includes("schedule")?room.events ?? []:[]).map((event) => ({
       id: event.id,
       title: event.title,
+      session: !!room.book?.sessions.some((s) => s.id === event.id),
       description: event.description,
       ...(event.venue?{venue:event.venue.name+' · '+event.venue.location}:{}),
       kind: event.kind,

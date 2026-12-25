@@ -29,6 +29,7 @@ import { getRoomForUser, userClassrooms } from "../classrooms";
 import {
   centerRoomSummary,
   parentAssignmentSummaries,
+  parentClassroomUpdates,
   type ParentAssignmentSummary,
   type CenterRoomSummary,
 } from "../domain/consent-summaries";
@@ -730,13 +731,9 @@ export async function listConsent(kind: ConsentKind, user: Account) {
             const permissions = guardianPermissions(fresh, now);
             for (const scope of guardianScopes) permissions[scope] &&= allowed[scope];
             const classDates=permissions.calendar?rooms.flatMap(r=>(r.events??[]).map(e=>({room:r.name,title:e.title,startsAt:e.startsAt}))):undefined;
-            const updates=rooms.flatMap(r=>[
-              ...(permissions.attendance?r.book?.updates.filter(m=>m.studentId===target.id).map(m=>({id:m.id,title:r.name+" attendance",body:m.date+" · "+m.status,at:m.at}))??[]:[]),
-              ...(r.book?.posts.filter(p=>Date.parse(p.when)<=now&&
-               (p.student?permissions.assignments&&p.student===target.id:permissions.calendar&&["Session cancelled","Session time changed","New session"].includes(p.title))).map(p=>({id:p.id,title:r.name+" · "+p.title,body:p.body,at:p.when}))??[])
-            ]).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40);
+            const updates = parentClassroomUpdates(rooms, target.id, permissions, now);
             const assignments = permissions.assignments
-              ? parentAssignmentSummaries(rooms, target.id).map(item => permissions.scores
+              ? parentAssignmentSummaries(rooms, target.id, now).map(item => permissions.scores
                 ? item : {...item, correct:null, total:null, accuracy:null})
               : undefined;
             const attendance = permissions.attendance

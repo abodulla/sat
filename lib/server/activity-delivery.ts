@@ -133,6 +133,7 @@ export async function workload(
             return other.assignments.some(
               (a) =>
                 eligible(a, student) &&
+                a.rules?.decisions?.[student] !== "excused" &&
                 Math.abs(
                   Date.parse(learnerDeadline(a, student) ?? "") -
                     Date.parse(due),

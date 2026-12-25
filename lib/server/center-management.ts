@@ -93,6 +93,7 @@ function managementRevision(room: Classroom) {
         capacity:room.capacity??200,
         members: room.members,
         pending: room.pendingMembers ?? [],
+        offers: room.book?.offers ?? [],
         events: room.events ?? [],
         attendance: room.attendance ?? [],
       }),
@@ -547,8 +548,8 @@ export async function mutateManagedClassroom(
       );
     if(input.action==="capacity"){
       const capacity=input.capacity;
-      if(typeof capacity!=="number"||!Number.isInteger(capacity)||capacity<1||capacity>200||capacity<room.members.length)
-        throw new ApplicationError("Choose 1–200 seats without displacing enrolled learners.",400);
+      if(typeof capacity!=="number"||!Number.isInteger(capacity)||capacity<1||capacity>200||capacity<room.members.length+offerCount(room))
+        throw new ApplicationError("Choose 1–200 seats without displacing enrolled learners or active seat offers.",400);
       room.capacity=capacity;
     } else if (input.action === "enrollment") {
       if (
@@ -576,6 +577,14 @@ export async function mutateManagedClassroom(
     } else if (input.action === "event") {
       const events = room.events ?? [];
       const previous = events.find((event) => event.id === eventId);
+      if (room.book?.sessions.some((session) => session.id === eventId))
+        throw new ApplicationError("Use the lesson tools to change sessions and notify learners.", 409);
+      if (eventDraft?.endsAt && events.some((event) =>
+        event.id !== eventId && event.endsAt &&
+        Date.parse(event.startsAt) < Date.parse(eventDraft!.endsAt!) &&
+        Date.parse(event.endsAt) > Date.parse(eventDraft!.startsAt)
+      ))
+        throw new ApplicationError("Schedule conflict. Choose a different time.", 409);
       if (previous?.venue && Date.parse(previous.endsAt??"")>Date.now())
         throw new ApplicationError("Cancel the linked room reservation first.",409);
       if (eventAction !== "create" && !previous)

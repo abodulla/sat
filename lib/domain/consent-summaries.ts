@@ -43,7 +43,8 @@ export function parentAssignmentSummaries(
         const dueAt = learnerDeadline(assignment, studentId);
         const status=workState(assignment,studentId,result,now);
         const submission=status==="submitted"||status==="late"?result:undefined;
-        const summary=submission&&!held(assignment,now)?room.book?.summaries[submission.id]:undefined;
+        const released = held(assignment, now) ? undefined : submission;
+        const summary = released && room.book?.summaries[released.id];
         const deadline = dueAt ? Date.parse(dueAt) : NaN;
         return {
           roomId: room.id,
@@ -56,10 +57,10 @@ export function parentAssignmentSummaries(
             : null,
           status,...(summary?{summary}:{}),...(assignment.extensions?.[studentId]?{extended:true}:{}),
           submittedAt: submission?.submittedAt ?? null,
-          correct: submission?.correct ?? null,
-          total: submission?.total ?? null,
-          accuracy: submission
-            ? Math.round((submission.correct / submission.total) * 100)
+          correct: released?.correct ?? null,
+          total: released?.total ?? null,
+          accuracy: released
+            ? Math.round((released.correct / released.total) * 100)
             : null,
         } satisfies ParentAssignmentSummary;
       });
@@ -73,6 +74,37 @@ export function parentAssignmentSummaries(
         a.title.localeCompare(b.title)
       );
     });
+}
+
+/** Titles are user-authored. Only the schedule command can mark a calendar notice. */
+export function parentClassroomUpdates(
+  rooms: readonly Classroom[],
+  student: string,
+  permissions: { attendance: boolean; assignments: boolean; calendar: boolean },
+  now: number,
+) {
+  return rooms
+    .filter((room) => room.members.some((m) => m.id === student))
+    .flatMap((room) => [
+      ...(room.book?.updates ?? [])
+        .filter((m) => permissions.attendance && m.studentId === student)
+        .map((m) => ({
+          id: m.id, title: room.name + " attendance",
+          body: m.date + " · " + m.status, at: m.at,
+        })),
+      ...(room.book?.posts ?? [])
+        .filter((post) => Date.parse(post.when) <= now && (
+          post.student
+            ? permissions.assignments && post.student === student
+            : permissions.calendar && post.sessionUpdate === true
+        ))
+        .map((post) => ({
+          id: post.id, title: room.name + " · " + post.title,
+          body: post.body, at: post.when,
+        })),
+    ])
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, 40);
 }
 
 export type CenterRoomSummary = {

@@ -5,12 +5,14 @@ import { Download, Filter, GraduationCap, ShieldCheck } from "lucide-react";
 import { buildGradebook, gradebookCounts, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
 import type { RoomDetail } from "./types";
 
-export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatus=""}:{room:RoomDetail;
+export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatus="",initialAssignmentId="",initialStatus=""}:{room:RoomDetail;
+  initialAssignmentId?:string;
+  initialStatus?:GradebookStatus | "";
   onWriteFeedback?:(submissionId:string)=>void;
   initialFeedbackStatus?:GradebookFeedbackFilter | "";}) {
   const [studentId,setStudentId] = useState("");
-  const [assignmentId,setAssignmentId] = useState("");
-  const [status,setStatus] = useState<GradebookStatus | "">("");
+  const [assignmentId,setAssignmentId] = useState(initialAssignmentId);
+  const [status,setStatus] = useState<GradebookStatus | "">(initialStatus);
   const [feedbackStatus,setFeedbackStatus]=useState<GradebookFeedbackFilter | "">(initialFeedbackStatus);
   const [visible,setVisible] = useState(60);
   const rows = useMemo(()=>buildGradebook(room,{
@@ -121,7 +123,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
                     ? new Date(row.dueAt).toLocaleDateString("en-US"):"—"}</td>
                   <td>{row.submittedAt && Number.isFinite(Date.parse(row.submittedAt))
                     ? new Date(row.submittedAt).toLocaleDateString("en-US"):"—"}</td>
-                  <td>{row.feedback?"Provided":row.status==="submitted"?"Needs feedback":"—"}</td>
+                  <td>{row.feedback?"Provided":row.submissionId?"Needs feedback":"—"}</td>
                   <td>{row.submissionId?
                     <button type="button" className="btn ghost small"
                       onClick={()=>onWriteFeedback?.(row.submissionId!)}

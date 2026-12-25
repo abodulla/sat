@@ -558,3 +558,27 @@
 }
 .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme][data-appearance-effects="plain"]
   .content .hybrid-student-dashboard .hybrid-student-hero {background:var(--studio-midnight);}
+
+/* Browser magnification can leave less room beside the sidebar than the
+   viewport breakpoint suggests. Fit the classroom controls to the header. */
+@media (min-width: 781px) {
+  .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:is([data-page="student-assignments"], [data-page="classrooms"]):not([data-exam-session="active"]) .topbar {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 72px;
+    padding-block: 8px;
+    gap: 8px;
+    @container (max-width: 755px) {
+      & .command-trigger :is(span, kbd),
+      & .workspace-experience-switch__label {display: none;}
+      & .top-right {gap: 5px; max-width: 100%; flex-wrap: wrap;}
+      & .top-right > button {width: 38px; min-width: 38px; padding: 0; justify-content: center;}
+    }
+    @container (max-width: 510px) {
+      & .hybrid-topbar-title {flex-basis: 100%;}
+      & .top-right {width: 100%; justify-content: flex-end;}
+      & .hybrid-topbar-sync {margin-right: auto;}
+    }
+  }
+}

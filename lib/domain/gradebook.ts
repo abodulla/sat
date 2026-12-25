@@ -93,6 +93,24 @@ export function gradebookCsv(rows: readonly GradebookRow[]): string {
   return "\uFEFF" + records.map(row=>row.map(csvField).join(",")).join("\r\n")+"\r\n";
 }
 
+/** Count learner states exactly as the instructor's filtered report does.
+ * Keep all unfinished work for exit tickets separate from past-due work. */
+export function teachingOverview(room: GradebookRoom, asOf = new Date()) {
+  const tasks = new Map(room.assignments.map(({id}) => [id, {
+    members: [] as string[], submitted: 0, missing: 0, overdue: 0, late: 0,
+  }]));
+  for (const row of buildGradebook(room, {}, asOf)) {
+    if (row.status === "excused") continue;
+    const task = tasks.get(row.assignmentId)!;
+    task.members.push(row.studentId);
+    if (row.submissionId !== null) task.submitted++;
+    else task.missing++;
+    if (row.status === "overdue") task.overdue++;
+    if (row.status === "late") task.late++;
+  }
+  return tasks;
+}
+
 export function gradebookCounts(rows: readonly GradebookRow[]) {
   return {
     ...Object.fromEntries(["late","missing","excused","incomplete","ungraded","saved"].flatMap(s=>{const count=rows.filter(r=>r.status===s).length;return count?[[s,count]]:[]})),

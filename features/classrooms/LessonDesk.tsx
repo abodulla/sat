@@ -299,11 +299,15 @@ export function LessonDesk({
                   </select>
                 </label>
               </div>
-              {center && !branch && !duty && (
+              {center && (
                 <p>
-                  Awaiting instructor confirmation ·{" "}
-                  {data.pending.join(", ") || "None"}
-                  <br />
+                  {!branch && !duty && (
+                    <>
+                      Awaiting instructor confirmation ·{" "}
+                      {data.pending.join(", ") || "None"}
+                      <br />
+                    </>
+                  )}
                   {
                     new Set(rooms.flatMap((r) => r.members.map((m) => m.id)))
                       .size
@@ -356,9 +360,8 @@ function Records({
   const next = r.events
     .filter((e) => Date.parse(e.start) > Date.now())
     .sort((a, b) => a.start.localeCompare(b.start))[0];
-  const late = r.tasks.filter(
-    (a) => a.due && Date.parse(a.due) < Date.now() && a.missing,
-  );
+  const overdue = r.tasks.filter((a) => a.overdue);
+  const late = r.tasks.filter((a) => a.late);
   const feedback = r.reviews.filter((x) => !x.published);
   if (r.role === "applicant")
     return (
@@ -391,10 +394,12 @@ function Records({
     <Pick
       name="event"
       label="Session"
-      items={r.events.map((e) => ({
-        id: e.id,
-        name: e.title + " · " + when(e.start),
-      }))}
+      items={r.events
+        .filter((e) => e.kind === "lesson" && e.end && Date.parse(e.start) > Date.now())
+        .map((e) => ({
+          id: e.id,
+          name: e.title + " · " + when(e.start),
+        }))}
     />
   );
   return (
@@ -416,22 +421,24 @@ function Records({
                     : "Open schedule",
                 ],
                 [
-                  "gradebook",
-                  late.length + " past-due activities with missing work",
+                  "overdue",
+                  overdue.length + " past-due activities with missing work",
+                  overdue.length === 1 ? overdue[0].id : undefined,
                 ],
                 [
-                  "gradebook",
-                  r.tasks.reduce((n, a) => n + (a.late ?? 0), 0) +
+                  "late",
+                  late.reduce((n, a) => n + (a.late ?? 0), 0) +
                     " late submissions",
+                  late.length === 1 ? late[0].id : undefined,
                 ],
                 ["feedback", feedback.length + " awaiting feedback"],
                 ["compose", "Resume assignment draft"],
               ] as const
-            ).map(([section, label]) => (
+            ).map(([section, label, assignment]) => (
               <button
                 key={section + label}
                 className="btn secondary"
-                onClick={() => open(r.id, undefined, section)}
+                onClick={() => open(r.id, assignment, section)}
               >
                 {label}
               </button>
@@ -680,6 +687,7 @@ function Records({
       {schedule && attendance && (
         <details>
           <summary>Makeup sessions</summary>
+          <p>Choosing a different session replaces any pending offer for that absence.</p>
           <Form action="makeup" label="Offer replacement" run={run}>
             <Pick name="student" label="Learner" items={r.members} />
             <Text name="date" type="day" label="Original absence" />
@@ -747,9 +755,16 @@ function Groups({ r, run }: { r: DeskRoom; run: Run }) {
   return (
     <details>
       <summary>Groups, enrollment and transfers</summary>
+      {!s && (
+        <p>
+          {r.pending.length} pending requests ·{" "}
+          {new Set(r.groups.flatMap((g) => g.members)).size} unique group members
+        </p>
+      )}
       {r.pending.map((m) => (
         <p key={m.id}>
           {m.name} · Pending · {m.id}
+          {m.offeredUntil && <> · Seat offered until {when(new Date(m.offeredUntil).toISOString())}</>}
         </p>
       ))}
       {r.groups.map((g) => (

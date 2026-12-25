@@ -42,34 +42,37 @@ export const vacant = (
   !state.bookings.some(
     (b) => b.roomId === id && b.start < end && start < b.end,
   );
+type RoomRequirements = {
+  location: string;
+  equipment: string;
+  accessible: boolean;
+  seats: number;
+};
+function fitsRoom(filter: RoomRequirements) {
+  const lower = (s: string) => s.trim().normalize("NFKC").toLowerCase();
+  const location = lower(filter.location);
+  const equipment = lower(filter.equipment).split(",").map(lower).filter(Boolean);
+  return (room: RoomResource) => {
+    if (
+      room.capacity < filter.seats ||
+      (filter.accessible && !room.accessible) ||
+      !lower(room.location).includes(location)
+    )
+      return false;
+    const provided = lower(room.equipment).split(",").map(lower);
+    return equipment.every((term) => provided.includes(term));
+  };
+}
 export function roomMatches(
   state: SiteCalendar,
-  filter: {
-    location: string;
-    equipment: string;
-    accessible: boolean;
-    seats: number;
+  filter: RoomRequirements & {
     start: number;
     end: number;
     freeOnly: boolean;
   },
 ) {
-  const lower = (s: string) => s.trim().normalize("NFKC").toLowerCase();
-  const equipment = lower(filter.equipment)
-    .split(",")
-    .filter((t) => t.trim());
   return state.rooms
-    .filter(
-      (r) =>
-        r.capacity >= filter.seats &&
-        (!filter.accessible || r.accessible) &&
-        lower(r.location).includes(lower(filter.location)) &&
-        equipment.every((term) =>
-          lower(r.equipment)
-            .split(",")
-            .some((v) => lower(v) === term.trim()),
-        ),
-    )
+    .filter(fitsRoom(filter))
     .map((room) => ({
       ...room,
       free: vacant(state, room.id, filter.start, filter.end),
@@ -223,6 +226,27 @@ export function changeRooms(
     seats > room.capacity
   )
     throw new ApplicationError("Choose a valid time and capacity.");
+  // Validate inside every atomic retry, including when the search matched
+  // multiple branches. A matching alternative still requires a new choice.
+  const { accessible = false, equipment = "", location = "" } = input;
+  if (typeof accessible !== "boolean")
+    throw new ApplicationError("Specify accessibility.");
+  const suitable = fitsRoom({
+    seats,
+    accessible,
+    equipment: equipment === "" ? "" : text(equipment, 200),
+    location: location === "" ? "" : text(location),
+  });
+  const branch = branches.find((b) => sameSite(b.location, room.location));
+  if (
+    !suitable(room) ||
+    (input.expectedLocation !== undefined && !sameSite(text(input.expectedLocation), room.location)) ||
+    (input.branchId !== undefined && input.branchId !== (branch?.id ?? null))
+  )
+    throw new ApplicationError(
+      "The room no longer meets the location, accessibility or equipment requirements. Refresh rooms and choose again.",
+      409,
+    );
   const next = { id, roomId: room.id, start, end, seats };
   const existing = bookings.find((b) => b.id === id);
   if (existing && JSON.stringify(next) === JSON.stringify(existing))

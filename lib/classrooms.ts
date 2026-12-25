@@ -818,8 +818,10 @@ export async function markClassroomAttendance(
         return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:"clear"}};
       room.attendance=upsertAttendance(previous,{studentId:draft.studentId,date:draft.date,status:"clear"});
     } else {
-      const entry:AttendanceMark={...draft,status:draft.status,updatedAt};
       const current=previous.find(mark=>mark.studentId===draft.studentId&&mark.date===draft.date);
+      // A status correction must not replace the private note with a blank default.
+      const note = input.note === undefined ? current?.note ?? "" : draft.note;
+      const entry:AttendanceMark={...draft,note,status:draft.status,updatedAt};
       if(current?.status===entry.status&&current.note===entry.note)
         return {changed:false,result:{studentId:draft.studentId,date:draft.date,status:draft.status}};
       room.attendance=upsertAttendance(previous,entry);

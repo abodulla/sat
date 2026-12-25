@@ -293,6 +293,18 @@ export async function testPhase4({
     });
     assert.equal(warning.load, 1);
     assert.ok(!JSON.stringify(warning).includes(spec.title));
+    await call(
+      "teacher",
+      url + "/instructor",
+      {
+        action: "extend",
+        assignmentId,
+        learnerId: ids.other,
+        expectedDue: spec.dueAt,
+        deadline: iso(48),
+      },
+      400,
+    );
     const deadline = iso(48);
     await call("teacher", url + "/instructor", {
       action: "extend",
@@ -315,6 +327,27 @@ export async function testPhase4({
         .extended,
       true,
     );
+    if (process.env.SAT_BROWSER_TESTS === "1") {
+      const { exercise } = await import("./phase4-browser.mjs");
+      const { overview } = await import("./phase4-overview.mjs");
+      await exercise(
+        {
+          base,
+          cookieJars,
+          mode,
+          get,
+          ids,
+          call,
+          iso,
+          assignmentId,
+          room,
+          values,
+          storagePrefix,
+          family,
+        },
+        overview,
+      );
+    }
     const a = await call("student", url + "/attempt", {
       action: "start",
       assignmentId,
@@ -336,8 +369,21 @@ export async function testPhase4({
     const result = (await submit()).submission,
       submission = result.id;
     assert.deepEqual(result.review, []);
+    const withheld = (await family()).assignments.find(
+      (x) => x.assignmentId === assignmentId,
+    );
+    assert.equal(withheld.status, "submitted");
+    for (const key of ["correct", "total", "accuracy"])
+      assert.equal(withheld[key], null);
+    assert.equal(withheld.summary, undefined);
     assert.equal((await submit()).submission.id, submission);
     await doIt("student", "retry", { assignment: assignmentId }, 400);
+    const completed = (await get("teacher")).tasks.find(
+      (t) => t.id === assignmentId,
+    );
+    assert.equal(completed.overdue, 0);
+    assert.equal(completed.missing, 0);
+    assert.equal(completed.submitted, 1);
     const target = (
       await doIt("center", "group", {
         name: "Evening " + mode,
@@ -575,14 +621,16 @@ export async function testPhase4({
     // Advance only the isolated lesson and its grant to exercise both sides of expiry.
     const ck = storagePrefix + "center-rooms:v1:" + ids.center,
       rk = storagePrefix + "academy-room:" + room;
-    const shift = (from, until) => {
+    const shift = (from, until) =>
+      shiftCover(c.id, slot.id, ev.id, from, until);
+    function shiftCover(coverId, slotId, eventId, from, until) {
       const site = JSON.parse(values.get(ck)),
         record = JSON.parse(values.get(rk));
-      const grant = site.program.cover.find((x) => x.id === c.id),
-        lesson = record.events.find((x) => x.id === ev.id);
+      const grant = site.program.cover.find((x) => x.id === coverId),
+        lesson = record.events.find((x) => x.id === eventId);
       Object.assign(grant, { from, until });
       Object.assign(
-        site.program.slots.find((x) => x.id === slot.id),
+        site.program.slots.find((x) => x.id === slotId),
         { start: from, end: until },
       );
       Object.assign(lesson, {
@@ -591,7 +639,7 @@ export async function testPhase4({
       });
       values.set(ck, JSON.stringify(site));
       values.set(rk, JSON.stringify(record));
-    };
+    }
     shift(Date.now() - 60000, Date.now() + 60000);
     const handoff = (await call("peer", program)).view.cover.at(-1).lesson;
     assert.equal(handoff.file.id, file.id);
@@ -702,6 +750,47 @@ export async function testPhase4({
     );
     if (process.env.SAT_BROWSER_TESTS === "1")
       await browserChecks({ base, cookieJars, mode });
+    const context = {
+      mode,
+      now,
+      base,
+      ids,
+      room,
+      second,
+      url,
+      desk,
+      program,
+      call,
+      get,
+      doIt,
+      operate,
+      iso,
+      booking,
+      east,
+      west,
+      venue,
+      assignmentId,
+      date,
+      file,
+      student,
+      exam,
+      first,
+      next,
+      cookieJars,
+      create,
+      shiftCover,
+    };
+    const { makeupRace } = await import("./phase4-makeup.mjs");
+    context.bookConflict = await makeupRace(context);
+    if (process.env.SAT_BROWSER_TESTS === "1") {
+      const { exercise } = await import("./phase4-browser.mjs");
+      const { resilience } = await import("./phase4-resilience.mjs");
+      const { teaching } = await import("./phase4-teaching.mjs");
+      const { family: familyChecks } = await import("./phase4-family.mjs");
+      const { scheduling } = await import("./phase4-scheduling.mjs");
+      for (const scenario of [resilience, teaching, familyChecks, scheduling])
+        await exercise(context, scenario);
+    }
     const solo = await call(
       "teacher",
       "/api/classrooms",
@@ -913,7 +1002,10 @@ async function browserChecks({ base, cookieJars, mode }) {
         }
         for (const [width, theme] of [
           [1366, "light"],
+          [768, "light"],
+          [390, "light"],
           [375, "dark"],
+          [320, "dark"],
         ]) {
           if ((await root.getAttribute("data-workspace-theme")) !== theme)
             await page
@@ -932,6 +1024,8 @@ async function browserChecks({ base, cookieJars, mode }) {
                 requestAnimationFrame(() => requestAnimationFrame(resolve)),
               ),
           );
+          const { capture } = await import("./phase4-browser.mjs");
+          await capture(page, [mode, role, theme, width].join("-"));
           const actual = await page.evaluate(
             () => document.documentElement.scrollWidth,
           );
@@ -940,6 +1034,20 @@ async function browserChecks({ base, cookieJars, mode }) {
             role + " " + mode + " horizontal overflow: " + actual,
           );
         }
+        await page.setViewportSize({ width: 1366, height: 880 });
+        await page.evaluate(() => {
+          document.body.style.zoom = "200%";
+        });
+        const { capture } = await import("./phase4-browser.mjs");
+        await capture(page, [mode, role, "zoom-200"].join("-"));
+        assert.ok(
+          await page.evaluate(
+            () =>
+              matchMedia("(prefers-reduced-motion: reduce)").matches &&
+              document.documentElement.scrollWidth <= innerWidth + 2,
+          ),
+          role + " 200% zoom or reduced motion",
+        );
         await page.reload({ waitUntil: "domcontentloaded" });
         await root.waitFor();
         if (role === "parent") {

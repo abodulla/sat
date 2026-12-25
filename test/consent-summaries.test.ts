@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { book } from "../lib/domain/teaching.ts";
 import type { Classroom } from "../lib/academy.ts";
 import {
   centerRoomSummary,
@@ -7,6 +8,7 @@ import {
   centerScheduleEntries,
   centerScheduleIcs,
   parentAssignmentSummaries,
+  parentClassroomUpdates,
 } from "../lib/domain/consent-summaries.ts";
 import {
   parentProgressSummary,
@@ -382,4 +384,46 @@ test("guardian sees only the linked learner's deadline, without the extension ro
   assert.equal(due("child")?.dueAt,activity.extensions.child);
   assert.equal(due("other")?.dueAt,"2026-12-01T12:00:00.000Z");
   assert.ok(!JSON.stringify(due("other")).includes("extensions"));
+});
+
+test("guardian sees the effective deadline and submission but no results before release", () => {
+  const classroom = room();
+  const release = "2026-12-04T12:00:00.000Z";
+  const due = "2026-12-03T12:00:00.000Z";
+  Object.assign(classroom.assignments[0], {
+    withholdSolutions: true,
+    releaseAt: release,
+    extensions: { child: due },
+  });
+  book(classroom).summaries["submission-new"] = "Check the graph.";
+  const summary = (at: number) => parentAssignmentSummaries([classroom], "child", at)
+    .find((row) => row.assignmentId === "quiz-a")!;
+  const pending = summary(Date.parse(release) - 1);
+  assert.equal(pending.status, "submitted");
+  assert.equal(pending.dueAt, due);
+  assert.ok(pending.extended && pending.submittedAt);
+  assert.deepEqual([pending.correct, pending.accuracy, pending.total], [null, null, null]);
+  assert.equal(pending.summary, undefined);
+  assert.equal(summary(Date.parse(release)).accuracy, 75);
+  assert.equal(summary(Date.parse(release)).summary, "Check the graph.");
+});
+
+test("a notice title cannot confer calendar sharing or bypass the guardian audience", () => {
+  const classroom = room();
+  const when = "2026-12-01T00:00:00Z";
+  const post = { when, title: "Session cancelled", body: "Class only" };
+  book(classroom).posts.push(
+    { ...post, id: "unmarked" },
+    { ...post, id: "calendar", body: "Date change", sessionUpdate: true },
+    { ...post, id: "other", student: "other" },
+    { ...post, id: "mine", student: "child" },
+    { ...post, id: "later", student: "child", when: "2026-12-02T00:00:00Z" },
+  );
+  const updates = (calendar: boolean, assignments: boolean, learner = "child") =>
+    parentClassroomUpdates([classroom], learner,
+      { calendar, assignments, attendance: false }, Date.parse(when)).map((u) => u.id);
+  assert.deepEqual(updates(true, false), ["calendar"]);
+  assert.deepEqual(updates(false, true), ["mine"]);
+  assert.deepEqual(updates(false, false), []);
+  assert.deepEqual(updates(true, true, "outsider"), []);
 });

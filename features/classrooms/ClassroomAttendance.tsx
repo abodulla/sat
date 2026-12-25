@@ -51,7 +51,7 @@ export function ClassroomAttendance({
     setBusyId(studentId);
     try {
       await api(`/api/classrooms/${room.id}/attendance`,"POST",{
-        studentId,date,status,note:"",reason,expected:selected.get(studentId)?.status??"clear",
+        studentId,date,status,reason,expected:selected.get(studentId)?.status??"clear",
       });
       setReason('');await onRefresh();
       onToast(status==="clear"?"Attendance mark cleared.":"Attendance saved.");
@@ -103,6 +103,7 @@ export function ClassroomAttendance({
               <div className="classroom-attendance-person">
                 <strong>{member.name}</strong>
                 <span>{item ? LABELS[item.status] : "Not recorded"}</span>
+                {item?.note && <span>Private instructor note · {item.note}</span>}
               </div>
               <div className="classroom-attendance-buttons" role="group" aria-label={`Attendance for ${member.name}`}>
                 {ATTENDANCE_STATUSES.map(status=>{

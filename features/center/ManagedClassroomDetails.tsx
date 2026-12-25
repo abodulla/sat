@@ -48,11 +48,11 @@ export function ManagedClassroomDetails({
   const [endsAt, setEndsAt] = useState("");
   const [studentId, setStudentId] = useState("");
   const [date, setDate] = useState(localToday);
-  const [reason,setReason]=useState("");
   const [invalidDate, setInvalidDate] = useState(false);
   const [attendanceDraft, setAttendanceDraft] = useState<{
     status: string;
     revision: string;
+    reason: string;
   } | null>(null);
   const selectedStudent = room.members.find((member) => member.id === studentId);
   const currentMark = room.attendance.find(
@@ -62,6 +62,7 @@ export function ManagedClassroomDetails({
   const status = attendanceDraft?.revision === room.revision
     ? attendanceDraft.status
     : (currentMark ?? "");
+  const reason = attendanceDraft?.revision === room.revision ? attendanceDraft.reason : "";
   const canSaveAttendance = Boolean(
     selectedStudent && date && !invalidDate && status && status !== currentMark,
   );
@@ -136,7 +137,7 @@ export function ManagedClassroomDetails({
     event.preventDefault();
     if (disabled || !canSaveAttendance) return;
     setError("");
-    if (await onSave({ action: "attendance", studentId, date, status,reason,expected:currentMark??"clear" })){setReason("");setAttendanceDraft(null);}
+    if (await onSave({ action: "attendance", studentId, date, status,reason,expected:currentMark??"clear" })) setAttendanceDraft(null);
   }
   return (
     <section
@@ -221,11 +222,14 @@ export function ManagedClassroomDetails({
                   Center access acknowledged{" "}
                   {new Date(member.acknowledgedAt).toLocaleDateString("en-US")}
                 </small>
+                {member.offeredUntil && (
+                  <p>Seat offered until {new Date(member.offeredUntil).toLocaleString("en-US")}</p>
+                )}
                 <div className="consent-link-actions">
                   <button
                     type="button"
                     className="btn primary small"
-                    disabled={disabled||room.full}
+                    disabled={disabled || (room.full && !member.offeredUntil)}
                     onClick={() => void decideEnrollment(member.id, "approve")}
                   >
                     Approve enrollment
@@ -362,7 +366,9 @@ export function ManagedClassroomDetails({
                   </p>
                   {event.venue && <p>{event.venue}</p>}
                   {event.description && <p>{event.description}</p>}
-                  <div className="consent-link-actions">
+                  {event.session ? (
+                    <p>Use the lesson tools to change sessions and notify learners.</p>
+                  ) : <div className="consent-link-actions">
                     <button
                       type="button"
                       className="btn secondary small"
@@ -388,7 +394,7 @@ export function ManagedClassroomDetails({
                     >
                       Delete event
                     </button>
-                  </div>
+                  </div>}
                 </article>
               ))}
           </div>
@@ -442,7 +448,7 @@ export function ManagedClassroomDetails({
                 required
                 disabled={disabled || !selectedStudent || !date || invalidDate}
                 onChange={(event) =>
-                  setAttendanceDraft({ status: event.target.value, revision: room.revision })
+                  setAttendanceDraft({ status: event.target.value, revision: room.revision, reason })
                 }
               >
                 <option value="" disabled>Choose a mark</option>
@@ -453,7 +459,7 @@ export function ManagedClassroomDetails({
                 {currentMark && <option value="clear">Clear mark</option>}
               </select>
             </label>
-            {currentMark&&<label className="field">Correction reason<input required minLength={4} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)}/></label>}
+            {currentMark&&<label className="field">Correction reason<input required minLength={4} maxLength={300} value={reason} onChange={e => setAttendanceDraft({ status, revision: room.revision, reason: e.target.value })}/></label>}
             <button
               type="submit"
               className="btn primary"

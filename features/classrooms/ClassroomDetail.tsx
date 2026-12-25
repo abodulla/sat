@@ -32,9 +32,10 @@ import { TeacherQuestionBank } from "./TeacherQuestionBank";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
+import { eligible } from "@/lib/domain/teaching";
 import type { ClassroomSection, RoomDetail } from "./types";
 
-type Section = Exclude<ClassroomSection, "feedback" | "compose">;
+type Section = Exclude<ClassroomSection, "feedback" | "compose" | "overdue" | "late">;
 const SECTIONS = [
   { id: "enrollment", label: "Enrollment", icon: Users },
   { id: "activities", label: "Assignments", icon: ClipboardList },
@@ -85,11 +86,12 @@ export function ClassroomDetail(props: Props) {
     focusSection,
   } = props;
   const entrySection =
-    focusAssignmentId || focusSection === "compose"
-      ? "activities"
-      : focusSection === "feedback"
-        ? "gradebook"
+    focusSection === "overdue" || focusSection === "late" || focusSection === "feedback"
+      ? "gradebook"
+      : focusAssignmentId || focusSection === "compose"
+        ? "activities"
         : (focusSection ?? "enrollment");
+  const workFilter = focusSection === "overdue" || focusSection === "late" ? focusSection : "";
   const [active, setActive] = useState<Section>(entrySection);
   const [rosterSearch, setRosterSearch] = useState("");
   const matches = room.members.filter(m => m.name.toLowerCase().includes(rosterSearch.trim().toLowerCase()));
@@ -100,7 +102,7 @@ export function ClassroomDetail(props: Props) {
   } | null>(null);
   useEffect(() => {
     setActive(entrySection);
-    if (!focusAssignmentId || room.role !== "teacher") return;
+    if (entrySection !== "activities" || !focusAssignmentId || room.role !== "teacher") return;
     const frame = requestAnimationFrame(() =>
       document
         .getElementById("classroom-assignment-" + focusAssignmentId)
@@ -292,7 +294,7 @@ export function ClassroomDetail(props: Props) {
                   {item.description && <p>{item.description}</p>}
                   {item.dueAt && <small>Due {fmtDate(item.dueAt)}</small>}
                   <InstructorTools roomId={room.id} assignmentId={item.id} dueAt={item.dueAt}
-                    members={room.members} extensions={item.extensions} hold={item.withholdSolutions} releaseAt={item.releaseAt} refresh={refreshRoom}/>
+                    members={room.members.filter(member => eligible(item, member.id))} extensions={item.extensions} hold={item.withholdSolutions} releaseAt={item.releaseAt} refresh={refreshRoom}/>
                 </article>
               ))}
             </div>
@@ -325,7 +327,10 @@ export function ClassroomDetail(props: Props) {
       <RoomSection id="gradebook" active={active}>
         <TeacherGradebookPanel
           room={room}
-          initialFeedbackStatus={focusSection === "gradebook" ? "missing" : ""}
+          key={props.classroomFocus?.version}
+          initialAssignmentId={workFilter ? focusAssignmentId : undefined}
+          initialStatus={workFilter}
+          initialFeedbackStatus={focusSection === "gradebook" || focusSection === "feedback" ? "missing" : ""}
           onWriteFeedback={(id) =>
             setFeedbackTarget({ id, version: Date.now() })
           }

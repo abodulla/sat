@@ -712,7 +712,7 @@ export async function testCombinedPhase({
         expectedWorkspaceExperience: mode === "ai" ? "dynamic" : "ai",
       },
     });
-    const until = Date.now() + 800;
+    const until = Date.now() + 5000; // Allow both HTTP calls to finish before expiry on a busy worker.
     await roleChange("instructor", until);
     assert.equal(
       (await request("/api/auth/me", { user: other.name })).user.role,

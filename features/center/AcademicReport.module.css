@@ -1,0 +1,42 @@
+.panel {
+  inline-size: 100%;
+  min-inline-size: 0;
+  line-height: 1.55;
+}
+.panel p {
+  margin-block: 0.7rem;
+}
+.periods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.period {
+  border-radius: 1rem;
+  padding: clamp(0.7rem, 1.5vw, 1.15rem);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  min-width: 0;
+}
+.period dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding-block: 0.45rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.period dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.period meter {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+.panel :is(summary, button, input, select):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

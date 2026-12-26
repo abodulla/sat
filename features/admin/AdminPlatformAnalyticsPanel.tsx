@@ -1,4 +1,5 @@
 "use client";
+import { LearningAnalytics } from "./LearningAnalytics";
 
 import { useEffect, useState } from "react";
 import { Activity, BarChart3, RefreshCcw, Users } from "lucide-react";
@@ -40,7 +41,7 @@ const ROLE_LABELS = [
   ["admin", "Administrators"],
 ] as const;
 
-export function AdminPlatformAnalyticsPanel() {
+export function AdminPlatformAnalyticsPanel({accountId}:{accountId?:string|null}) {
   const [days, setDays] = useState(30);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,6 +69,7 @@ export function AdminPlatformAnalyticsPanel() {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      {accountId&&<LearningAnalytics accountId={accountId} />}
       <section className="card" aria-label="Platform account and classroom analytics">
         <div className="card-title">
           <div>

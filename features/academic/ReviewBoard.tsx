@@ -2,6 +2,10 @@
 import { useRef, useState } from "react";
 import type { Answer, Board, Preview } from "@/lib/domain/academic-review";
 import { request } from "@/lib/client/api";
+import {
+  focusBriefingTarget,
+  takeReviewScope,
+} from "@/features/admin/briefing-target";
 import "./review.css";
 
 const path = "/api/academic-review";
@@ -48,6 +52,68 @@ function Snapshot({ answer }: { answer: Answer }) {
     </div>
   );
 }
+function Consequences({ preview }: { preview: Preview }) {
+  const e = preview.effects;
+  return (
+    <section aria-label="Dependent results">
+      <h4>What changes on approval</h4>
+      <dl className="revision-counts">
+        {Object.entries({
+          "Classroom grades": e.classroom,
+          "Practice results": e.practice,
+          "Exam results": e.exam,
+          "Mistake reviews": e.mistakesBefore + " → " + e.mistakesAfter,
+          "Mastery records to recalculate": e.masteryRecords,
+          "Linked lessons": e.lessons,
+          "Independent checks retained": e.checks,
+          "Unchanged scores in this revision": e.unchanged,
+          "Other eligible attempts left intact": e.unaffected,
+        }).map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {e.classroom ? (
+        <>
+          <p>
+            Student assignment history updates for {e.students} learners.
+            Instructor reports and administrative learning analytics use the
+            revised grades. Participation stays the same.
+          </p>
+          {e.lessons > 0 && (
+            <p>
+              Correct independent baseline answers across linked lessons change
+              from {e.baselineBefore} to {e.baselineAfter}. Follow-up checks
+              still determine mastery.
+            </p>
+          )}
+          <p>
+            {e.center
+              ? "Learning center reports include this class. Refresh the center CSV."
+              : "No publishable center grade totals for this class."}{" "}
+            Regenerate affected classroom exports.
+          </p>
+        </>
+      ) : (
+        <p>
+          Student analytics and skill recovery use the revised responses.
+          Guesses and flagged items stay available for review. Refresh personal
+          exports. Classroom, instructor, center and administrative classroom
+          reports stay unchanged.
+        </p>
+      )}
+      <p>
+        Parent results refresh only where sharing allows.{" "}
+        {e.renewals === null
+          ? "Any affected monthly reports need renewed student approval. Small counts are private."
+          : e.renewals +
+            " approved monthly reports need renewed student approval."}
+      </p>
+    </section>
+  );
+}
 export function ReviewBoard({
   accountId,
   ai,
@@ -55,6 +121,7 @@ export function ReviewBoard({
   accountId: string;
   ai: boolean;
 }) {
+  const [initialScope] = useState(() => takeReviewScope(accountId));
   const [board, setBoard] = useState<Board>();
   const [choice, select] = useState(0);
   const [busy, working] = useState(false);
@@ -69,6 +136,8 @@ export function ReviewBoard({
     pending.current = true;
     working(true);
     report("");
+    show(undefined);
+    if (scope !== board?.scope) setBoard(undefined);
     notify("");
     try {
       if (action) {
@@ -210,7 +279,19 @@ export function ReviewBoard({
               Revision {preview.revision} · {preview.changes.length} affected
               attempts
             </strong>
-            <p>{preview.reason}</p>
+            <p>
+              {preview.reverseOf
+                ? "Reverse the previous revision"
+                : "Apply the corrected key"}{" "}
+              · {preview.reason}
+            </p>
+            <small>Question version {preview.version}</small>
+            <p>
+              Current key ·{" "}
+              {item.answerType === "numeric"
+                ? preview.originalKey
+                : item.options[Number(preview.originalKey)]}
+            </p>
             <p>
               Revised key ·{" "}
               {item.answerType === "numeric"
@@ -225,6 +306,7 @@ export function ReviewBoard({
                 </li>
               ))}
             </ul>
+            <Consequences preview={preview} />
             {ai && (
               <p>
                 Studio summary · The revised key changes{" "}
@@ -263,8 +345,9 @@ export function ReviewBoard({
   return (
     <details
       className="card academic-board"
+      open={initialScope ? true : undefined}
       onToggle={(e) => {
-        if (e.currentTarget.open && !board) void run();
+        if (e.currentTarget.open && !board) void run(initialScope);
       }}
     >
       <summary>Answer disputes and corrections</summary>
@@ -290,6 +373,11 @@ export function ReviewBoard({
                 ))}
               </select>
             </label>
+          )}
+          {board && !busy && (
+            <div className="selected-source" role="status">
+              {board.scopes.find((s) => s.id === board.scope)?.name}
+            </div>
           )}
           <button className="btn secondary" onClick={() => void run()}>
             Refresh reviews
@@ -382,7 +470,10 @@ export function ReviewBoard({
               !board.cases.length && <p>No disputes in this source.</p>
             )}
             {[...board.cases].reverse().map((c) => (
-              <article key={c.id}>
+              <article
+                key={c.id}
+                ref={(node) => focusBriefingTarget(node, "review:" + c.id)}
+              >
                 <h4>
                   Review {c.id.slice(0, 8)} · {c.history.at(-1)?.state}
                 </h4>

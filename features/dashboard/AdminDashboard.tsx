@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import { DailyBriefing } from "@/features/admin/Briefing";
 import {accessEventLabel} from "@/lib/domain/admin-activity";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
@@ -40,8 +42,9 @@ async function loadAdminData(signal:AbortSignal):Promise<AdminData>{
 }
 const storageStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Connected":"Unavailable";
 const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
-export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
+export function AdminDashboard({navigate,accountId,ai}:{accountId?:string|null;ai?:boolean;navigate:(page:Page)=>void}){
   const {data,error,loading,refresh}=useDashboardResource(loadAdminData);
+  const [version,reload]=useState(0);
   const services=data?.overview.services;
   const directory=data?.directory;
   const adminAccess=data?.overview.canManageAdmins;
@@ -53,13 +56,14 @@ export function AdminDashboard({navigate}:{navigate:(page:Page)=>void}){
       description="Review access requests, manage accounts and check service status."
       actions={<>
         <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
-        <button type="button" className="btn ghost" disabled={loading} onClick={refresh}><RefreshCcw size={16}/> Refresh</button>
+        <button type="button" className="btn ghost" disabled={loading} onClick={()=>{refresh();reload(n=>n+1)}}><RefreshCcw size={16}/> Refresh</button>
       </>}
       aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
         <strong><ShieldCheck size={32}/></strong>
         <p>{data?(adminAccess?"Primary administrator":"Authorized administrator"):loading?"Verifying permissions…":"Permissions could not be loaded"}</p>
         {data && <small>{adminAccess?"You can authorize other administrators":"Only the primary administrator can grant admin access"}</small>}
       </div>}/>
+    {accountId&&<DailyBriefing key={accountId+String(version)} accountId={accountId} ai={!!ai} navigate={navigate}/>}
     {loading && <StudioLoading>{data ? "Refreshing administration overview…" : "Loading administration overview…"}</StudioLoading>}
     {error && <StudioError
       title={data ? "Administration overview couldn’t refresh" : "Administration overview unavailable"}

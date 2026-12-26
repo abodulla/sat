@@ -31,6 +31,7 @@ import { fileDownload } from "@/lib/client/download";
 import { familyViewCurrent, useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
+import { FamilyResultsPanel, MonthlyReports } from "./AcademicFamily";
 import { ParentAssignments } from "./ParentAssignments";
 
 export type ParentScreen =
@@ -200,8 +201,8 @@ function FamilyView({
             )}
             {connected.length > 0 && (
               <div className="card role-operation-select">
-                <label className="field" htmlFor="family-child-selection">
-                  <span>Choose a connected learner</span>
+                <div className="field" style={{gridTemplateColumns:"minmax(0, 1fr)"}}>
+                  <label htmlFor="family-child-selection"><span>Choose a connected learner</span></label>
                   <select
                     id="family-child-selection"
                     value={child?.id ?? ""}
@@ -214,7 +215,13 @@ function FamilyView({
                       </option>
                     ))}
                   </select>
-                </label>
+                  {child && (
+                    <p aria-live="polite" style={{overflowWrap:"anywhere",minWidth:0}}>
+                      Selected learner · <strong dir="auto">{child.name || child.email}</strong>{" "}
+                      {child.name && <span dir="ltr">{child.email}</span>}
+                    </p>
+                  )}
+                </div>
                 {!child && <p role="status">The previous connection is no longer available. Select a learner to continue.</p>}
                 <button
                   type="button"
@@ -335,6 +342,12 @@ function FamilyView({
                   </button>
                 </div>
               </>
+            )}
+            {child?.updatedAt && accountId && (scores || activity || child.permissions?.assignments) && screen === "progress" && (
+              <div style={{display:"grid",gap:"1rem",minWidth:0}} key={[accountId,child.id,child.updatedAt,JSON.stringify(child.permissions)].join(":")}>
+                {(scores||child.permissions?.assignments)&&<FamilyResultsPanel accountId={accountId} link={child}/>}
+                <section className="card family-insight"><MonthlyReports accountId={accountId} link={child}/></section>
+              </div>
             )}
             {child && progress && (scores || activity) && screen === "progress" && (
               <>

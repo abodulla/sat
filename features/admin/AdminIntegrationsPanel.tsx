@@ -1,4 +1,5 @@
 "use client";
+import { focusBriefingTarget } from "@/features/admin/briefing-target";
 
 import { useEffect, useState } from "react";
 import { Activity, BrainCircuit, Mail, RefreshCcw, Server } from "lucide-react";
@@ -95,7 +96,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
       {loading ? <p className="muted" role="status">Checking integration configuration…</p> : report ? (
         <>
           <div style={{ display: "grid", gap: 14 }}>
-            <article className="role-operation-row">
+            <article className="role-operation-row" ref={node=>focusBriefingTarget(node,"service:storage")}>
               <span><Server size={18} /> Account storage</span>
               <div className="admin-integration-details">
                 <State
@@ -111,7 +112,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
                 <small className="muted">{report.services.accountStorage.provider}</small>
               </div>
             </article>
-            <article className="role-operation-row">
+            <article className="role-operation-row" ref={node=>focusBriefingTarget(node,"service:agent")}>
               <span><BrainCircuit size={18} /> AI Study Agent</span>
               <div className="admin-integration-details">
                 <State
@@ -121,7 +122,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
                 <small className="muted">No model request was sent</small>
               </div>
             </article>
-            <article className="role-operation-row">
+            <article className="role-operation-row" ref={node=>focusBriefingTarget(node,"service:tutor")}>
               <span><BrainCircuit size={18} /> AI Tutor</span>
               <div className="admin-integration-details">
                 <State
@@ -130,7 +131,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
                 />
               </div>
             </article>
-            <article className="role-operation-row">
+            <article className="role-operation-row" ref={node=>focusBriefingTarget(node,"service:mail")}>
               <span><Mail size={18} /> Transactional email</span>
               <div className="admin-integration-details">
                 <State
@@ -148,7 +149,7 @@ export function AdminIntegrationsPanel({ accountId }: { accountId?: string | nul
             </article>
             {testError && <Alert>{testError}</Alert>}
             {testAccepted && <p className="notice" role="status">Resend accepted the test. Check the configured inbox for delivery.</p>}
-            <article className="role-operation-row">
+            <article className="role-operation-row" ref={node=>focusBriefingTarget(node,"service:support")}>
               <span><Mail size={18} /> Customer support</span>
               <div className="admin-integration-details">
                 <State configured={report.services.customerSupport.configured}

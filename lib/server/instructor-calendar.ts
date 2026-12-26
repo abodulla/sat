@@ -1,4 +1,5 @@
 import "server-only";
+import { reviewConflict } from "./review-schedule";
 import { randomUUID } from "node:crypto";
 import type { Classroom } from "../academy";
 import { reject } from "./errors";
@@ -44,6 +45,7 @@ export async function saveWithCalendarCheck(
     for (const item of changed) {
       const from = Date.parse(item.startsAt);
       const to = item.endsAt ? Date.parse(item.endsAt) : from + 1;
+      if (await reviewConflict(next.teacherId,from,to)) reject("Instructor unavailable for this session.",409);
       for (const room of [next, ...others]) {
         if (!room || room.teacherId !== next.teacherId) continue;
         if (

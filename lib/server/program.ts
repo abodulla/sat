@@ -1,3 +1,4 @@
+import { reviewConflict, withInstructorCalendar } from "./review-schedule";
 import "server-only";
 import { createHash } from "node:crypto";
 import { kvGet, kvSetNX, loggedInAccount, type Account } from "../cloud";
@@ -62,6 +63,7 @@ async function managed(center: string, id: string) {
   return room;
 }
 async function busy(teacher: string, start: number, end: number) {
+  if (await reviewConflict(teacher,start,end)) return true;
   const classes = (await kvGet<string[]>("academy-index:" + teacher)) ?? [];
   return (await Promise.all(classes.map(byId))).some(
     (r) =>
@@ -471,12 +473,16 @@ export async function changeProgram(
   const live = await loggedInAccount();
   requireAccess(live?.id === actor.id && live.role === actor.role);
   await scheduleFor(center, actor);
-  if (
-    !(original
-      ? await kvCompareAndSet(key(center), original, s)
-      : await kvSetNX(key(center), s))
-  )
-    reject("Calendar changed. Refresh and retry.", 409);
+  const save = () => original
+    ? kvCompareAndSet(key(center), original, s)
+    : kvSetNX(key(center), s);
+  const cover = action === "cover" ? p.cover.find(c=>c.id===id) : undefined;
+  const stored = cover ? await withInstructorCalendar(cover.teacher,async()=>{
+    if (await reviewConflict(cover.teacher,cover.from,cover.until))
+      reject("The lesson and instructor must both be available.",409);
+    return save();
+  }) : await save();
+  if (!stored) reject("Calendar changed. Refresh and retry.", 409);
   if (action === "participate")
     await install(
       center,

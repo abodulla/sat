@@ -159,6 +159,7 @@ export function ClassroomVenues(props: Props) {
           </select>
         </label>
       )}
+      {room && <p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {room.name} · {room.instructorName}</p>}
       {room && <Sessions {...props} id={room.id} key={room.id} />}
     </section>
   );

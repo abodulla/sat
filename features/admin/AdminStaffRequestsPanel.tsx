@@ -1,4 +1,5 @@
 "use client";
+import { briefingOffset, focusBriefingTarget } from "@/features/admin/briefing-target";
 import { DateInput } from "@/components/molecules/DateInput";
 import {useEffect,useState} from "react";
 import {request} from "@/lib/client/api";
@@ -13,7 +14,7 @@ export function AdminStaffRequestsPanel(){
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
   const [expiry,setExpiry]=useState<Record<string,string>>({});
   const [reload,setReload]=useState(0);
-  const [offsets, setOffsets] = useState([0]);
+  const [offsets, setOffsets] = useState(()=>briefingOffset()?[0,briefingOffset()]:[0]);
   const offset = offsets.at(-1) ?? 0;
   useEffect(()=>{
     let live=true;setLoading(true);setError("");setInbox(null);
@@ -63,7 +64,7 @@ export function AdminStaffRequestsPanel(){
     {notice&&<p className="notice" role="status">{notice}</p>}
     {loading?<p className="muted" role="status">Loading access requests…</p>:
       inbox?.requests.length?<div className="role-list">
-        {inbox.requests.map(item=><div className="role-list-item" key={item.id}>
+        {inbox.requests.map(item=><div className="role-list-item" key={item.id} ref={node=>focusBriefingTarget(node,"staff:"+(item.requestId??item.id))}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>
             <p>{item.email} · Requests {item.requestedRole} · Current: {item.currentRole}</p>
             <p>{item.requestedRole==="admin"?"Grants administrative review and account management. Primary-only actions remain restricted.":"Grants classroom creation, assignment publishing and grading in owned classes."}</p>

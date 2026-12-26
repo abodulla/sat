@@ -529,6 +529,7 @@ export function CenterWorkspace({
                   {classroomId && !classrooms.length && <option value={classroomId}>No longer shared</option>}
                 </select>
               </label>
+              {classroomId&&classrooms.length>0&&<p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {classrooms[0].name}</p>}
               <ReleasedPerformance rooms={classrooms} />
               <div className="family-stat-grid">
                 <div className="card">

@@ -25,6 +25,11 @@ import { retryAtomicUpdate } from "../domain/atomic-update";
 import { workspaceRevision as digest } from "../domain/workspace-revisions";
 import { questionVersion } from "./academic-version";
 import { prepare, project } from "./academic-calculation";
+import { bindImpact, updateGrade } from "./academic-impact";
+import { monthlyImpact } from "./monthly-reports";
+import { hasApprovedCenterConsent } from "./consent-links";
+import { canReport } from "../domain/center-management";
+import { centerRoomSummary } from "../domain/consent-summaries";
 import { ledgerKey } from "./academic-records";
 import { practiceReceiptKey } from "./practice-receipts";
 import { kvGet, kvCompareAndSet, kvSetNX } from "./storage";
@@ -180,7 +185,7 @@ async function personalRows(id: string, ledger: Ledger, onSubmit?: unknown) {
         total: exam.total,
       });
   }
-  return rows;
+  return { rows, data };
 }
 
 function materialize(room: Room, revision: Correction) {
@@ -195,10 +200,7 @@ function materialize(room: Room, revision: Correction) {
       String(row.score),
       String(row.after),
     );
-    submission.review = submission.review.map((q) =>
-      questionVersion(q) === row.version ? row.updated : q,
-    );
-    submission.correct = row.after;
+    Object.assign(submission, updateGrade(submission, row));
   }
 }
 
@@ -221,13 +223,14 @@ type Result = {
   revision?: number;
   changed: boolean;
 };
-function change(
+async function change(
   actor: Account,
   input: Input,
   rows: Answer[],
   ledger: Ledger,
   room?: Room,
-): Result {
+  data?: Data,
+): Promise<Result> {
   const reviewer = actor.role !== "student";
   const action = input.action;
   const at = new Date().toISOString();
@@ -315,7 +318,7 @@ function change(
       return { changed: false, revision: prior.revision };
     }
   }
-  const { preview, impacts } = prepare(
+  const { preview: draft, impacts } = prepare(
     rows,
     ledger,
     c.id,
@@ -324,19 +327,49 @@ function change(
     key,
     reverseOf,
   );
-  if (action === "preview") return { changed: false, preview };
-  if (preview.token !== input.token)
-    reject("Evidence or proposed changes are stale. Preview again.", 409);
+
   const record: Correction = {
-    id: preview.token,
+    id: draft.token,
     dispute: c.id,
     at,
     by: actor.id,
     reason,
-    revision: preview.revision,
+    revision: draft.revision,
     reverseOf,
     impacts,
   };
+  const learners = room
+    ? room.submissions
+        .filter((s) => impacts.some((i) => i.attempt === s.id))
+        .map((s) => s.studentId)
+    : [c.student];
+  const monthly = await monthlyImpact(
+    learners,
+    room?.id ?? "personal",
+    c.answer.assignment ?? "",
+    impacts,
+  );
+  const centerId = room?.centerManagement?.centerId;
+  const center = !!(
+    room &&
+    centerId &&
+    canReport(room, centerId) &&
+    (await hasApprovedCenterConsent(centerId, room.teacherId)) &&
+    centerRoomSummary(room, room.teacherName).performance
+  );
+  const preview = bindImpact(rows, record, draft, {
+    room,
+    data,
+    monthly,
+    center,
+  });
+  if (action === "preview") {
+    await current(actor);
+    return { changed: false, preview };
+  }
+  if (preview.token !== input.token)
+    reject("Evidence or proposed changes are stale. Preview again.", 409);
+  record.id = preview.token;
   ledger.corrections.push(record);
   c.history.push(event(reverseOf ? "reversed" : "applied", reason));
   if (room) materialize(room, record);
@@ -400,7 +433,7 @@ export async function academicReview(
     if (id) {
       const ledger = (await kvGet<Ledger>(ledgerKey(id))) ?? blank();
       try {
-        result = board(ledger, await personalRows(id, ledger));
+        result = board(ledger, (await personalRows(id, ledger)).rows);
       } catch (error) {
         // An unavailable learner must not block the rest of the review queue.
         if (
@@ -422,9 +455,9 @@ export async function academicReview(
   if (!id)
     return editClassroom<Result>(
       scope.id,
-      (room: Room) => {
+      async (room: Room) => {
         const ledger = (room.academic ??= blank());
-        const result = change(
+        const result = await change(
           actor,
           input,
           classroomRows(room, actor),
@@ -440,16 +473,12 @@ export async function academicReview(
     () => kvGet<Ledger>(key),
     async (previous) => {
       const ledger = previous ?? blank();
-      const result = change(
-        actor,
-        input,
-        await personalRows(
-          id,
-          ledger,
-          input.action === "submit" ? input.attempt : undefined,
-        ),
+      const { rows, data } = await personalRows(
+        id,
         ledger,
+        input.action === "submit" ? input.attempt : undefined,
       );
+      const result = await change(actor, input, rows, ledger, undefined, data);
       await current(actor);
       return { result, ...(result.changed ? { next: ledger } : {}) };
     },

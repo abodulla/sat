@@ -211,6 +211,7 @@ function LearningReport({
                 ))}
               </select>
             </label>
+            {student && <p role="status" style={{overflowWrap:"anywhere"}}>{insights.students.find(m=>m.id===student)?.name}</p>}
             {!report.attempts.some(
               (s) => !student || s.studentId === student,
             ) && <p>No released attempts for this selection.</p>}

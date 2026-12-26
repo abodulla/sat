@@ -1,4 +1,5 @@
 "use client";
+import { focusBriefingTarget } from "@/features/admin/briefing-target";
 import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
@@ -147,7 +148,7 @@ export function AdministrativeDuties({
       )}
       {live.map((g) =>
         g.previewUntil ? (
-          <article className={styles.note} key={g.id}>
+          <article className={styles.note} key={g.id} ref={node=>focusBriefingTarget(node,"duty:"+g.id)}>
             <strong>Unconfirmed · {g.recipient}</strong>
             <p>
               {timing(g)} · {g.reason}
@@ -179,7 +180,7 @@ export function AdministrativeDuties({
             </div>
           </article>
         ) : value?.manager ? (
-          <div key={g.id}>
+          <div key={g.id} ref={node=>focusBriefingTarget(node,"duty:"+g.id)}>
             <Review
               now={now}
               save={save}

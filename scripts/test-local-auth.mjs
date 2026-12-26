@@ -42,7 +42,7 @@ const safeError = (error) => {
     message = message.replaceAll(value, "[redacted]");
   return message
     .replace(
-      /(?:https?:\/\/[^\s]*[?#])token=[^\s"'<>]+/g,
+      /(?:https?:\/\/[^\s]*[?#&])(?:token|invite)=[^\s"'<>]+/g,
       "[private local link]",
     )
     .replace(/sat_session_next=[^;\s"']+/g, "sat_session_next=[redacted]");
@@ -686,9 +686,14 @@ async function run() {
     } else {
       // Check access before signup and keep development route compilation out of browser timeouts.
       await http("/api/account/entitlements", { status: 401 });
+      await http("/api/account/workspace-experience", { status: 401 });
       await http("/api/account/learning-feature?feature=mastery.recovery", { status: 401 });
       await http("/api/consent-links?kind=parent", {status:401});
       await http("/api/auth/setup", { method: "PUT", body: {}, status: 401 });
+      // Compile the development page before starting the credential-bearing browser journey.
+      const registration = await fetch(base + "/?entry=register", { signal: AbortSignal.timeout(240000) });
+      assert.equal(registration.status, 200);
+      await registration.arrayBuffer();
       browser = await chromium.launch({ headless: true });
       const contexts = [];
       const responseChecks = [];

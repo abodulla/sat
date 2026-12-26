@@ -1,4 +1,5 @@
 "use client";
+import { MonthlyReports } from "@/features/parent/AcademicFamily";
 import { FamilyBoard } from "@/features/parent/FamilyBoard";
 import {DateInput} from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
@@ -218,6 +219,8 @@ export function IncomingConnections({
                   revision={item.updatedAt}
                 />
               )}
+              {parent && item.status==="approved" && item.updatedAt && (item.permissions?.scores||item.permissions?.activity||item.permissions?.assignments) &&
+                <MonthlyReports key={[accountId,item.id,item.updatedAt,JSON.stringify(item.permissions)].join(":")} student accountId={accountId} link={item}/>}
               {parent && !!item.history?.length && <details><summary>Sharing history</summary>
                 {item.history.slice().reverse().map((entry,i)=><p key={i}>{displayDateTime(entry.at)} · {entry.action} {entry.scope??entry.shared?.join(", ")} {entry.until?" · "+displayDateTime(entry.until):""}</p>)}
               </details>}
@@ -269,13 +272,14 @@ function SharingPreview({ permissions: p }: { permissions: GuardianPermissions }
   return (
     <div aria-live="polite">
       <ul>
-        {p.scores && <li>Recorded score history, goal, accuracy and topic performance.</li>}
+        {p.scores && <li>Recorded score history, goal, accuracy, practice estimates and topic performance.</li>}
         {p.activity && <li>Practice time and counts, completed exams and task totals.</li>}
         {p.assignments && (
           <li>Classroom work, individual deadlines, status and released feedback summaries.
             {p.scores ? " Released numeric results are included." : " Numeric results stay private."}
           </li>
         )}
+        {p.activity && p.assignments && p.scores && <li>Shared follow-up lessons and independent mastery milestones.</li>}
         {p.attendance && <li>Recorded attendance and corrections. Unmarked days are not absences.</li>}
         {p.calendar && <li>Planned study dates, task counts and classroom events.</li>}
         {p.calendar && p.assignments && <li>Family meetings and instructor contact are available.</li>}

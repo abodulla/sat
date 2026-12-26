@@ -1,4 +1,5 @@
 "use client";
+import {ReviewCalendar} from "./ReviewMeetings";
 import { useState, useEffect, useRef } from "react";
 import { Form, Pick, Text, when } from "../classrooms/LessonDesk";
 import type { ProgramView } from "@/lib/server/program";
@@ -71,6 +72,8 @@ export function AcademicCalendar({
     return () => clearTimeout(timer);
   }, [model, shown, busy]);
   return (
+    <>
+    <ReviewCalendar account={account} admin={admin}/>
     <details
       className="card lesson-desk"
       onToggle={(e) => toggle(e.currentTarget.open)}
@@ -118,6 +121,7 @@ export function AcademicCalendar({
         </>
       )}
     </details>
+    </>
   );
 }
 function Tools({

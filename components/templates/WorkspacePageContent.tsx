@@ -184,7 +184,7 @@ export function WorkspacePageContent({
       )}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
-          <AdminDashboard navigate={navigate} />
+          <AdminDashboard navigate={navigate} accountId={accountId} ai={controller.workspaceExperience === "ai"} />
         ) : accountRole === "instructor" ? (
           <InstructorDashboard accountId={accountId} alerts={alerts}
             navigate={navigate}
@@ -237,7 +237,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="backups" />
       )}
       {accountRole === "admin" && page === "admin-analytics" && (
-        <AdminOperationsPage screen="analytics" />
+        <AdminOperationsPage screen="analytics" accountId={accountId} />
       )}
       {accountRole === "admin" && page === "admin-integrations" && (
         <AdminOperationsPage screen="integrations" accountId={controller.accountId} />

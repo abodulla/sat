@@ -96,24 +96,54 @@ export function Pick({
   multiple?: boolean;
   value?: string;
 }) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const selected = value === undefined ? picked : [value];
+  const names = [
+    "student",
+    "learner",
+    "members",
+    "classes",
+    "extra",
+    "accessible",
+    "room",
+    "owner",
+  ].includes(name)
+    ? items
+        .filter((item) => selected.includes(item.id))
+        .map((item) => item.name)
+    : [];
   return (
-    <label>
-      {label}
-      <select
-        name={name}
-        multiple={multiple}
-        value={value}
-        onChange={(e) => change?.(e.target.value)}
-        required={!optional}
-      >
-        {!multiple && <option value="">{optional ? "None" : "Choose"}</option>}
-        {items.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <div style={{ minWidth: 0 }}>
+      <label>
+        {label}
+        <select
+          name={name}
+          multiple={multiple}
+          value={value}
+          onChange={(e) => {
+            setPicked(
+              Array.from(e.target.selectedOptions, (option) => option.value),
+            );
+            change?.(e.target.value);
+          }}
+          required={!optional}
+        >
+          {!multiple && (
+            <option value="">{optional ? "None" : "Choose"}</option>
+          )}
+          {items.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {names.length > 0 && (
+        <p role="status" style={{ overflowWrap: "anywhere" }}>
+          {label} · {names.join(", ")}
+        </p>
+      )}
+    </div>
   );
 }
 export function Text({

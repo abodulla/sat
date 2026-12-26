@@ -1,4 +1,6 @@
 "use client";
+import { CourseFeedback } from "../center/CourseFeedback";
+import { request } from "@/lib/client/api";
 import { TeachingEvidence } from "./TeachingEvidence";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 
@@ -136,6 +138,16 @@ export function StudentClassroomDetail({
     finally{setRefreshing(false);}
   }
 
+  // Only record an opened, released answer review. Reopening a result or
+  // switching workspaces retains the first observation on the server.
+  useEffect(() => {
+    if (!accountId || tab !== "assignments" || !review?.review.length) return;
+    void request("/api/classrooms/" + room.id + "/reviewed", "POST",
+      { submission: review.id }, { accountId }).catch(() => {
+      // Missing analytics must never prevent a learner from reading feedback.
+    });
+  }, [accountId, room.id, tab, review?.id, review?.review.length]);
+
   return <div className={`student-classroom-detail student-analytics ${styles.detail}`}>
     <div className="student-classroom-backline">
       <button type="button" className="btn ghost" onClick={onBack}>
@@ -196,6 +208,8 @@ export function StudentClassroomDetail({
         </>}
       </section>
     </div>
+
+    {room.center && accountId && <CourseFeedback key={room.id+accountId} account={accountId} classroomId={room.id} />}
 
     <nav className={`student-classroom-tabs ${styles.tabBar}`} aria-label="Student classroom sections">
       {TABS.map(item=>{

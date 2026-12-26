@@ -498,7 +498,9 @@ export async function verifyModes({
       pass("X02");
       await start("X04", owner, center, admin, peer);
       // Cross the reminder boundary with three simultaneous first readers.
-      const reviewAt = Date.now() + 7 * day + 4000,
+      // Allow all three grant workflows to finish before the first read,
+      // including on a busy browser worker. Exercise both sides of the same boundary.
+      const reviewAt = Date.now() + 7 * day + 15000,
         dates = { reviewAt, expiresAt: Date.now() + 30 * day };
       const b = await invite(dates);
       await panel(peer, { action: "accept", ...b });

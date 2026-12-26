@@ -18,6 +18,7 @@ export async function correctionFixture({
   reviewScope = scope,
   attempt,
   key = "0",
+  invalidate,
   inspect = async () => {},
 }) {
   const load = () => call(learner, path + "?scope=" + scope);
@@ -43,6 +44,15 @@ export async function correctionFixture({
   await act("assign");
   await act("accept", { reason: "Confirmed against the submitted version." });
   const input = { ...proposal, key };
+  if (invalidate) {
+    const { preview } = await act("preview", input);
+    await invalidate();
+    await act(
+      "approve",
+      { ...input, confirm: true, token: preview.token },
+      409,
+    );
+  }
   const { preview } = await act("preview", input);
   await inspect("preview", preview);
   const approval = { ...input, confirm: true, token: preview.token };
@@ -123,6 +133,16 @@ async function browserCase(ctx, learner, mode, reviewScope, call) {
       await admin.panel.getByLabel("Correction reason").fill(proposal.reason);
       await button("Preview correction").press("Enter");
       await admin.panel.getByText(/0\/1 → 1\/1/).waitFor();
+      const effects = admin.panel.getByRole("region", {
+        name: "Dependent results",
+      });
+      for (const text of [
+        "Mistake reviews",
+        "Mastery records to recalculate",
+        "Independent checks retained",
+        "monthly reports",
+      ])
+        await effects.getByText(text, { exact: false }).waitFor();
       await checkLayout(
         admin.page,
         "correction-preview",

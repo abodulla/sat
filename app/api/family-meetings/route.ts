@@ -1,3 +1,4 @@
+import { reviewConflict, withInstructorCalendar } from "@/lib/server/review-schedule";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { loggedInAccount, type Account } from "@/lib/cloud";
@@ -176,7 +177,7 @@ async function handle(req: NextRequest) {
       if (typeof roomId !== "string" || !ids.includes(roomId)) throw denied();
       const initial = await roomFor(roomId, actor, student);
       const k = key(initial.teacherId);
-      await retryAtomicUpdate<Meeting[], void>(
+      const save = () => retryAtomicUpdate<Meeting[], void>(
         () => kvGet<Meeting[]>(k),
         async (old) => {
           const room = await roomFor(roomId, actor, student);
@@ -211,6 +212,9 @@ async function handle(req: NextRequest) {
             Date.now(),
             booking && { ...booking, joinedAt: member?.joinedAt },
           );
+          const offered = next.find(s => !rows.some(r=>r.id===s.id));
+          if (offered && await reviewConflict(initial.teacherId, offered.start, offered.end))
+            throw new ApplicationError("Time unavailable for this instructor.", 409);
           return { next, result: undefined };
         },
         (old, next) =>
@@ -218,6 +222,8 @@ async function handle(req: NextRequest) {
             ? kvCompareAndSet(k, old, next, 121 * 86400)
             : kvSetNX(k, next, 121 * 86400),
       );
+      if (data.action === "offer") await withInstructorCalendar(initial.teacherId, save);
+      else await save();
     }
     const offices = await Promise.all(
       ids.map(async (roomId) => {

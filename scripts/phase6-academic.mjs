@@ -4,5 +4,7 @@ export async function runAcademic(context) {
   await verifyCorrections(context);
   await (await import("./phase6-student.mjs")).runStudent(context);
   await (await import("./phase6-teaching.mjs")).runTeaching(context);
-  // Register the reporting suite here when both workstreams are present.
+  await (await import("./phase6-family.mjs")).runFamily(context);
+  await (await import("./phase6-center.mjs")).runCenter(context);
+  await (await import("./phase6-admin.mjs")).runAdmin(context);
 }

@@ -166,3 +166,56 @@ test("Numeric equivalents and skips retain answers and use the normal tolerance"
   assert.equal(released(held, Date.parse(date) - 1), false);
   assert.equal(released(held, Date.parse(date)), true);
 });
+
+test("Correction effects replay practice and exam reviews without leaking private dependencies", async () => {
+  const { bindImpact } = await import("../lib/server/academic-impact.ts");
+  const rows = [
+    row,
+    exam,
+    { ...row, attempt: "untouched", version: "another" },
+  ];
+  const original = structuredClone(data);
+  const { preview, impacts } = prepare(
+    rows,
+    ledger,
+    "issue",
+    "staff",
+    "Verified",
+    "0",
+  );
+  const record = {
+    id: preview.token,
+    dispute: "issue",
+    revision: 1,
+    by: "staff",
+    at: date,
+    reason: preview.reason,
+    impacts,
+  };
+  const run = (revision: string) =>
+    bindImpact(rows, record, preview, {
+      data,
+      monthly: { count: 1, revision },
+      center: false,
+    });
+  const result = run("hidden");
+  assert.equal(result.originalKey, "1");
+  assert.equal(result.key, "0");
+  assert.equal(result.version, row.version);
+  const e = result.effects;
+  assert.deepEqual(
+    [
+      e.practice,
+      e.exam,
+      e.classroom,
+      e.mistakesBefore,
+      e.mistakesAfter,
+      e.unaffected,
+    ],
+    [1, 1, 0, 2, 0, 1],
+  );
+  assert.equal(e.renewals, null);
+  assert.doesNotMatch(JSON.stringify(result), /hidden|learner/);
+  assert.notEqual(result.token, run("changed").token);
+  assert.deepEqual(data, original);
+});

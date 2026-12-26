@@ -328,7 +328,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "backups" && <AdminBackupRecoveryPanel />}
 
       {/* Platform Analytics */}
-      {screen === "analytics" && <AdminPlatformAnalyticsPanel />}
+      {screen === "analytics" && <AdminPlatformAnalyticsPanel accountId={accountId} />}
 
       {/* Integrations */}
       {screen === "integrations" && <AdminIntegrationsPanel accountId={accountId} />}

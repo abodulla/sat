@@ -180,6 +180,7 @@ export function CenterSchedule({
           Reset filters
         </button>
       </div>
+      {roomId&&!roomUnavailable&&<p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {rooms.find(room=>room.id===roomId)?.name}</p>}
       {roomUnavailable && (
         <p role="alert" className="dash-warning">
           The selected classroom is no longer shared. Choose another classroom or reset the filters.

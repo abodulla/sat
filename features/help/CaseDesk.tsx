@@ -1,4 +1,5 @@
 "use client";
+import { focusBriefingTarget, openCases } from "@/features/admin/briefing-target";
 import { useTabDraft } from "@/features/studio/useTabDraft";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useState, type Ref } from "react";
@@ -14,6 +15,7 @@ export function CaseDesk({
   accountId: string;
   admin: boolean;
 }) {
+  const [fromBriefing] = useState(() => admin && openCases(accountId));
   const [rows, setRows] = useState<Rows>();
   const [operation, setOperation] = useState<"loading" | "saving" | null>(null);
   const busy = operation !== null;
@@ -45,6 +47,7 @@ export function CaseDesk({
   return (
     <details
       ref={deskRef}
+      open={fromBriefing || undefined}
       className="card support-desk"
       onToggle={(e) => {
         if (e.currentTarget.open && !rows && !busy) void run();
@@ -143,6 +146,7 @@ export function CaseDesk({
           <article
             className="card"
             key={c.id}
+            ref={node=>focusBriefingTarget(node,"case:"+c.id)}
             style={{ overflowWrap: "anywhere", marginBlock: 12 }}
           >
             <h4>

@@ -1,4 +1,5 @@
 "use client";
+import {AcademicReportPanel} from "./AcademicReport";
 import { useEffect, useState, useRef } from "react";
 import { Download } from "lucide-react";
 import { request } from "@/lib/client/api";
@@ -120,6 +121,10 @@ export function CenterReports({
         </p>
       ) : (
         <>
+          {classroomId&&accountId ? <>
+            <p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {visible[0].name} · {visible[0].instructorName}</p>
+            <AcademicReportPanel key={classroomId} account={accountId} branchId={branchId} classroomId={classroomId}/>
+          </> : <p>Select a classroom to compare academic periods, estimate demand, collect anonymous feedback and schedule a review.</p>}
           <ReleasedPerformance rooms={visible} />
           <div className="card family-insight">
             <section className="center-report-table" tabIndex={0} aria-label="Classroom activity table"

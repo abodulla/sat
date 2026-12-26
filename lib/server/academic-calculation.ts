@@ -51,7 +51,7 @@ export function prepare(
   reason: string,
   key: string,
   reverseOf?: string,
-): { preview: Preview; impacts: Impact[] } {
+): { preview: Omit<Preview, "effects">; impacts: Impact[] } {
   const c = ledger.cases.find((x) => x.id === dispute);
   const previous =
     reverseOf &&
@@ -103,6 +103,10 @@ export function prepare(
   return {
     impacts,
     preview: {
+      version: impacts[0].version,
+      originalKey: String(
+        impacts[0].item.numericAnswer ?? impacts[0].item.correct,
+      ),
       token,
       revision,
       reason,

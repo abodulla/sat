@@ -307,6 +307,7 @@ export function ClassroomWorkspacePage({
                 <option value="">No classrooms</option>
               )}
             </select>
+            {!listError && !listLoading && <span role="status" style={{overflowWrap:"anywhere", whiteSpace:"normal"}}>{list.find(r=>r.id===selectedId)?.name}</span>}
           </label>
           {selectedId && (
             <button

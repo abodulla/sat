@@ -514,7 +514,8 @@ function fixtureInvitation(account, expiresAt=Date.now()+3600000) {
 }
 let registrationIpCounter=100;
 async function registerAccount(user,account,{ip}={}) {
-  const registrationIp=ip??("198.51.100."+(registrationIpCounter++));
+  const slot = registrationIpCounter++;
+  const registrationIp = ip ?? (slot < 255 ? "198.51.100." + slot : "203.0.113." + (slot - 254));
   const start = emailMessages.length;
   const created=await request("/api/auth/register",{
     method:"POST",user,status:202,ip:registrationIp,body:{...account,invitation:fixtureInvitation(account)},
@@ -4415,7 +4416,7 @@ try {
   } else {
     await runCore();
   }
-  if (suite === "--all" || suite === "--phase-6") {
+  if (["--all","--core","--phase-6"].includes(suite)) {
     await (await import("./phase6-academic.mjs")).runAcademic({
       request, registerAccount, base, cookieJars, values, storagePrefix,
       interrupt: (key) => { interruptedAcademicWrite = storagePrefix + key; },

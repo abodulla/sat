@@ -1,4 +1,5 @@
 "use client";
+import { focusBriefingTarget } from "./briefing-target";
 import { displayDate, fmt } from "@/lib/client/format";
 import { services, type CostReport } from "@/lib/domain/provider-cost";
 
@@ -20,7 +21,7 @@ export function ProviderCosts({ report }: { report: CostReport | null }) {
     maximumFractionDigits: 8,
   });
   return (
-    <section className="card" aria-labelledby="provider-cost-heading">
+    <section ref={node=>focusBriefingTarget(node,"service:costs")} className="card" aria-labelledby="provider-cost-heading">
       <h3 id="provider-cost-heading">AI usage and estimated cost</h3>
       {!report ? (
         <p role="status">Provider counts are unavailable. Try Refresh.</p>

@@ -61,6 +61,25 @@ export type Board = {
   }[];
 };
 export type Preview = {
+  version: string;
+  originalKey: string;
+  effects: {
+    practice: number;
+    exam: number;
+    classroom: number;
+    unaffected: number;
+    unchanged: number;
+    mistakesBefore: number;
+    mistakesAfter: number;
+    masteryRecords: number;
+    lessons: number;
+    checks: number;
+    baselineBefore: number;
+    baselineAfter: number;
+    students: number;
+    center: boolean;
+    renewals: number | null;
+  };
   token: string;
   changes: Pick<
     Impact,

@@ -135,6 +135,7 @@ export function ReflectionHistory({
         </p>
       )}
       <p>
+        Confidence · {detail?.confidence ?? "Not recorded"} · {" "}
         {q.guessed && "Guessed · "}
         {(q.reviewRequested || detail?.revisit) && "Marked for review · "}
         {isAssisted(q, detail)

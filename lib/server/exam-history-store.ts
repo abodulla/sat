@@ -22,6 +22,10 @@ export class ExamHistoryStore {
     this.store = store;
   }
 
+  async certified(userId: string, id: string) {
+    return (await this.store.get<ArchivedExam>(resultKey(userId, id)))?.source === "exam-server";
+  }
+
   async archive(
     userId: string,
     result: MockExamResult,

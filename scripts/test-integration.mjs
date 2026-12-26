@@ -15,8 +15,9 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // With no flags the local command still runs the entire suite in order.
 // CI starts two processes against the same build. Each process owns its own
 // ports, Redis map, accounts, cookies, provider stubs and application server.
+let interruptedAcademicWrite;
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -94,6 +95,12 @@ const fixture = createServer(async (req, res) => {
       return;
     }
     const writeKey = command === "EVAL" ? commandArgs[3] : key;
+    if (interruptedAcademicWrite && command === "EVAL" && writeKey === interruptedAcademicWrite) {
+      interruptedAcademicWrite = undefined;
+      res.writeHead(503);
+      res.end(JSON.stringify({error:"Isolated interrupted academic write"}));
+      return;
+    }
     if (failNextExamHistoryWrite && (command === "SET" || command === "EVAL") &&
         typeof writeKey === "string" && writeKey.includes(":exam-history-result:")) {
       failNextExamHistoryWrite = false;
@@ -381,6 +388,7 @@ const app = spawn(
       SAT_REQUIRE_CENTER_REVIEW:"1",
       SAT_AI_USD_PER_MILLION:JSON.stringify({"sat-fixture-tutor":{input:2,cached:1,output:5}}),
       SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
+      SAT_ACADEMIC_COPY:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
         "http://127.0.0.1:"+modelFixture.address().port+"/v1/chat/completions",
@@ -4398,7 +4406,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (["--phase-2","--phase-3","--phase-4","--phase-5"].includes(suite)) {
+  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4406,6 +4414,12 @@ try {
     });
   } else {
     await runCore();
+  }
+  if (suite === "--all" || suite === "--phase-6") {
+    await (await import("./phase6-academic.mjs")).runAcademic({
+      request, registerAccount, base, cookieJars, values, storagePrefix,
+      interrupt: (key) => { interruptedAcademicWrite = storagePrefix + key; },
+    });
   }
   if (["--all", "--core", "--phase-5"].includes(suite)) {
     const phase5 = { request, registerAccount, base, cookieJars, values, storagePrefix, gate:holdFamilyDelivery, emailMessages };

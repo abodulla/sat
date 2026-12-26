@@ -1,3 +1,6 @@
+import { project } from "@/lib/server/academic-calculation";
+import { personalChanges } from "@/lib/server/academic-records";
+import { emptyData } from "@/lib/core";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
@@ -19,7 +22,8 @@ export async function GET(req: NextRequest) {
     const cursor = req.nextUrl.searchParams.get("cursor") ?? undefined;
     if (cursor && cursor.length > 120) return fail("Invalid history cursor.", 400);
     const limit = Number(req.nextUrl.searchParams.get("limit") ?? 20);
-    return json(await examHistory.page(user.id, cursor, limit));
+    const page = await examHistory.page(user.id, cursor, limit);
+    return json({...page,records:project({...emptyData(),mockExams:page.records},await personalChanges(user.id)).mockExams});
   } catch (error) {
     return fail(error instanceof RangeError ? error.message : "Saved exam history is temporarily unavailable.",
       error instanceof RangeError ? 400 : 503);

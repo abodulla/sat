@@ -1,4 +1,6 @@
 import "server-only";
+import { project } from "./academic-calculation";
+import { personalChanges } from "./academic-records";
 import { emptyData, type Data } from "../core";
 import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
 import { accountWorkspaceRevision, workspaceRevisionStatus } from "../domain/workspace-revisions";
@@ -25,7 +27,7 @@ export async function getWorkspace(userId: string): Promise<Data> {
   const data = (await kvGet<Data>(key(userId))) ?? emptyData();
   await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
   const archived = await examHistory.all(userId);
-  return archived.length ? { ...data, mockExams: mergeExamHistory(archived, data.mockExams ?? []) } : data;
+  return project(archived.length ? { ...data, mockExams: mergeExamHistory(archived, data.mockExams ?? []) } : data, await personalChanges(userId));
 }
 export async function getWorkspaceVersioned(userId: string) {
   await examCompletions.recover(userId);
@@ -33,7 +35,7 @@ export async function getWorkspaceVersioned(userId: string) {
   // Learning services use getWorkspace; the browser loads history separately.
   const data = (await kvGet<Data>(key(userId))) ?? emptyData();
   await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
-  return {data, revision:accountWorkspaceRevision(userId, data)};
+  return {data:project(data,await personalChanges(userId)), revision:accountWorkspaceRevision(userId, data)};
 }
 export function assertWorkspaceRevisionAccount(userId: string, revision: unknown): asserts revision is string {
   switch (workspaceRevisionStatus(userId, revision)) {
@@ -58,6 +60,7 @@ export async function saveWorkspaceVersioned(
   assertWorkspaceRevisionAccount(userId, expectedRevision);
   const prior = await kvGet<Data>(key(userId));
   const current = prior ?? emptyData();
+  workspace = project(workspace,await personalChanges(userId),true);
   const persisted = workspace.mockExams
     ? { ...workspace, mockExams: pruneMockExamHistory(workspace.mockExams) }
     : workspace;

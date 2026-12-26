@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { BookOpen, RefreshCw, Ticket } from "lucide-react";
 import { request } from "@/lib/client/api";
+import type { academicProgress } from "@/lib/domain/academic-progress";
 import type { studentAnalytics } from "@/lib/domain/student-analytics";
 import type { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
 import type { VocabularyCard } from "@/lib/domain/vocabulary";
 
 type LearningResults = {
-  "analytics.advanced": { analytics: ReturnType<typeof studentAnalytics> };
+  "analytics.advanced": { analytics: ReturnType<typeof studentAnalytics>; progress: ReturnType<typeof academicProgress> };
   "mastery.recovery": { cycles: ReturnType<typeof masteryRecoveryCycles> };
   "study.vocabulary": { cards: VocabularyCard[]; due: VocabularyCard[] };
 };

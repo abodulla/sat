@@ -183,3 +183,24 @@
     padding: 7px;
   }
 }
+
+.student-analytics .evidence-panel { min-width: 0; overflow-wrap: anywhere; }
+.student-analytics .evidence-panel :is(h3,h4,p) { margin: 0; }
+.student-analytics .evidence-panel p { font-size: .875rem; color: var(--v2-muted); line-height: 1.6; }
+.student-analytics .evidence-panel summary { cursor: pointer; padding: 10px 0; font-weight: 650; }
+.student-analytics .evidence-heading, .student-analytics .evidence-action {
+  display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap;
+}
+.student-analytics .evidence-action > div { flex: 1 1 260px; }
+.student-analytics .evidence-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.student-analytics .evidence-grid > article {
+  display: grid; align-content: start; gap: 4px; background-color: var(--v2-subtle); border-radius: 12px; padding: 14px;
+}
+.student-analytics .evidence-grid > article > strong { font-size: 1.125rem; }
+.student-analytics .analytics-trend__data li { flex-wrap: wrap; overflow-wrap: anywhere; }
+.role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend { container-type: inline-size; }
+@container (max-width: 420px) {
+  .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg text { font-size: 20px; }
+  .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg text[text-anchor=end][x="40"],
+  .role-layout.role-student[data-workspace-theme] .student-analytics .analytics-trend>svg text[text-anchor=end][x="43"] { font-size: 16px; }
+}

@@ -1,6 +1,7 @@
 "use client";
 import { showStreaks } from "@/lib/domain/study-options";
 
+import { PracticeEvidence, WeeklyRecap } from "./AcademicProgress";
 import { fmt } from "@/lib/client/format";
 import { useLearningFeature } from "../useLearningFeature";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { determineBadges, studyStreak } from "@/lib/academy";
 import { studentAnalytics, percent, type AnalyticsRange, type AnalyticsSource, type Counts } from "@/lib/domain/student-analytics";
 import type { StudioViewProps } from "../useStudioController";
 
-const dateLabel=(value:string)=>new Date(value.length===10?value+"T12:00:00Z":value).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});
+const dateLabel=(value:string)=>new Date(value.length===10?value+"T12:00:00Z":value).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const subjectName=(section:"rw"|"math")=>section==="rw"?"Reading & Writing":"Math";
 const timeLabel=(seconds:number)=>seconds>=3600?`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:seconds>=60?`${Math.floor(seconds/60)} min`:seconds>0?"<1 min":"0 min";
 type Point={id:string;date:string;value:number;detail:string};
@@ -60,7 +61,7 @@ function AccuracyDonut({counts}:{counts:Counts}){
   </div>;
 }
 
-export function InsightsView({accountId,data,focusPractice,navigate}:Pick<StudioViewProps,"accountId"|"data"|"focusPractice"|"navigate">){
+export function InsightsView({accountId,data,focusPractice,navigate,workspaceExperience}:Pick<StudioViewProps,"workspaceExperience"|"accountId"|"data"|"focusPractice"|"navigate">){
   const [range,setRange]=useState<AnalyticsRange>("all");
   const [source,setSource]=useState<AnalyticsSource>("all");
   const [subject,setSubject]=useState<"all"|"rw"|"math">("all");
@@ -70,12 +71,12 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
   const trend=result.sessions.slice(-12).map(s=>({id:s.source+":"+s.id,date:s.date,value:percent(s)??0,detail:(s.source==="practice"?"Practice":"SAT exam")+" · "+s.correct+"/"+s.total}));
   const tests=[...data.tests].filter(t=>Number.isFinite(Date.parse(t.date))&&t.rw>=200&&t.rw<=800&&t.math>=200&&t.math<=800)
     .sort((a,b)=>a.date.localeCompare(b.date)).slice(-12);
-  const scores=tests.map(t=>({id:t.id,date:t.date,value:t.rw+t.math,detail:"Logged SAT score"}));
+  const scores=tests.map(t=>({id:t.id,date:t.date,value:t.rw+t.math,detail:"Entered · "+(t.source||"SAT")+" · Reading & Writing "+t.rw+" · Math "+t.math}));
   const badges=determineBadges(data);
   const streak=studyStreak(data);
   const accuracy=percent(result.overall);
   const latest=trend.at(-1);
-  const delta=trend.length>=2?latest!.value-trend[0].value:null;
+
   const visibleTopics=result.topics.filter(topic=>subject==="all"||topic.section===subject);
   const practiceTopic=(category:string,section:"rw"|"math")=>focusPractice(category,8,false,{section,difficulty:"all"});
 
@@ -83,6 +84,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
     <header className="analytics-header"><div><h2>Performance analytics</h2><p>Understand your progress, strengths and areas to improve.</p></div>
       <button type="button" className="btn primary" onClick={()=>navigate("history")}>Score Progress <ArrowRight size={16} aria-hidden="true"/></button>
     </header>
+    {access.result && <WeeklyRecap progress={access.result.progress} focusPractice={focusPractice} navigate={navigate} workspaceExperience={workspaceExperience}/>}
     <section className="analytics-controls" aria-label="Analytics filters">
       <div className="analytics-segment" role="group" aria-label="Activity date range">
         {([{id:"7",label:"7 days"},{id:"30",label:"30 days"},{id:"all",label:"All time"}] as const).map(item=><button key={item.id} type="button" aria-pressed={range===item.id} onClick={()=>setRange(item.id)}>{item.label}</button>)}
@@ -92,7 +94,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
     <section className="analytics-metrics" aria-label="Performance summary">
       {[
         {label:"Questions graded",value:fmt(result.overall.total),detail:"Includes missed and skipped",Icon:ListChecks,tone:"blue"},
-        {label:"Overall accuracy",value:accuracy===null?"—":accuracy+"%",detail:fmt(result.overall.correct)+" correct answers",Icon:Target,tone:"teal"},
+        {label:"Overall accuracy",value:accuracy===null?"—":accuracy+"%",detail:fmt(result.overall.correct)+(result.overall.correct===1?" correct answer":" correct answers"),Icon:Target,tone:"teal"},
         {label:"Completed sessions",value:fmt(result.sessions.length),detail:"Graded practice and exams",Icon:CheckCircle2,tone:"violet"},
         {label:"Answering time",value:timeLabel(result.seconds),detail:"Recorded session durations",Icon:Clock3,tone:"amber"},
       ].map(({label,value,detail,Icon,tone})=><article key={label} className="card analytics-metric" data-tone={tone}><span className="analytics-icon"><Icon size={22} strokeWidth={1.8} aria-hidden="true"/></span><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>)}
@@ -101,8 +103,8 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
     {result.sessions.length > 0 && <>
     <div className="analytics-chart-grid">
       <section className="card analytics-card" aria-label="Accuracy trend">
-        <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>Accuracy trend</h3><p>Latest 12 completed sessions in this selection</p></div></div>
-        {trend.length>0?<><div className="analytics-trend__summary"><strong>{latest!.value}%</strong><span>Latest session</span>{delta!==null&&<span className="analytics-delta" data-positive={delta>=0}>{delta>0?"+":""}{delta} pp since first shown</span>}</div>
+        <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>Accuracy trend</h3><p>Latest 12 sessions, equally spaced. Content and difficulty vary.</p></div></div>
+        {trend.length>0?<><div className="analytics-trend__summary"><strong>{latest!.value}%</strong><span>Latest session</span><span>{latest!.detail}</span></div>
           <TrendChart points={trend} min={0} max={100} suffix="%" label="Line chart of completed session accuracy"/></>:<div className="analytics-chart-empty"><ChartNoAxesCombined size={32}/><p>Complete a session to begin your accuracy history.</p></div>}
       </section>
       <section className="card analytics-card" aria-label="Question accuracy"><div className="analytics-card-heading"><span className="analytics-icon"><PieChart size={21} aria-hidden="true"/></span><div><h3>Question accuracy</h3><p>All graded questions in this selection</p></div></div><AccuracyDonut counts={result.overall}/></section>
@@ -119,6 +121,7 @@ export function InsightsView({accountId,data,focusPractice,navigate}:Pick<Studio
       {result.unclassified>0&&<p className="analytics-note">{fmt(result.unclassified)} legacy graded questions have no reliable subject breakdown; included in overall totals only.</p>}
     </section>
     </>}
+    {access.result && <PracticeEvidence progress={access.result.progress} practice={source!=="sat-exam"}/>}
     <div className="analytics-detail-grid">
       <section className="card analytics-card" aria-label="Accuracy by SAT topic">
         <div className="analytics-card-heading"><span className="analytics-icon"><ListChecks size={21} aria-hidden="true"/></span><div><h3>Accuracy by SAT topic</h3><p>Observed results, not predicted mastery</p></div></div>

@@ -1,4 +1,5 @@
 import "server-only";
+import {recordDeskRevision} from "./desk-revision";
 import { createHash } from "node:crypto";
 import { kvGet, loggedInAccount, type Account } from "../cloud";
 import type { Classroom } from "../academy";
@@ -360,7 +361,9 @@ export async function updateDesk(actor: Account, input: Input) {
           reject("Reconfirm center access for this roster.", 403);
         const moving = ["move", "resolve", "reviewPlacement"].includes(String(input.action));
         const groups = moving ? structuredClone(r.book?.groups ?? []) : [];
-        amend(r, actor.id, role!, input);
+        if (input.action==="regrade" && role==="teacher") {
+          recordDeskRevision(r, actor.id, input);
+        } else amend(r, actor.id, role!, input);
         if (moving) {
           transfer = undefined;
           for (const group of r.book?.groups ?? []) {

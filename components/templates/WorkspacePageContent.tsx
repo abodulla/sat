@@ -17,6 +17,7 @@ import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
+import { ReviewBoard } from "@/features/academic/ReviewBoard";
 import { CaseDesk } from "@/features/help/CaseDesk";
 import { CloudRecoveryBanner } from "@/features/studio/CloudRecoveryBanner";
 import { CalendarPanel } from "@/features/study/CalendarPanel";
@@ -532,6 +533,11 @@ export function WorkspacePageContent({
         (accountRole === "instructor" && page === "instructor-lessons")) && (
         <CourseStudio accountId={accountId} role={accountRole} />
       )}
+      {accountId && (
+        (accountRole === "student" && ["mistakes", "help"].includes(page)) ||
+        (accountRole === "instructor" && ["instructor-feedback", "help"].includes(page)) ||
+        (accountRole === "admin" && ["admin-security", "help"].includes(page))
+      ) && <ReviewBoard key={accountId} accountId={accountId} ai={controller.workspaceExperience === "ai"} />}
       </DynamicPage>
     </main>
   );

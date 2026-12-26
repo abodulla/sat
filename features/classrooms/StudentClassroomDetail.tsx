@@ -1,4 +1,5 @@
 "use client";
+import { TeachingEvidence } from "./TeachingEvidence";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import styles from "./StudentClassrooms.module.css";
 type Tab = "assignments" | "updates" | "calendar" | "resources" | "progress";
 type Props = {
   room: RoomDetail;
+  accountId?: string | null;
   onBack: () => void;
   onRefresh: () => Promise<void>;
   onToast: (message: string, error?: boolean) => void;
@@ -53,7 +55,7 @@ function dueLabel(value:string|null):string {
 }
 
 export function StudentClassroomDetail({
-  room, onBack, onRefresh, onToast, onStart, review, onReview,
+  room, accountId, onBack, onRefresh, onToast, onStart, review, onReview,
   busy, leaderboardOptIn, setLeaderboardOptIn, alias, setAlias,
   focusAssignmentId, focusSection,
 }: Props) {
@@ -327,6 +329,7 @@ export function StudentClassroomDetail({
         <span className="hybrid-classroom-eyebrow">YOUR RECORD</span><h3>Grades & progress</h3>
         <p>Only your own classroom submissions and feedback are shown here.</p>
       </div></div>
+      {accountId && <TeachingEvidence audience="student" roomId={room.id} accountId={accountId}/>}
       <div className="student-classroom-progress-list">
         {room.submissions.length?room.submissions.map(item=><div key={item.id}>
           <div><strong>{room.assignments.find(a=>a.id===item.assignmentId)?.title??"Class activity"}</strong>

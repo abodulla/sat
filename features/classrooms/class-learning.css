@@ -1,0 +1,45 @@
+.class-learning-report {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-block-end: 20px;
+  overflow-wrap: anywhere;
+}
+.class-learning-report p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.class-learning-report summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 650;
+}
+.class-learning-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 10px;
+}
+.class-learning-report article {
+  display: grid;
+  gap: 6px;
+  background: var(--v2-subtle);
+  padding: 14px;
+  border-radius: 12px;
+}
+.class-learning-report select {
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+}
+.class-learning-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.class-learning-report .btn {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}

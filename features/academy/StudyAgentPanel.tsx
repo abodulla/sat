@@ -44,6 +44,11 @@ type AgentStatus = {
 const SUGGESTIONS = [
   {
     icon: Target,
+    label: "Explain my weekly recap",
+    goal: "Use get_progress_snapshot to explain my weekly recap. Compare equivalent periods using counts and matching skills only. If the recap is missing, say so. Give one practice suggestion without predicting scores.",
+  },
+  {
+    icon: Target,
     label: "Explain my adaptive learning path",
     goal: "Use get_personalized_learning_path to explain my current prioritized multi-skill route from saved practice. Explain why the first skill is recommended, how the route changes as I practice, and what needs independent verification. Do not invent SAT scores or weaknesses.",
   },

@@ -94,3 +94,17 @@
 .focus-audio summary { font-weight: 650; }
 .focus-audio :is(input,select) { max-width: 100%; accent-color: var(--v2-accent); }
 .focus-audio select { color: inherit; background: var(--v2-surface); border: 1px solid var(--v2-border); border-radius: .55rem; padding: .55rem; }
+
+.practice-session .practice-confidence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-block: 12px;
+  font-size: 14px;
+}
+.practice-session .practice-confidence select {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+}

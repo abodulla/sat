@@ -1,4 +1,5 @@
 "use client";
+import { TeachingEvidence } from "./TeachingEvidence";
 import { InstructorTools } from "./InstructorTools";
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -339,7 +340,8 @@ export function ClassroomDetail(props: Props) {
         <ClassroomRubrics {...panelProps} />
       </RoomSection>
       <RoomSection id="analytics" active={active}>
-        <TeacherIntelligencePanel room={room} />
+        <TeacherIntelligencePanel room={room} accountId={accountId} />
+        {accountId && <TeachingEvidence audience="teacher" roomId={room.id} accountId={accountId}/>}
         <section className="card">
           <div className="card-title">
             <h3>Optional leaderboard</h3>

@@ -1,5 +1,6 @@
 import { recordUsage } from "./provider-cost.ts";
 import "server-only";
+import { academicProgress } from "../domain/academic-progress";
 import { SAT_SKILLS } from "../domain/sat-skills";
 import type { Data } from "../domain/types.ts";
 import type { FeatureId } from "../domain/entitlements";
@@ -280,11 +281,23 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
           summary:"Checked a prioritized, independently evidenced learning path across SAT skills",
           value:buildAdaptiveLearningPath(workspace,[...questions, ...masteryQuestions]),
         };
-      case "get_progress_snapshot":
+      case "get_progress_snapshot": {
+        const {features} = await entitlements.snapshot(actor);
+        const snapshot = agentProgressSnapshot(workspace);
+        const weekly = features["analytics.advanced"].allowed
+          ? academicProgress(workspace, [], new Date(), features["mastery.recovery"].allowed)
+          : null;
         return {
           summary: "Checked your current SAT scores and skill accuracy",
-          value: agentProgressSnapshot(workspace),
+          value: {
+            ...snapshot,
+            ...(weekly ? {weeklyRecap:{
+              scope:"UTC practice, matching Monday-to-date periods. Accuracy includes skips. Skill comparisons require fresh independent answers.",
+              current:weekly.current, previous:weekly.previous, matches:weekly.matches.slice(0,5), focus:weekly.focus,
+            }} : {}),
+          },
         };
+      }
       case "review_saved_mistakes": {
         const mistakes = agentMistakeReviews(workspace, args);
         return {

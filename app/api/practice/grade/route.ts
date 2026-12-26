@@ -38,6 +38,8 @@ export async function POST(req: NextRequest) {
         ? input.answers.map((answer) => answer?.id)
         : [],
     );
+    if (input.sessionId === undefined && Object.values(reflections ?? {}).some(row => row.confidence))
+      return fail("Start a practice session to record confidence.", 400);
     const result = gradePractice(
       [...studyQuestions, ...legacyQuestions],
       input.answers as Parameters<typeof gradePractice>[1],

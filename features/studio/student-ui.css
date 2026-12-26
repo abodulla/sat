@@ -560,9 +560,13 @@
   .content .hybrid-student-dashboard .hybrid-student-hero {background:var(--studio-midnight);}
 
 /* Browser magnification can leave less room beside the sidebar than the
-   viewport breakpoint suggests. Fit the classroom controls to the header. */
+   viewport breakpoint suggests. Fit classroom and academic review controls to the header. */
 @media (min-width: 781px) {
+  .role-layout:is(.role-instructor,.role-admin)[data-workspace-variant="ai"][data-workspace-theme]:is(
+    [data-page="help"], [data-page="admin-security"], [data-page="instructor-feedback"], [data-page="instructor-analytics"]
+  ):not([data-exam-session="active"]) .topbar,
   .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:is(
+    [data-page="help"], [data-page="insights"], [data-page="mistakes"],
     [data-page="student-assignments"], [data-page="classrooms"],
     [data-page="student-teachers"], [data-page="student-parent-access"]
   ):not([data-exam-session="active"]) .topbar {

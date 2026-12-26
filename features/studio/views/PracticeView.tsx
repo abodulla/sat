@@ -180,6 +180,26 @@ export function PracticeView({
               });
             }}/> I used help · exclude from independent mastery
         </label>
+        <label className="practice-confidence">
+          Confidence before feedback (optional)
+          <select disabled={practiceBusy || expired}
+            value={practice.reflections?.[practice.questions[practice.index].id]?.confidence ?? ""}
+            onChange={event => {
+              const confidence = event.target.value as "low" | "medium" | "high" | "";
+              edit(p => {
+                const id = p.questions![p.index].id;
+                return { ...p, reflections: {
+                  ...p.reflections,
+                  [id]: { ...p.reflections?.[id], confidence: confidence || undefined },
+                } };
+              });
+            }}>
+            <option value="">Not recorded</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
         <PracticeReflection practice={practice} setPractice={edit} busy={practiceBusy || expired}/>
         <div className="practice-bottom">
           <button

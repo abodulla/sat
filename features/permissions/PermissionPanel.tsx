@@ -1,4 +1,5 @@
 "use client";
+import { TeachingEvidence } from "@/features/classrooms/TeachingEvidence";
 import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useEffect, useState, type FormEvent } from "react";
 import { DateInput } from "@/components/molecules/DateInput";
@@ -229,11 +230,13 @@ export function Review({
   );
 }
 function Duty({
+  accountId,
   d,
   busy,
   save,
 }: {
   d: TeachingView;
+  accountId: string;
   busy: boolean;
   save: Save;
 }) {
@@ -379,6 +382,7 @@ function Duty({
           )}
           {w.submissions && (
             <>
+              <TeachingEvidence audience="grader" roomId={d.roomId} accountId={accountId}/>
               <h4>Rubric grading</h4>
               {!w.submissions.length && <p>No submissions yet.</p>}
               {w.submissions.map((s) => (
@@ -538,7 +542,7 @@ export function PermissionPanel({
           {value.incoming
             .filter((d) => !d.expiresAt || d.expiresAt > now)
             .map((d) => (
-              <Duty key={d.id} d={d} busy={busy} save={save} />
+              <Duty accountId={accountId} key={d.id} d={d} busy={busy} save={save} />
             ))}
           <details className={styles.block}>
             <summary>Invite an instructor</summary>

@@ -20,8 +20,8 @@ const domains:TopicMetric[]=[...RW_CATEGORIES.map(category=>({section:"rw" as co
 /** Only completed results. Use one sitting once; preserve legacy aggregate totals
  * even when its detailed question snapshots are unavailable. No scaled score inference. */
 export function studentAnalytics(data:Pick<Data,"practices"|"mockExams">,range:AnalyticsRange="all",source:AnalyticsSource="all",now=new Date()){
-  const practices=new Map(data.practices.map(item=>[item.id,item]));
-  const exams=new Map((data.mockExams??[]).map(item=>[item.id,item]));
+  const practices=new Map(data.practices.slice().reverse().map(item=>[item.id,item]));
+  const exams=new Map((data.mockExams??[]).slice().reverse().map(item=>[item.id,item]));
   const evidence=completedLearningSessions(data);
   const practiceEvidenceIds=new Set(evidence.filter(item=>item.source==="practice").map(item=>item.id));
   const cutoff=new Date(now);

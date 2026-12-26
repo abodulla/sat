@@ -5,7 +5,8 @@ import { mkdir } from "node:fs/promises";
 // Run the extra responsive matrix in the dedicated Phase 5 worker. Use the
 // populated panel in the ongoing journey, then restore the original display.
 export async function checkLayout(page, name, control) {
-  if (process.argv[2] !== "--phase-5") return;
+  const phase6 = process.argv[2] === "--phase-6";
+  if (!phase6 && process.argv[2] !== "--phase-5") return;
   const layout = page.locator(".role-layout");
   const initial = await layout.getAttribute("data-workspace-theme");
   const mode = await layout.getAttribute("data-workspace-variant");
@@ -24,6 +25,7 @@ export async function checkLayout(page, name, control) {
       .locator('.role-layout[data-workspace-theme="' + theme + '"]')
       .waitFor();
     for (const [width, zoom = false] of [
+      ...(phase6 ? [[1920]] : []),
       [1366],
       [768],
       [390],
@@ -56,7 +58,7 @@ export async function checkLayout(page, name, control) {
       ) {
         await control.scrollIntoViewIfNeeded();
         await page.screenshot({
-          path: join(dir, "phase5-" + label + ".png"),
+          path: join(dir, (phase6 ? "phase6-" : "phase5-") + label + ".png"),
           animations: "disabled",
         });
       }

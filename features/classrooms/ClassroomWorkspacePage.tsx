@@ -12,6 +12,7 @@ import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
+import { TeachingEvidence } from "./TeachingEvidence";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomFiles } from "./ClassroomFiles";
@@ -657,7 +658,10 @@ export function ClassroomWorkspacePage({
             </>
           )}
           {screen === "analytics" && owner && (
-            <TeacherIntelligencePanel room={room} />
+            <>
+              <TeacherIntelligencePanel room={room} accountId={accountId} />
+              {accountId && <TeachingEvidence audience="teacher" roomId={room.id} accountId={accountId}/>}
+            </>
           )}
           {screen === "calendar" && owner && (
             <ClassroomCalendar

@@ -1,16 +1,108 @@
 "use client";
-import { useMemo } from "react";
-import { teacherIntelligence } from "@/lib/domain/teacher-intelligence";
+import { useEffect, useState } from "react";
+import { request } from "@/lib/client/api";
+import type { classLearningReport } from "@/lib/domain/class-learning-report";
+import { percent, type Counts } from "@/lib/domain/student-analytics";
+import "./class-learning.css";
 import { classroomSupportSuggestions } from "@/lib/domain/classroom-support";
 import type { RoomDetail } from "./types";
 
-export function TeacherIntelligencePanel({ room }: { room: RoomDetail }) {
-  const insights = useMemo(() => teacherIntelligence(room), [room]);
-  const suggestions = useMemo(
-    () => classroomSupportSuggestions(insights.students),
-    [insights.students],
+type Props = { room: RoomDetail; accountId: string | null };
+const rate = (counts: Counts) =>
+  counts.total
+    ? counts.correct + "/" + counts.total + " · " + percent(counts) + "%"
+    : "No grades";
+const proportion = (n: number, total: number) =>
+  total
+    ? n + "/" + total + " · " + Math.round((100 * n) / total) + "%"
+    : "No eligible work";
+export function TeacherIntelligencePanel({ room, accountId }: Props) {
+  if (room.role !== "teacher" || !accountId) return null;
+  return (
+    <LearningReport
+      key={accountId + ":" + room.id}
+      initial={room}
+      accountId={accountId}
+    />
   );
-  if (room.role !== "teacher") return null;
+}
+
+function LearningReport({
+  initial,
+  accountId,
+}: {
+  initial: RoomDetail;
+  accountId: string;
+}) {
+  type Report = ReturnType<typeof classLearningReport> & { mode?: string };
+  const [result, setResult] = useState<{ room: RoomDetail; report: Report }>();
+  const [reload, setReload] = useState(0);
+  const [details, setDetails] = useState(false);
+  const [error, setError] = useState("");
+  const [student, setStudent] = useState("");
+  useEffect(() => {
+    let generation = 0;
+    const refresh = async () => {
+      const id = ++generation;
+      try {
+        const report = await request<Report>(
+          "/api/classrooms/" +
+            initial.id +
+            "/learning-report?attempts=" +
+            Number(details),
+          "GET",
+          undefined,
+          { accountId, timeoutMs: 10000 },
+        );
+        if (id === generation) {
+          setResult({ room: initial, report });
+          setError("");
+        }
+      } catch (e) {
+        if (id === generation) {
+          setResult(undefined);
+          setError(
+            e instanceof Error ? e.message : "Class results are unavailable.",
+          );
+        }
+      }
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 60000);
+    return () => {
+      generation++;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [initial, accountId, reload, details]);
+  function refresh(show: boolean) {
+    setResult(undefined);
+    setError("");
+    setDetails(show);
+    setReload((v) => v + 1);
+  }
+  if (error)
+    return (
+      <div className="card">
+        <p role="alert">{error}</p>
+        <button className="btn secondary" onClick={() => refresh(details)}>
+          Retry report
+        </button>
+        {details && (
+          <button className="btn secondary" onClick={() => refresh(false)}>
+            Back to summary
+          </button>
+        )}
+      </div>
+    );
+  if (result?.room !== initial)
+    return <p role="status">Checking current classroom access…</p>;
+  const report = result.report;
+  const insights = report.overview;
+  const suggestions = classroomSupportSuggestions(insights.students);
   return (
     <section
       className="card teaching-insights class-results"
@@ -19,34 +111,147 @@ export function TeacherIntelligencePanel({ room }: { room: RoomDetail }) {
       <div className="card-title">
         <h3>Classroom results</h3>
       </div>
-      <p className="muted">
-        Accuracy uses each learner’s latest graded submission per activity.
-        Missing work is tracked separately.
-      </p>
-      <div className="academy-metrics">
-        <div>
-          <span className="muted">Enrolled learners</span>
-          <strong style={{ display: "block", fontSize: 24 }}>
-            {insights.enrolled}
-          </strong>
+      <div className="class-learning-report">
+        <p className="muted">
+          Completion counts finished activities. Participation counts learners
+          who started or submitted. Accuracy counts graded questions, including
+          skips, in the latest released submissions.
+        </p>
+        <div className="class-learning-grid">
+          <article>
+            <span>Completion</span>
+            <strong>{proportion(report.completed, report.assigned)}</strong>
+          </article>
+          <article>
+            <span>Participation</span>
+            <strong>
+              {proportion(report.participants, report.population)}
+            </strong>
+          </article>
+          <article>
+            <span>Question accuracy</span>
+            <strong>{rate(report.accuracy)}</strong>
+          </article>
+          <article>
+            <span>Need a check-in</span>
+            <strong>
+              {insights.studentsNeedingSupport} of {insights.enrolled}
+            </strong>
+          </article>
         </div>
-        <div>
-          <span className="muted">Submissions</span>
-          <strong style={{ display: "block", fontSize: 24 }}>
-            {insights.totalSubmissions}
-          </strong>
+        <p>
+          {report.assigned - report.completed} outstanding, including{" "}
+          {report.incomplete} incomplete · {report.withheld} completed without
+          released grades.
+        </p>
+        {report.mode === "ai" && (
+          <p className="muted">
+            From this class ·{" "}
+            {report.accuracy.total
+              ? `The ${report.accuracy.total} graded questions come from ${insights.totalSubmissions - report.withheld} released submissions. Learners with more graded questions contribute more to class accuracy. Check individual attempts before assigning follow-up work.`
+              : "Wait for released answers before drawing conclusions about skills."}
+          </p>
+        )}
+        <h4>Section and skill accuracy</h4>
+        <p>Reading & Writing · {rate(report.sections.rw)}</p>
+        <p>Math · {rate(report.sections.math)}</p>
+        {report.skills.map(([label, counts]) => (
+          <p key={label}>
+            {label} · {rate(counts)}
+          </p>
+        ))}
+        {!report.skills.length && (
+          <p>No skill-tagged questions available yet.</p>
+        )}
+        <details>
+          <summary>Initial and follow-up performance</summary>
+          <p>
+            First and latest independent answers on different questions for the
+            same learner and skill, within this class. A comparison cannot
+            establish what caused a change.
+          </p>
+          {report.comparisons.map((row) => (
+            <p key={row.label}>
+              {row.label} · {row.learners} matched · {rate(row.initial)} →{" "}
+              {rate(row.followUp)}
+            </p>
+          ))}
+          {!report.comparisons.length && (
+            <p>Another independent check on a matching skill is needed.</p>
+          )}
+        </details>
+        <div className="class-learning-controls">
+          <button
+            className="btn secondary small"
+            onClick={() => refresh(details)}
+          >
+            Refresh results
+          </button>
+          <button
+            className="btn secondary small"
+            aria-expanded={details}
+            onClick={() => refresh(!details)}
+          >
+            {details ? "Hide supporting attempts" : "View supporting attempts"}
+          </button>
         </div>
-        <div>
-          <span className="muted">Need a check-in</span>
-          <strong style={{ display: "block", fontSize: 24 }}>
-            {insights.studentsNeedingSupport}
-          </strong>
-        </div>
+        {details && (
+          <section aria-label="Supporting attempts">
+            <label>
+              Filter attempts by learner
+              <select
+                value={student}
+                onChange={(e) => setStudent(e.target.value)}
+              >
+                <option value="">All enrolled learners</option>
+                {insights.students.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!report.attempts.some(
+              (s) => !student || s.studentId === student,
+            ) && <p>No released attempts for this selection.</p>}
+            {report.attempts
+              .filter((s) => !student || s.studentId === student)
+              .map((s) => (
+                <details key={s.id}>
+                  <summary>
+                    {s.name} · {s.title} · {rate(s)} ·{" "}
+                    {new Date(s.date).toLocaleString("en-US", {
+                      timeZone: "UTC",
+                    })}{" "}
+                    UTC
+                  </summary>
+                  <p>Attempt {s.id}</p>
+                  {s.answers.map((q) => (
+                    <article key={q.number}>
+                      <strong>
+                        {q.number}. {q.label} ·{" "}
+                        {q.correct
+                          ? "Correct"
+                          : q.answer
+                            ? "Incorrect"
+                            : "Skipped"}
+                      </strong>
+                      <p>{q.prompt}</p>
+                      <p>Response · {q.answer || "No response"}</p>
+                    </article>
+                  ))}
+                </details>
+              ))}
+          </section>
+        )}
       </div>
       <h4>Topic accuracy</h4>
       {insights.topics.length ? (
         <div className="academy-stack">
-          <p className="muted">Up to six topics with at least three graded answers each, lowest accuracy first.</p>
+          <p className="muted">
+            Up to six topics with at least three graded answers each, lowest
+            accuracy first.
+          </p>
           {insights.topics.slice(0, 6).map((t) => (
             <div key={t.section + t.category} className="academy-row">
               <span>
@@ -73,7 +278,12 @@ export function TeacherIntelligencePanel({ room }: { room: RoomDetail }) {
           Approve students to begin tracking classroom learning.
         </p>
       ) : (
-        <div className="teaching-results-table class-results-roster" tabIndex={0} role="region" aria-label="Student support overview">
+        <div
+          className="teaching-results-table class-results-roster"
+          tabIndex={0}
+          role="region"
+          aria-label="Student support overview"
+        >
           <table aria-label="Student results">
             <thead>
               <tr>

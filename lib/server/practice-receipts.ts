@@ -13,6 +13,11 @@ type Receipt = {
   submittedAt?: number;
 };
 
+function sameConfidence(a: Receipt["reflections"], b: Receipt["reflections"]) {
+  return [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])]
+    .every(id => a?.[id]?.confidence === b?.[id]?.confidence);
+}
+
 /** Personal imports can predate grading receipts. A grade still on file,
  * however, must never be backdated or have its guesses erased by a stale tab.
  * Only read receipts for new or edited items, in bounded batches. */
@@ -22,6 +27,13 @@ export async function verifyPracticeChanges(
   next: PracticeRecord[],
 ) {
   const existing = new Map(previous.map((row) => [row.id, row]));
+  // A saved answer cannot gain or lose confidence even after the grading
+  // receipt expires. Old imports with no confidence stay in the unknown group.
+  for (const row of next) {
+    const before = existing.get(row.id);
+    if (before && !sameConfidence(before.reflections, row.reflections))
+      throw new ApplicationError("Confidence is locked after feedback.", 409);
+  }
   const changed = next.filter(
     (row) =>
       /^[a-f0-9-]{36}$/i.test(row.id) &&
@@ -36,6 +48,7 @@ export async function verifyPracticeChanges(
         if (!receipt) return;
         if (
           !receipt.ready ||
+          !sameConfidence(receipt.reflections, row.reflections) ||
           !Array.isArray(row.review) ||
           (receipt.submittedAt !== undefined &&
             Date.parse(row.date) !== receipt.submittedAt) ||

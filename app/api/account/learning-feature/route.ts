@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getWorkspace } from "@/lib/cloud";
 import { masteryRecoveryCycles } from "@/lib/domain/mastery-cycle";
+import { academicProgress } from "@/lib/domain/academic-progress";
 import { studentAnalytics } from "@/lib/domain/student-analytics";
 import { dueVocabularyCards } from "@/lib/domain/vocabulary";
 import { entitlements } from "@/lib/server/entitlements";
@@ -35,8 +36,13 @@ export function GET(request: NextRequest) {
       return invalid("Choose a supported analytics filter.");
     await entitlements.require(actor, feature);
     const workspace = await getWorkspace(actor.id);
-    if (feature === "analytics.advanced")
-      return { feature, analytics: studentAnalytics(workspace, range, source) };
+    if (feature === "analytics.advanced") {
+      const now = new Date();
+      const analytics = studentAnalytics(workspace, range, source, now);
+      const access = await entitlements.snapshot(actor);
+      const progress = academicProgress(workspace, analytics.sessions, now, access.features["mastery.recovery"].allowed);
+      return { feature, analytics, progress };
+    }
     if (feature === "mastery.recovery")
       return { feature, cycles: masteryRecoveryCycles(workspace) };
     const cards = workspace.vocabulary ?? [];

@@ -99,6 +99,8 @@ export async function checkOffline({ page, go, mode, theme }) {
     await button("Next").click();
     await answer(1).click();
     await runner.locator("textarea").last().fill(note);
+    const confidence=runner.getByLabel(/Confidence before feedback/);
+    await confidence.selectOption("medium");
     await runner.getByRole("checkbox", { name: /I guessed/ }).check();
     const clock = page.getByRole("timer", {
       name: timed ? "Time remaining" : "Time elapsed",
@@ -130,6 +132,7 @@ export async function checkOffline({ page, go, mode, theme }) {
     );
     assert.equal(await answer(1).getAttribute("aria-pressed"), "true");
     assert.equal(await runner.locator("textarea").last().inputValue(), note);
+    assert.equal(await confidence.inputValue(),"medium");
     assert.ok(
       await runner.getByRole("checkbox", { name: /I guessed/ }).isChecked(),
     );
@@ -180,6 +183,8 @@ export async function checkOffline({ page, go, mode, theme }) {
     );
     assert.equal(attempts[0].reflections[questions[1].id].note, note);
     assert.equal(attempts[0].review[1].guessed, true);
+    assert.equal(attempts[0].reflections[questions[1].id].confidence,"medium");
+    assert.equal(attempts[0].reflections[questions[0].id]?.confidence,undefined);
   } finally {
     page.off("request", countSend);
     await context.setOffline(false);

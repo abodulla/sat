@@ -115,7 +115,7 @@ export function HistoryView({
   const metrics = [
     { label: "Latest SAT score", value: current ?? "—", detail: change === null ? latest ? displayDate(latest.date) : "No score recorded" : signed(change) + " pts vs. previous test", Icon: ChartNoAxesCombined, tone: "teal" },
     { label: "Personal best", value: best ? sumScore(best) : "—", detail: best ? displayDate(best.date) : "Record your first score", Icon: Trophy, tone: "amber" },
-    { label: "Total improvement", value: improvement === null ? "—" : signed(improvement), detail: records.length > 1 ? "First to latest recorded test" : "Requires two recorded scores", Icon: TrendingUp, tone: "violet" },
+    { label: "Change since first test", value: improvement === null ? "—" : signed(improvement), detail: records.length > 1 ? "First to latest recorded test" : "Requires two recorded scores", Icon: TrendingUp, tone: "violet" },
     { label: "Points to target", value: remaining ?? "—", detail: remaining === 0 ? "Target achieved" : "Goal: " + data.target, Icon: Target, tone: "teal" },
   ];
   return <div className="student-analytics score-progress">
@@ -132,7 +132,7 @@ export function HistoryView({
     <div className="analytics-chart-grid">
       <section className="card analytics-card" aria-label="SAT score trend">
         <div className="analytics-card-heading"><span className="analytics-icon"><TrendingUp size={21} aria-hidden="true" /></span>
-          <div><h3>Score trajectory</h3><p>Reported scores only · {records.length} recorded {records.length === 1 ? "test" : "tests"}</p></div>
+          <div><h3>Score trajectory</h3><p>Student-entered scores only · {records.length} recorded {records.length === 1 ? "test" : "tests"}</p></div>
         </div>
         {records.length ? <>
           <div className="analytics-controls">

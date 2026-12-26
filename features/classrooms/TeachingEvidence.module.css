@@ -1,0 +1,92 @@
+.panel {
+  min-width: 0;
+  max-width: 100%;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--studio-radius-card);
+  overflow-wrap: anywhere;
+  color: var(--v2-foreground);
+  margin-block: 0.75rem;
+  line-height: 1.55;
+}
+.panel summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+  font-weight: 650;
+}
+.panel :focus-visible {
+  outline: 3px solid var(--studio-focus);
+  outline-offset: 3px;
+}
+.body,
+.body form,
+.body label,
+.body article,
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.65rem;
+}
+.body > *,
+.body :is(label, select, textarea, form, article, details, button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.body p,
+.body h4 {
+  margin: 0;
+}
+.body h4 {
+  margin-top: 0.8rem;
+}
+.body :is(p, ol) {
+  color: var(--v2-muted);
+}
+.body button {
+  justify-self: start;
+  white-space: normal;
+  height: auto;
+  min-height: 2.65rem;
+}
+.body article,
+.body form,
+.body > details {
+  padding: 0.75rem;
+  border: 1px solid var(--v2-border);
+  border-radius: 0.75rem;
+}
+.body form {
+  background: var(--v2-subtle);
+}
+.body :is(select, textarea) {
+  font: inherit;
+  width: 100%;
+  min-height: 2.75rem;
+  color: inherit;
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-muted);
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+}
+.body textarea {
+  resize: vertical;
+  min-height: 6rem;
+}
+.option {
+  gap: 0.2rem;
+}
+.option meter {
+  width: 100%;
+  max-width: 100%;
+  height: 0.7rem;
+}
+.body .explain {
+  background: var(--v2-selection);
+  color: var(--v2-foreground);
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+}
+:global([data-workspace-variant="ai"]) .explain {
+  border-inline-start: 0.25rem solid var(--v2-accent);
+}

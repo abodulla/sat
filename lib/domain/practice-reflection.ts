@@ -1,7 +1,9 @@
 import type { SatSkill } from "./sat-skills.ts";
 import type { Category, PracticeRecord, ReviewItem } from "./types.ts";
 
+export type Confidence = "low" | "medium" | "high";
 export type Reflection = {
+  confidence?: Confidence;
   note?: string;
   hint?: 1 | 2;
   /** Elapsed session seconds at each hint, in reveal order. */
@@ -37,8 +39,9 @@ export function readReflections(
         Array.isArray(value)
       )
         throw TypeError("Unknown practice question.");
-      const { note, hint, revisit, seconds, hintAt, selfHelp, compare } = value;
+      const { note, hint, revisit, seconds, hintAt, selfHelp, compare, confidence } = value;
       if (
+        (confidence !== undefined && !["low", "medium", "high"].includes(confidence)) ||
         (note !== undefined &&
           (typeof note !== "string" || note.length > 600)) ||
         (hint !== undefined && hint !== 1 && hint !== 2) ||
@@ -71,6 +74,7 @@ export function readReflections(
           hint,
           revisit,
           seconds,
+          ...(confidence !== undefined ? { confidence } : {}),
           ...(hintAt !== undefined ? { hintAt } : {}),
           ...(selfHelp !== undefined ? { selfHelp } : {}),
           ...(compare !== undefined ? { compare } : {}),

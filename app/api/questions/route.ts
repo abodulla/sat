@@ -4,7 +4,7 @@ import { catalogExclusions } from "@/lib/server/catalog-review";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import {getWorkspaceVersioned,getWorkspace} from "@/lib/server/workspaces";
-import {matchesDraw} from "@/lib/server/practice-draw";
+import {availableRecovery, claimRecovery, matchesDraw} from "@/lib/server/practice-draw";
 import {masteryRecoveryCycles, recoveryPool} from "@/lib/domain/mastery-cycle";
 import { studyQuestions, masteryQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
@@ -60,7 +60,10 @@ async function questionsForAccount(req: NextRequest) {
           if(!Number.isInteger(requested)||requested<1||requested>27)return fail("Invalid question count.");
           const used=new Set([...seen,...(req.nextUrl.searchParams.get("exclude")??"").split(",")]);
           const delayed=!!cycle.checkAfter && Date.now()>=Date.parse(cycle.checkAfter);
-          const available=recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id)&&!holds.has("question:"+q.id));
+          const sessionId=req.nextUrl.searchParams.get("sessionId")??crypto.randomUUID();
+          if(!/^[a-f0-9-]{36}$/i.test(sessionId))return fail("Invalid practice session.");
+          const token="personal:"+sessionId;
+          const available=await availableRecovery(account.id,recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id)&&!holds.has("question:"+q.id)),token);
           if(cycle.newCorrect >= cycle.required && cycle.checkAfter && !delayed)
             return fail("Independent check opens 48 hours after the first correct answer.",409);
           const count = Math.min(requested,Math.max(1,cycle.required-cycle.newCorrect));
@@ -71,9 +74,10 @@ async function questionsForAccount(req: NextRequest) {
             draw.push(...selectQuestions(cycle.section, cycle.category, count - draw.length,
               "all", used, true, skill, holds));
           }
-          const sessionId=req.nextUrl.searchParams.get("sessionId")??crypto.randomUUID();
           if(draw.length && !await matchesDraw(account.id,sessionId,draw.map(q=>q.id),true))
             return fail("This practice session is already assigned. Reload it before continuing.",409);
+          for(const q of draw)if(q.id.startsWith("mastery-") && !await claimRecovery(account.id,q.id,token))
+            return fail("A check opened elsewhere. Start a new practice session.",409);
           return json({sessionId,questions:draw});
         }
       }

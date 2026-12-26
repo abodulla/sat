@@ -188,6 +188,13 @@ async function key(page,target,press="Enter",back=false){
   await reach(page,target,back);
   await page.keyboard.press(press);
 }
+// Walking the full tab order can outlast the response timeout. Start the
+// network clock only once keyboard focus has reached the triggering control.
+async function keyResponse(page,target,path,method="POST",press="Enter"){
+  await reach(page,target);
+  const [reply]=await Promise.all([response(page,path,method),page.keyboard.press(press)]);
+  return reply;
+}
 async function type(page,target,value){
   await reach(page,target);
   await page.keyboard.press("Control+a");
@@ -676,16 +683,13 @@ async function caseJourney(f,p,mode,who){
   const desk=page=>page.locator("details").filter({has:page.locator('textarea[name="summary"]')}).last();
   const show=async page=>{
     const box=desk(page);
-    const loaded=response(page,"/api/cases","GET");
-    await key(page,box.locator("summary").first(),"Space");
-    assert.equal((await loaded).status(),200);
+    const loaded=await keyResponse(page,box.locator("summary").first(),"/api/cases","GET","Space");
+    assert.equal(loaded.status(),200);
     await box.locator('textarea[name="summary"]:enabled').waitFor();
     return box;
   };
   const act=async(page,target)=>{
-    const result=response(page,"/api/cases");
-    await key(page,target);
-    const reply=await result;
+    const reply=await keyResponse(page,target,"/api/cases");
     assert.equal(reply.status(),200);
     return (await reply.json()).cases.find(c=>c.summary===topic);
   };
@@ -776,10 +780,9 @@ async function revokeStaff(f,who,mode){
   await page.goto("/?view=instructor-centers");
   const duty=page.locator("details").filter({hasText:room.name}).last();
   await key(page,duty.locator("summary").first());
-  const decision=response(page,"/api/center/staff");
   page.once("dialog",dialog=>dialog.accept());
-  await key(page,f.button(duty,"Accept duties"));
-  const accepted=(await (await decision).json()).duties.find(d=>d.id===room.id);
+  const decision=await keyResponse(page,f.button(duty,"Accept duties"),"/api/center/staff");
+  const accepted=(await decision.json()).duties.find(d=>d.id===room.id);
   assert.ok(accepted.classroom);
   assert.deepEqual(accepted.classroom.members,[]);
   assert.ok(!(await page.locator("main").innerText()).includes(who.rooms[1].name));

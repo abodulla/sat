@@ -68,4 +68,9 @@ The runner invokes `phase6-academic.mjs` once in each of `--phase-6`, `--core` a
 
 Formal approval remains pending. F05 still requires an independent approved SAT date registry. Fixtures cannot authorize dates. This development push has no validation marker. Require quick, security, test and browser-acceptance on the exact reviewed revision before progressing. No manual remote workflow or deployment.
 
-At handoff the separate full-platform Chromium run and the local authentication browser rerun were still in progress. Earlier local authentication attempts timed out during cold registration navigation, onboarding or layout switching. The test now preloads the registration page and checks unauthenticated workspace access before starting the browser. Its error output also redacts invitation fragments. The dedicated Phase 4, 5 and 6 results above are independent of these two outstanding runs.
+## Browser and local authentication follow-up
+
+On 26 December 2026, the combined changes based on `45db455` passed `npm run build` and all 837 unit tests.
+
+- `SAT_BROWSER_TESTS=1 npm run test:integration -- --all` passed, including 1,024 student viewport checks and staff delegation and revocation in both designs. Classroom staff access and parent calendar panels now use distinct React keys. Keyboard response timing starts after focus reaches the control. The quiz fixture keeps the Question Bank test card unsaved.
+- `npm run test:local-auth -- --require-browser` passed all 14 reported checks with disposable accounts and mail. Coverage included verified signup, independent phone login, offline recovery in both designs, reset, session invalidation and credential checks. The isolated development server keeps protected routes compiled. The harness inspects session and setup responses before navigation can discard them and never retries setup writes.

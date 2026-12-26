@@ -2953,7 +2953,10 @@ async function runCore() {
     "A duplicate quiz request must return the original grade, not create a new one.");
   assert.equal(retransmitted.submission.teacherFeedback,"Review the algebra rule and show the second step.",
     "Idempotent response includes the latest teacher feedback.");
-  const reviewedQuestion = submission.submission.review[0];
+  // The quiz draws random questions. Keep the probability card unsaved for
+  // the Question Bank's "Save question" check later in this same account.
+  const reviewedQuestion = submission.submission.review.find(q => q.id !== "studio-math-056");
+  assert.ok(reviewedQuestion, "Expected a separate review question to bookmark.");
   workspace.bookmarks = [
     {
       id: reviewedQuestion.id,

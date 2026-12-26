@@ -466,13 +466,13 @@ function FamilyView({
               </>
             )}
             {accountId && screen === "calendar" && child?.permissions?.calendar && (
-              <CenterOrientation key={accountId+child.id+child.updatedAt} accountId={accountId} studentId={child.id} />
+              <CenterOrientation key={"orientation:"+accountId+child.id+child.updatedAt} accountId={accountId} studentId={child.id} />
             )}
             {screen === "calendar" && child?.permissions?.calendar && !child.permissions.assignments && (
               <p>Assignment deadlines, family meetings and instructor contact also require assignment sharing.</p>
             )}
             {accountId && screen === "calendar" && child?.permissions?.calendar && child.permissions.assignments &&
-              <FamilyMeetings key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id}/>}
+              <FamilyMeetings key={"meetings:"+accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id}/>}
             {screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
             {child.classDates?.map((e,i)=><p key={i}>{e.room} · {e.title} · {displayDateTime(e.startsAt)}</p>)}
             {child.assignments?.filter(a=>a.dueAt).map(a=><p key={a.roomId+a.assignmentId}>{a.title} due {displayDateTime(a.dueAt!)}</p>)}

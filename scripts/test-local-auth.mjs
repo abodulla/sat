@@ -13,6 +13,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
   access,
+  appendFile,
   chmod,
   cp,
   mkdir,
@@ -97,6 +98,10 @@ async function copyProject(directory) {
     "next-env.d.ts",
   ])
     await cp(join(source, name), join(directory, name));
+  // Long browser journeys can outlive Next dev's route cache. Keep the
+  // tested routes compiled in this disposable project between transitions.
+  await appendFile(join(directory, "next.config.ts"),
+    "\nnextConfig.onDemandEntries = { maxInactiveAge: 3_600_000, pagesBufferLength: 64 };\n");
   await mkdir(join(directory, "scripts"));
   await cp(
     join(source, "scripts/local-mail.mjs"),
@@ -684,11 +689,26 @@ async function run() {
         "SKIP: browser subcase; Playwright Chromium is not installed. No browser was downloaded.",
       );
     } else {
-      // Check access before signup and keep development route compilation out of browser timeouts.
-      await http("/api/account/entitlements", { status: 401 });
-      await http("/api/account/workspace-experience", { status: 401 });
-      await http("/api/account/learning-feature?feature=mastery.recovery", { status: 401 });
-      await http("/api/consent-links?kind=parent", {status:401});
+      // Onboarding and dashboard requests run concurrently. Verify anonymous
+      // denial and compile them before the browser's request timers start.
+      for (const path of [
+        "/api/account/entitlements",
+        "/api/account/display?role=student",
+        "/api/exams/history",
+        "/api/account/workspace-experience",
+        "/api/account/profile",
+        "/api/account/plan",
+        "/api/classrooms",
+        "/api/dashboard/student-results",
+        "/api/dashboard/student-todos",
+        "/api/student/notifications",
+        "/api/account/learning-feature?feature=mastery.recovery",
+        "/api/consent-links?kind=parent",
+        "/api/lessons",
+        "/api/questions",
+      ]) await http(path, { status: 401 });
+      await http("/api/account/entitlements/preferences", { method: "PUT", body: {}, status: 401 });
+      await http("/api/practice/grade", { method: "POST", body: {}, status: 401 });
       await http("/api/auth/setup", { method: "PUT", body: {}, status: 401 });
       // Compile the development page before starting the credential-bearing browser journey.
       const registration = await fetch(base + "/?entry=register", { signal: AbortSignal.timeout(240000) });
@@ -715,20 +735,20 @@ async function run() {
           const request = route.request();
           const url = new URL(request.url());
           if (url.origin !== base) return route.abort();
-          if (offline || url.pathname !== "/api/auth/me" || request.method() !== "GET")
+          const read = request.method() === "GET";
+          const sessionRead = url.pathname === "/api/auth/me" && read;
+          if (offline || (!sessionRead && url.pathname !== "/api/auth/setup"))
             return route.continue();
-          // An expired session can replace the document before Chromium keeps
-          // the response body. Inspect the real server bytes before forwarding
-          // them unchanged. Page-level outage fixtures are checked below.
-          // A reused loopback connection can reset during a reconnect. Only
-          // retry this read. Never print Playwright request headers on failure.
+          // Session and setup transitions can replace the document before
+          // Chromium retains the body. Inspect the real bytes before forwarding
+          // them unchanged. Never retry writes or print request headers.
           try {
-            const response = await route.fetch({ maxRedirects: 0, maxRetries: 2 });
-            assertSafeBody(await response.text(), "Browser session response");
+            const response = await route.fetch({ maxRedirects: 0, maxRetries: read ? 2 : 0 });
+            assertSafeBody(await response.text(), "Browser authentication response");
             inspected.add(request);
             await route.fulfill({ response });
           } catch {
-            browserIssues.push("session response credential check failed");
+            browserIssues.push("credential check failed for " + url.pathname);
             await route.abort().catch(() => {});
           }
         });
@@ -838,6 +858,7 @@ async function run() {
         assert.equal(links.error,undefined);
         assert.deepEqual(links.links,[]);
         await finishAuthChecks(guardian);
+        await guardian.close();
         console.log("PASS: invited guardian resumes account, role, profile and goals, verifies, signs in and reloads without learner access.");
       }
       const { page, context } = await openPage();
@@ -1316,10 +1337,17 @@ async function run() {
         .click();
       await page.getByLabel("Email address", { exact: true }).fill(uiEmail);
       await page.locator("#auth-password").fill(oldPassword);
-      await page
-        .getByRole("button", { name: "Sign in", exact: true })
-        .click();
-
+      await finishAuthChecks(page);
+      const [studentLogin] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).pathname === "/api/auth/login" &&
+          r.request().method() === "POST"),
+        page.getByRole("button", { name: "Sign in", exact: true }).click(),
+      ]);
+      assert.equal(studentLogin.status(), 200, "Verified student sign-in failed.");
+      const studentSession = (await studentLogin.json()).user;
+      assert.equal(studentSession.role, "student");
+      assert.equal(studentSession.setup?.stage, "ready");
+      console.log("PASS: verified student login returned the expected onboarding stage.");
       await page.getByRole("heading",{name:"Your workspace is ready"}).waitFor();
       await page.getByText("Student · Grade 11",{exact:true}).waitFor();
       await page.getByText(/Target score.*1350/).waitFor();
@@ -1348,7 +1376,12 @@ async function run() {
       await page.getByText("Compare available plans and limits",{exact:true}).click();
       await page.getByRole("button",{name:"Switch to dark theme"}).click();
       await page.setViewportSize({width:320,height:800});
-      await page.getByRole("button",{name:/^forest$/i}).click();
+      const [preferences] = await Promise.all([
+        page.waitForResponse(r => r.url() === base + "/api/account/entitlements/preferences" &&
+          r.request().method() === "PUT"),
+        page.getByRole("button",{name:/^forest$/i}).click(),
+      ]);
+      assert.equal(preferences.status(), 200, "Failed to save the onboarding accent color.");
       await page.locator('button[aria-pressed=true]').filter({hasText:/forest/i}).waitFor();
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await snap(page,"onboarding-benefits-mobile");
@@ -1456,7 +1489,10 @@ async function run() {
       const {page:phone,setOffline}=await openPage("ar-EG");
       await phone.addInitScript(() => localStorage.setItem("sat:menus:language","ar"));
       await phone.setViewportSize({width:390,height:844});
-      await phone.goto("/?entry=login",{waitUntil:"domcontentloaded"});
+      // Each new context loads the development bundles and checks its own
+      // session. Finish that navigation before timing form interactions.
+      const openSignIn = target => target.goto("/?entry=login", { waitUntil: "networkidle", timeout: 90000 });
+      await openSignIn(phone);
       await phone.getByLabel("Email address",{exact:true}).fill(uiEmail);
       await phone.locator("#auth-password").fill(oldPassword);
       await phone.getByRole("button",{name:"Sign in",exact:true}).click();
@@ -1464,7 +1500,17 @@ async function run() {
       assert.equal(await phone.locator("html").getAttribute("lang"),"en");
       assert.equal(await phone.locator('.menu-language, [lang="ar"], [dir="rtl"]').count(),0);
       await finishAuthChecks(phone);
-      await phone.goto("/?view=practice",{waitUntil:"domcontentloaded"});
+      // Verify the new document restored the same account and practice draft
+      // before interacting with the resume control.
+      const [phoneSession] = await Promise.all([
+        phone.waitForResponse(r => r.url() === base + "/api/auth/me" && r.request().method() === "GET"),
+        phone.goto("/?view=practice", { waitUntil: "networkidle", timeout: 90000 }),
+      ]);
+      assert.equal(phoneSession.status(), 200);
+      const restored = await phoneSession.json();
+      assert.equal(restored.user?.id, studentSession.id);
+      assert.equal(restored.data?.activePractice?.id, draft.id);
+      await phone.locator('.role-student[data-page="practice"]').waitFor();
       const phoneButton=name=>phone.getByRole("button",{name,exact:true});
       await phoneButton("Resume practice").click();
       await phoneButton("Question 2, unanswered").waitFor();
@@ -1486,9 +1532,21 @@ async function run() {
       await phone.getByRole("heading",{name:"Answer-by-answer review",exact:true}).waitFor();
       assert.equal(await phone.locator(".review-item .answer-feedback p").count(),5);
       await finishAuthChecks(phone);
-      await phone.goto("/?view=mistakes",{waitUntil:"domcontentloaded"});
-      await phone.getByRole("heading",{name:"Mistake-to-Mastery",exact:true}).first().waitFor();
-      await phone.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
+      const checkRecovery = async student => {
+        const path = "/api/account/learning-feature?feature=mastery.recovery";
+        const [access] = await Promise.all([
+          student.waitForResponse(r => r.url() === base + path && r.request().method() === "GET"),
+          student.goto("/?view=mistakes", { waitUntil: "domcontentloaded" }),
+        ]);
+        assert.equal(access.status(), 200, "Signed-in recovery access failed.");
+        assert.ok((await access.json()).cycles.length > 0, "Expected recovery topics after a guessed answer.");
+        await student.getByRole("heading", { name: "Mistake-to-Mastery", exact: true }).first().waitFor();
+        await student.getByRole("button", { name: "Mastery & recovery", exact: true }).click();
+        const topics = student.getByRole("region", { name: "Mistake-to-Mastery practice verification" });
+        await topics.getByRole("button", { name: "In recovery", exact: true }).click();
+        await topics.getByRole("button", { name: "Start fresh-question recovery", exact: true }).first().waitFor();
+      };
+      await checkRecovery(phone);
       console.log("PASS: invited English desktop signup, saved goal, dropped autosave, Arabic-locale independent phone login, resume and mistake review.");
       const studied = await readWork();
       assert.equal(studied.activePractice,undefined);
@@ -1573,8 +1631,7 @@ async function run() {
         assert.equal(history[0].review[0].selected,2);
         assert.ok(history[0].seconds>=1);
         await finishAuthChecks(page);
-        await page.goto("/?view=mistakes");
-        await page.getByRole("button",{name:"Start fresh-question recovery",exact:true}).first().waitFor();
+        await checkRecovery(page);
         console.log("PASS: "+mode+" mobile offline, reconnect, saved position, time, guess and answer on desktop, submission and mistake review.");
       }
       await finishAuthChecks(phone);
@@ -1584,9 +1641,7 @@ async function run() {
       await switchStudentWorkspace(page,"ai");
       assert.equal((await readWork()).practices.length,4);
       const { page: recoveryPage } = await openPage();
-      await recoveryPage.goto("/?entry=login", {
-        waitUntil: "domcontentloaded",
-      });
+      await openSignIn(recoveryPage);
       await recoveryPage
         .getByRole("button", { name: "Forgot password?", exact: true })
         .click();

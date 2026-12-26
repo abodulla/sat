@@ -155,6 +155,41 @@ export const HELP_TOPICS: readonly {
           "Open Messages and choose the classroom. Check the instructor and class name before sending. A message alert opens that conversation while your enrollment is approved. Mark all read in Notifications clears the alerts only. Open the conversation to read the messages.",
       },
       {
+        destination: "student-teachers",
+        question: "How do I book student office hours?",
+        keywords: "appointment waitlist",
+        answer:
+          "Open My Teachers and find Office hours. Expand your class to see available times in your device’s time zone. If a time is full, choose Join waiting list. Check back and choose Confirm released place if a spot opens for you.",
+      },
+      {
+        destination: "instructor-calendar",
+        question: "How do I offer a guardian meeting?",
+        keywords: "appointment family meetings",
+        answer:
+          "In Sessions & Calendar, find Family meetings and expand the class. Set the start time and length. Leave Student office hours unchecked for a guardian appointment. Check it to offer the time to students instead. Review the audience before choosing Offer meeting.",
+      },
+      {
+        destination: "parent-calendar",
+        question: "How do I book a family meeting?",
+        keywords: "appointment teacher conference",
+        answer:
+          "In Study Calendar, select the learner. Family meetings require both calendar and assignment sharing. Expand the class, check the local time and choose Book meeting. The instructor sees your name and the learner’s name. Return here to cancel a booking.",
+      },
+      {
+        destination: "center-calendar",
+        question: "How do I reserve a room for a class?",
+        keywords: "room bookings reservations",
+        answer:
+          "In Calendar, open Rooms and reservations. Choose a managed classroom and a scheduled session. Select an available room and choose Reserve and show on class calendar. For a separate booking, enter the time and seats needed, then choose Reserve room.",
+      },
+      {
+        destination: "admin-activity",
+        question: "Where can I check a permission change?",
+        keywords: "audit log actor history",
+        answer:
+          "Open Permission Activity and check Recent permission changes. Match the account, time and actor reference. Review the reason and outcome when listed. If more accounts exist beyond those reviewed, a missing entry does not rule out a change.",
+      },
+      {
         destination: "instructor-analytics",
         question: "How do I check which topics my class needs to review?",
         answer:
@@ -189,13 +224,13 @@ export const HELP_TOPICS: readonly {
         destination: "student-parent-access",
         question: "How do I stop sharing with a parent?",
         answer:
-          "Open Parent Connections. Turn off individual categories or revoke the connection to stop all sharing with that guardian. Other guardians keep their own permissions.",
+          "In Parent Connections, check the guardian’s email. Turn off a category to stop sharing it now. To stop later, enter a local end time for that category and choose Set expiry. Revoke the connection to end all sharing with this guardian. Other guardians keep their own permissions.",
       },
       {
         destination: "parent-assignments",
         question: "Why is Assignment Overview empty for my child?",
         answer:
-          "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Sharing progress alone does not give you access to assignments.",
+          "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Check My Children for expired permissions. Numeric results also require score sharing.",
       },
       {
         destination: "instructor-centers",
@@ -207,7 +242,7 @@ export const HELP_TOPICS: readonly {
         destination: "center-classrooms",
         question: "When can a learning center manage a class?",
         answer:
-          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor must approve it separately before the center can manage enrollment, scheduling and attendance. Students review the center’s access to names, enrollment and attendance before joining. Revocation stops management and preserves classroom and learner records.",
+          "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor chooses which controls to approve for that classroom. Check enrollment, scheduling and attendance separately. Report access alone does not grant management rights. Students review the center’s access to names, enrollment and attendance before joining. Revocation stops management and preserves classroom and learner records.",
       },
     ],
   },

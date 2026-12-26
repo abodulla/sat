@@ -2,7 +2,32 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
-## Help and support across the five workspaces
+## Finding family and classroom tools
+
+The clean base was `41cc631`. It already had 12 public pages, including Help, pricing, privacy, terms and refunds. Its 68 menu positions cover the five account roles. Keep Help as the shared destination for instructions and support. A separate contact page would duplicate the configured contact and signed-in support requests.
+
+| Workspace | Search in Help with **Only guides with links to my pages** selected | Destination |
+| --- | --- | --- |
+| Student | office hours | My Teachers |
+| Instructor | guardian meeting | Sessions & Calendar |
+| Parent | book family meeting | Study Calendar |
+| Learning center | reserve room | Calendar |
+| Administrator | actor reference | Permission Activity |
+
+Use Enter to focus the first result, Space to expand it and Tab to reach its action. Page search also recognizes these terms. With the filter selected, unrelated shortcuts disappear. When a matching guide has no destination in the current menu, the filter can be cleared without retyping. A search with no matches suggests shorter terms. Narrow layouts stack the controls and wrap long labels. These styles apply only inside Help.
+
+The families page and guides explain sharing expiry per guardian, separate permissions for results and meetings, and classroom-specific center grants. No changes to account data, educational questions, exam timing, authorization, storage or service configuration were needed.
+
+### Validation from this base
+
+- Node 24.22.3, Next.js 15.5.29 and Playwright 1.56.1. Non-incremental typecheck, all 818 unit tests, local authentication with Chromium, production build and browser asset scan passed. The scan checked 150 JavaScript assets against 1,539 protected explanations.
+- The source audit reported 11 candidates for manual inspection. The production dependency audit reported zero vulnerabilities. The content packet check counted 144 legacy records without rights declarations. Human review remains open.
+- The standalone API run passed. Chromium checked all 12 public pages, all 68 menu entries, 41 contextual actions across roles, and 1,024 student viewport combinations. Each role followed its new guide by keyboard. The tests distinguish a hidden result from a missing guide and check focus after clearing the filter.
+- Visual inspection covered public Help at 320 px, the planner and Practice at 360 px, all five expanded guides at 390 px, tablet Help and families, and desktop public pages. The bank handed off a five-question Hard Math set with the selected skill. Two instructors with the same name remained distinct.
+- Chromium completed the 98-question and compact exams, break recovery, numeric entry, planner persistence, backup recovery, classroom management and simulated EGP checkout, gifts and refunds. The isolated reminder tests used synthetic dates only.
+- The proxy denied the College Board structure lookup. Simulator checks do not verify external pages. Hosted delivery, AI providers, merchant credentials, live callbacks and incident readiness require separate validation. Keep checkout closed pending approved prices, benefits and terms. The [Phase 5 acceptance record](PHASE-5-ACCEPTANCE.md) tracks the independent date review for exam reminders.
+
+## Earlier Help and support review
 
 This update starts at `5ec9c6a`. The current branch already has 12 public routes, 68 role menu entries, shared Help, the Question Bank handoff and private instructor grouping. It also includes the closed beta and two workspace layouts. No additional pages are needed. The public information pages now link directly to their relevant topic in [Help](../features/help/HelpCenter.tsx). The privacy and refund pages describe the existing request channel.
 
@@ -12,7 +37,7 @@ This update starts at `5ec9c6a`. The current branch already has 12 public routes
 - **Support requests** opens the existing form and moves keyboard focus to it, including when no guide matches. Requests load on opening. The public page has no access to this form or its data. The existing case permissions, draft storage and independent review process still apply.
 - The Question Bank explains text search alongside the filtered results once. Practice still takes the subject, topic, skill, difficulty and question limit. No changes were made to scoring, exam assets, access checks, email delivery or billing.
 
-The [Phase 5 acceptance record](PHASE-5-ACCEPTANCE.md) separately tracks the missing official Beta checklist and conditional Trial checks. Product walkthroughs here cannot sign off those rows. Checkout, public registration and community access stay closed.
+The Phase 5 record supersedes this earlier walkthrough for beta and trial acceptance. Checkout, public registration and community access stay closed.
 
 ### Local verification for this update
 

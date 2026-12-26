@@ -227,7 +227,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Connect with an instructor",
-            body: "Invite an instructor and wait for their approval. Classroom management requires additional approval for each classroom.",
+            body: "A connection alone shares no class records. Reports and classroom management require additional approval for each classroom.",
           },
           {
             title: "Create and manage approved classes",
@@ -241,6 +241,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
       },
     ],
     questions: [
+      {
+        question: "Can a student limit how long a parent has access?",
+        answer:
+          "Yes. In Parent Connections, students can set an end time for each sharing category, switch it off immediately or revoke one guardian’s access without affecting others.",
+      },
       {
         question: "Can a parent see private answers or notes?",
         answer:

@@ -1,6 +1,6 @@
 # Phase 5 acceptance
 
-**HOLD for Phase 6.** Local work on `dev-compined-workspaces` from [61169b4](https://github.com/abodulla/sat/commit/61169b4da22048085f3eb7573538e6d93ca73a20). The changes have no published revision. Read-only inspection of [run 51935242966](https://github.com/abodulla/sat/actions/runs/51935242966) found quick, security, test and browser-acceptance all skipped on the published base. Formal approval requires all four passing on the exact published candidate.
+**HOLD for Phase 6.** The family and center changes described below were published in [41cc631](https://github.com/abodulla/sat/commit/41cc631428f46e01a5a4e06a72d0d23a37cb3921) on `dev-compined-workspaces`. [Run 51942313773](https://github.com/abodulla/sat/actions/runs/51942313773) skipped all four jobs. See the [workspace review](WORKSPACE-REVIEW.md) for the subsequent Help changes. Formal approval still requires the reviewed dates for F05 and all four jobs passing on the exact candidate.
 
 F05 requires a reviewed SAT test-date registry. The local tests use synthetic entries confined to disposable storage. See [local delivery and registry format](LOCAL-DEVELOPMENT.md#family-reminders-in-isolated-development). Email, payment and AI providers were isolated fixtures. No deployment, remote workflow, external delivery, purchase or production data change was performed. The closed beta, checkout and community defaults remain in effect.
 

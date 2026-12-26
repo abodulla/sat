@@ -266,3 +266,31 @@
   margin-bottom: 14px;
 }
 .role-layout .help-center details > .btn svg { flex: none; }
+
+/* Keep the search controls usable at narrow widths and high text zoom. */
+.help-center .help-center__controls > *,
+.help-center .help-center__jump,
+.help-center summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.help-center .help-center__jump {
+  max-width: 100%;
+  text-align: start;
+}
+.help-center details[open] > summary {
+  color: var(--help-accent);
+}
+.help-center details[open] > p {
+  max-width: 68ch;
+}
+@media (max-width: 540px) {
+  .help-center__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .help-center .help-center__jump {
+    margin-inline-end: 0;
+  }
+}

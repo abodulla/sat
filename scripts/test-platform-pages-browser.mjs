@@ -989,7 +989,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 19, instructor: 3, parent: 8, center: 3, admin: 3 };
+      const expectedLinks = { student: 20, instructor: 4, parent: 9, center: 4, admin: 4 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1004,11 +1004,35 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       const filter = main.getByRole("checkbox", { name: "Only guides with links to my pages" });
       await filter.press("Space");
       assert.equal(await main.locator(".help-center summary").count(), links.length);
+      assert.equal(await main.locator(".help-center__actions").count(), 0);
+      const [task, pageTitle] = {
+        student: ["office hours", "My Teachers"],
+        instructor: ["guardian meeting", "Sessions & Calendar"],
+        parent: ["book family meeting", "Study Calendar"],
+        center: ["reserve room", "Calendar"],
+        admin: ["actor reference", "Permission Activity"],
+      }[role];
+      await guideSearch.fill(task);
+      await guideSearch.press("Enter");
+      await page.keyboard.press("Space");
+      const taskButton = main.getByRole("button", { name: "Go to " + pageTitle, exact: true });
+      await taskButton.waitFor();
+      await checkWidth(page, role + " filtered guide");
+      await capture(page, role + "-task-guide");
+      await taskButton.press("Enter");
+      await heading(pageTitle).waitFor();
+      await helpButton.click();
+      await filter.check();
       await guideSearch.fill("email change code");
       assert.equal(await main.locator(".help-center summary").count(), 1);
+      await guideSearch.fill("unmatched-guide-123");
+      await main.getByText(/No guides match your search/).waitFor();
+      assert.equal(await main.getByText("Turn off the page filter").count(), 0);
       await guideSearch.fill("academic correction");
-      await main.getByText(/Turn off the page filter/).waitFor();
-      await filter.uncheck();
+      const reveal = main.getByRole("button", { name: "Turn off the page filter" });
+      await reveal.press("Enter");
+      assert.equal(await filter.isChecked(), false);
+      assert.ok(await guideSearch.evaluate(node => node === document.activeElement));
       assert.equal(await guideSearch.inputValue(), "academic correction");
       await main.locator(".help-center summary", { hasText: "report a problem" }).waitFor();
       await guideSearch.fill("unmatched-guide-123");

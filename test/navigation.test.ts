@@ -387,3 +387,25 @@ test("linked guides follow the current menu, including role restrictions on shar
     }
   }
 });
+
+test("meeting, booking and permission guides lead to the right role's page", () => {
+  const cases = [
+    ["student", "office hours", "student-teachers"],
+    ["student", "set expiry", "student-parent-access"],
+    ["instructor", "guardian meeting", "instructor-calendar"],
+    ["parent", "book family meeting", "parent-calendar"],
+    ["center", "reserve room", "center-calendar"],
+    ["admin", "actor reference", "admin-activity"],
+  ] as const;
+  for (const [role, query, destination] of cases) {
+    const pages = new Map(navigationForRole(role).flatMap(group =>
+      group.items.map(item => [item.id, item.label] as const)));
+    const guides = searchHelpTopics(query, guide => Boolean(guideDestination(guide, role, pages)))
+      .flatMap(topic => topic.guides);
+    assert.deepEqual(guides.map(guide => guide.destination), [destination], query);
+    assert.equal(searchNavigation(query === "set expiry" ? "guardian expiry" : query, role)[0]?.id, destination);
+    for (const other of ["student", "parent", "instructor", "admin", "center"] as const) {
+      if (other !== role) assert.equal(mayOpenPage(other, destination), false);
+    }
+  }
+});

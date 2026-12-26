@@ -168,7 +168,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "student-teachers",
         label: "My Teachers",
         icon: Users,
-        keywords: "teachers instructors list contacts",
+        keywords: "teachers instructors list contacts office hours waiting list",
       },
       {
         id: "student-messages",
@@ -203,7 +203,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "student-parent-access",
         label: "Parent Connections",
         icon: HeartHandshake,
-        keywords: "privacy student consent approval revoke parents assignment sharing",
+        keywords: "privacy student consent approval revoke parents assignment sharing guardian expiry",
       },
       {
         id: "billing",
@@ -361,7 +361,7 @@ export function navigationForRole(
             id: "admin-activity",
             label: "Permission Activity",
             icon: Activity,
-            keywords: "audit changes history logs",
+            keywords: "audit changes history logs actor reference",
           },
           {
             id: "admin-database",
@@ -485,7 +485,7 @@ export function navigationForRole(
             id: "instructor-calendar",
             label: "Sessions & Calendar",
             icon: CalendarCheck,
-            keywords: "schedule events live sessions timetable",
+            keywords: "schedule events live sessions timetable family meetings guardian appointments office hours",
           },
           {
             id: "instructor-messages",
@@ -540,7 +540,7 @@ export function navigationForRole(
             id: "parent-calendar",
             label: "Study Calendar",
             icon: CalendarDays,
-            keywords: "scheduled tasks dates consistency",
+            keywords: "scheduled tasks dates consistency family meetings book appointment",
           },
           {
             id: "parent-assignments",
@@ -613,7 +613,7 @@ export function navigationForRole(
             id: "center-calendar",
             label: "Calendar",
             icon: CalendarDays,
-            keywords: "sessions lessons events timetable",
+            keywords: "sessions lessons events timetable reserve room reservations bookings",
           },
           {
             id: "center-reports",

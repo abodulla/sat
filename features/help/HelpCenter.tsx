@@ -41,6 +41,8 @@ export function HelpCenter({
     query,
     linkedOnly ? (guide) => Boolean(guideDestination(guide, role, pages)) : undefined,
   );
+  const hiddenMatches =
+    linkedOnly && !topics.length && searchHelpTopics(query).length > 0;
   const resultCount = topics.reduce(
     (sum, topic) => sum + topic.guides.length,
     0,
@@ -101,10 +103,22 @@ export function HelpCenter({
             {(searching || linkedOnly) &&
               (resultCount
                 ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found.`
-                : linkedOnly
-                  ? "No guides match your search. Turn off the page filter to search all guides."
+                : hiddenMatches
+                  ? "Matching guides have no links to your pages."
                   : "No guides match your search. Try a shorter phrase like “exam” or “payment”.")}
           </div>
+          {hiddenMatches && (
+            <button
+              type="button"
+              className="help-center__jump"
+              onClick={() => {
+                setLinkedOnly(false);
+                search.current?.focus();
+              }}
+            >
+              Turn off the page filter
+            </button>
+          )}
           {searching && resultCount > 0 && (
             <button
               type="button"
@@ -166,7 +180,7 @@ export function HelpCenter({
           </section>
         )}
       </header>
-      {!searching && role && onNavigate && (
+      {!searching && !linkedOnly && role && onNavigate && (
         <nav className="help-center__actions" aria-label="Workspace shortcuts">
           {HELP_ACTIONS[role].map(({ label, page }) => (
             <button

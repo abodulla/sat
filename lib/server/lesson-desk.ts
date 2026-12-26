@@ -46,19 +46,24 @@ async function current(actor: Account) {
 async function contexts(actor: Account) {
   if (actor.role === "center") {
     const all = (await listCenterProposals(actor)).proposals;
+    const pending = all.filter(p => p.connectionApproved && p.status==="pending");
+    const calendar = await kvGet<SiteCalendar>("center-rooms:v1:" + actor.id);
+    const branches = (calendar?.branches ?? []).map(({id,name})=>({
+      id,name,pending:pending.filter(p=>p.proposedBranch?.id===id).map(p=>p.name),
+    }));
     return {
       ids: all
         .filter(
           (p) => p.connectionApproved && p.management?.status === "active",
         )
         .map((p) => p.id),
-      pending: all.filter((p) => p.status === "pending").map((p) => p.name),
+      branches, pending: pending.map((p) => p.name),
     };
   }
   if (actor.role !== "student" && actor.role !== "instructor") fail();
   return {
     ids: (await userClassrooms(actor)).map((r) => r.id),
-    pending: [] as string[],
+    branches: [], pending: [] as string[],
   };
 }
 async function roomFor(actor: Account, id: string) {
@@ -209,7 +214,7 @@ async function entry(actor: Account, id: string) {
     role,
     revision,
     name: room.name,
-    branch: branch?.name,
+    branch: branch?.name, branchId:branch?.id,
     scopes,
     teacher: room.teacherName,
     members,
@@ -254,7 +259,7 @@ async function entry(actor: Account, id: string) {
 }
 export type DeskRoom = Awaited<ReturnType<typeof entry>>;
 export async function loadDesk(actor: Account) {
-  const { ids, pending } = await contexts(actor);
+  const { ids, pending, branches } = await contexts(actor);
   const rooms = await Promise.all(
     ids.map(async (id) => {
       try {
@@ -266,7 +271,7 @@ export async function loadDesk(actor: Account) {
     }),
   );
   await current(actor);
-  return { rooms: rooms.filter((r) => r !== null), pending };
+  return { rooms: rooms.filter((r) => r !== null), pending, branches };
 }
 // Read commitments again immediately before each conditional classroom write.
 // Only availability leaves this check, never other groups, centers or learners.

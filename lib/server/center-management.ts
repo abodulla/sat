@@ -9,6 +9,7 @@ import type { Classroom } from "../academy";
 import {
   centerScopes,managementScopes,type CenterScope,dutyNames,projectDuties,type Duty,type DelegatedView,
   canManageCenterClassroom,
+  rememberCancellation,
   hasCenterEnrollmentConsent,
   managedClassroomProjection,
   type CenterClassroomProposal,
@@ -145,6 +146,13 @@ export async function proposeCenterClassroom(
       "Enter a classroom name of 3–85 characters and a description of at most 500 characters.",
       400,
     );
+  let proposedBranch:CenterClassroomProposal["proposedBranch"];
+  if(input.branchId!==undefined){
+    const state=await kvGet<SiteCalendar>("center-rooms:v1:"+actor.id);
+    const branch=state?.branches?.find(b=>b.id===input.branchId);
+    if(!branch)throw new ApplicationError("Choose a current branch.",403);
+    proposedBranch={id:branch.id,name:branch.name};
+  }
   const prior = await kvGet<CenterClassroomProposal>(
     proposalKey(input.idempotencyKey),
   );
@@ -152,6 +160,7 @@ export async function proposeCenterClassroom(
     prior &&
     (prior.centerId !== actor.id ||
       prior.instructorId !== input.instructorId ||
+      prior.proposedBranch?.id !== proposedBranch?.id ||
       prior.name !== name ||
       prior.description !== description)
   )
@@ -180,6 +189,7 @@ export async function proposeCenterClassroom(
     id: input.idempotencyKey,
     centerId: actor.id,
     centerName: actor.name,
+    ...(proposedBranch?{proposedBranch}:{}),
     instructorId: teacher.id,
     instructorName: teacher.name,
     name,
@@ -196,6 +206,7 @@ export async function proposeCenterClassroom(
     if (
       winner.centerId !== actor.id ||
       winner.instructorId !== candidate.instructorId ||
+      winner.proposedBranch?.id !== proposedBranch?.id ||
       winner.name !== name ||
       winner.description !== description
     )
@@ -589,6 +600,7 @@ export async function mutateManagedClassroom(
         throw new ApplicationError("Cancel the linked room reservation first.",409);
       if (eventAction !== "create" && !previous)
         throw new ApplicationError("Calendar event not found.", 404);
+      if (eventAction === "delete" && previous) rememberCancellation(room,previous);
       room.events =
         eventAction === "delete"
           ? events.filter((event) => event.id !== eventId)

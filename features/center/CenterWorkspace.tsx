@@ -56,10 +56,24 @@ function day(value: string) {
     : "No scheduled date";
 }
 /** Summary sharing and explicitly approved institutional management have separate scopes. */
-function BranchHorizon({accountId,branch,events}:{accountId:string;branch:string;events:number[]}) {
-  const {value}=useBranchPreferences(accountId);
+function OverviewFilter({accountId, branch, select, events}:{
+  accountId:string; branch:string; select:(id:string)=>void; events:number[];
+}) {
+  const {value,error,update}=useBranchPreferences(accountId);
   const horizon=value?.branches.find(b=>b.id===branch)?.horizon;
-  return horizon?<p>{events.filter(t=>t>=Date.now()&&t<Date.now()+horizon*86400000).length} events starting in the next {horizon} days</p>:null;
+  if(error)return <p role="alert">{error} <button type="button" onClick={()=>void update()}>Retry branch filter</button></p>;
+  if(!value || (!value.branches.length && !branch))return null;
+  return <>
+    <label className="field" style={{minWidth:0}}>
+      Filter by branch
+      <select value={branch} onChange={event=>select(event.target.value)}>
+        <option value="">All shared branches</option>
+        {value.branches.map(({id,name})=><option key={id} value={id}>{name}</option>)}
+        {branch && !horizon && <option value={branch}>No longer available</option>}
+      </select>
+    </label>
+    {horizon && <p>{events.filter(t=>t>=Date.now()&&t<Date.now()+horizon*86400000).length} events starting in the next {horizon} days</p>}
+  </>;
 }
 export function CenterWorkspace({
   accountId,
@@ -82,6 +96,7 @@ export function CenterWorkspace({
   const [email, setEmail] = useState("");
   const [filter, setFilter] = useState("");
   const [branch, setBranch] = useState("");
+  const [overviewVersion, refreshOverview] = useState(0);
   const [selected, setSelected] = useState("");
   const approved = links.filter(
     (item) => item.status === "approved" && item.classrooms,
@@ -163,7 +178,7 @@ export function CenterWorkspace({
           type="button"
           className="btn secondary"
           disabled={loading || busy}
-          onClick={refresh}
+          onClick={() => { refresh(); refreshOverview(version => version + 1); }}
         >
           <RefreshCcw size={16} /> Refresh
         </button>
@@ -175,7 +190,8 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
-          {["overview","reports","performance"].includes(screen) && (!!branches.size || !!branchId) && (
+          {screen==="overview" && accountId && <OverviewFilter key={overviewVersion} accountId={accountId} branch={branchId} select={id=>{setBranch(id);setSelected("");}} events={classrooms.flatMap(room=>room.events.map(e=>Date.parse(e.startsAt)))}/>}
+          {["reports","performance"].includes(screen) && (!!branches.size || !!branchId) && (
             <label className="field" style={{minWidth:0}}>
               Filter by branch
               <select value={branchId} onChange={event=>{setBranch(event.target.value);setSelected("");}}>
@@ -185,8 +201,8 @@ export function CenterWorkspace({
               </select>
             </label>
           )}
-          {(screen==="overview"||screen==="notifications") && !!linked.length && accountId &&
-            <CenterAlerts accountId={accountId} links={linked} overview={screen==="overview"} branch={branchId} />}
+          {(screen==="overview"||screen==="notifications") && accountId &&
+            <CenterAlerts key={accountId + ":" + overviewVersion} accountId={accountId} links={approved} overview={screen==="overview"} branch={branchId} />}
           {screen === "overview" && !approved.length && accountId && (
             <RoleStart role="center" accountId={accountId} navigate={navigate}
               pending={links.some((link) => link.status === "pending")} />
@@ -218,7 +234,6 @@ export function CenterWorkspace({
                 <p>{classrooms.flatMap(room=>room.events).filter(event=>Date.parse(event.endsAt ?? event.startsAt)>=Date.now()).length} scheduled events
                   {capacityRooms.length > 0 && <> · {capacityRooms.reduce((n,room)=>n+room.students,0)} of {capacityRooms.reduce((n,room)=>n+(room.capacity ?? 0),0)} seats filled in classes with enrollment access</>}
                 </p>
-                {branchId && accountId && <BranchHorizon key={accountId+branchId} accountId={accountId} branch={branchId} events={classrooms.flatMap(room=>room.events.map(e=>Date.parse(e.startsAt)))}/>}
                 {!branchId && <p>{links.filter(link=>link.status==="pending").length} instructor invitations awaiting a response</p>}
               </div>
               <div className="center-highlight-grid">
@@ -448,7 +463,7 @@ export function CenterWorkspace({
           )}
           {screen === "classrooms" && (
             <>
-              {accountId&&<CenterManagedClassrooms accountId={accountId} instructors={linked} onToast={onToast} />}
+              {accountId&&<CenterManagedClassrooms key={accountId} accountId={accountId} instructors={linked} onToast={onToast} />}
               <div className="role-operation-section-head">
                 <div>
                   <h3>Shared SAT classrooms</h3>
@@ -597,7 +612,7 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "calendar" && (
-            <> {accountId&&<RoomCalendar key={accountId} accountId={accountId}/>}
+            <> {accountId&&<RoomCalendar key={accountId} accountId={accountId} onScheduleChange={refresh}/>}
             <CenterSchedule accountId={accountId} rooms={classrooms} onToast={onToast} />
             </>
           )}

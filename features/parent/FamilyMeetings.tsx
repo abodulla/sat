@@ -1,11 +1,12 @@
 "use client";
+import styles from "./FamilyBoard.module.css";
 import { FamilyContact } from "./FamilyContact";
 import { MeetingNotes } from "./MeetingNotes";
 import { DateInput } from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
 import { downloadReminder } from "./CalendarReminder";
 import { request } from "@/lib/client/api";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type { Office } from "@/lib/domain/family-meetings";
 
@@ -17,7 +18,19 @@ export function FamilyMeetings({
   learner?: string;
 }) {
   const self = learner === accountId;
+  const requestId = useRef(0);
+  useEffect(()=>{
+    const invalidate = () => {requestId.current++;};
+    document.addEventListener("visibilitychange", invalidate);
+    window.addEventListener("offline", invalidate);
+    return () => {
+      invalidate();
+      document.removeEventListener("visibilitychange", invalidate);
+      window.removeEventListener("offline", invalidate);
+    };
+  },[accountId,learner]);
   async function remind(roomId: string, slot: Office["slots"][number]) {
+    const token = ++requestId.current;
     tell("");
     try {
       const latest = await request<{ offices: Office[] }>(
@@ -25,20 +38,21 @@ export function FamilyMeetings({
           (learner ? "?learner=" + encodeURIComponent(learner) : ""),
         "GET",
         undefined,
-        { accountId },
+        { accountId, timeoutMs:12000 },
       );
       const current = latest.offices
         .find((r) => r.id === roomId)
         ?.slots.find(
           (s) => s.id === slot.id && s.revision === slot.revision && s.booked,
         );
+      if (token!==requestId.current || document.hidden) return;
       if (!current) throw new Error();
       downloadReminder(current.start, current.end, false);
       tell(
         "Import the file in your calendar. Remove it there if the meeting changes.",
       );
     } catch {
-      tell("Refresh and check the booking before downloading.");
+      if(token===requestId.current) tell("Refresh and check the booking before downloading.");
     }
   }
   const { value, error, update, busy } = useScopedResource<{
@@ -50,12 +64,13 @@ export function FamilyMeetings({
   );
   const [notice, tell] = useState("");
   async function save(input: object) {
+    requestId.current++;
     tell("");
     if (await update(input)) tell("Meeting calendar updated.");
   }
   return (
     <section
-      className="card family-insight"
+      className={`card family-insight ${styles.meetings}`}
       style={{ overflowWrap: "anywhere" }}
     >
       <h3>{self ? "Office hours" : "Family meetings"}</h3>

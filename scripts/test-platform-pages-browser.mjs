@@ -1729,6 +1729,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await revoke(1);
         await removed.waitFor({state:"detached",timeout:1500});
         const remaining = main.getByText(/First learner can share assignment summaries/);
+        // A withdrawn selection must not silently replace an open report
+        // with a sibling's data. Only an explicit choice can reopen it.
+        await main.getByText("The previous connection is no longer available. Select a learner to continue.", {exact:true}).waitFor({timeout:10000});
+        assert.equal(await selector.inputValue(), "");
+        assert.equal(await remaining.count(), 0);
+        assert.equal(await main.getByText(/Second learner/).count(), 0);
+        await selector.selectOption(ids[0]);
         await remaining.waitFor({timeout:10000});
         assert.equal(await selector.inputValue(), ids[0]);
         assert.equal(await main.getByText(/Second learner/).count(), 0);

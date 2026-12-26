@@ -1,3 +1,4 @@
+import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -10,6 +11,8 @@ export async function verifyFamily({
   base,
   cookieJars,
   gate,
+  storagePrefix,
+  values,
 }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
   const admin = (await request("/api/auth/me", { user: "admin" })).user;
@@ -148,6 +151,25 @@ export async function verifyFamily({
     date: attendanceDay,
     status: "present",
   });
+  const assignmentPath = "/api/classrooms/" + room.id + "/assignments";
+  const assignment = {
+    title: "Family workshop check-in",
+    kind: "quiz",
+    count: 1,
+    difficulty: "all",
+    section: "rw",
+    durationMinutes: 10,
+    operation: randomUUID(),
+    materialsDeclaration: "original",
+    withholdSolutions: true,
+    dueAt: new Date(Date.now() + 2 * 86400000).toISOString(),
+    delivery: { whole: true, attempts: 1, preview: [first.id], minutes: 0 },
+  };
+  const { confirmation } = await call(owner, assignmentPath, {
+    ...assignment,
+    preview: true,
+  });
+  await call(owner, assignmentPath, { ...assignment, confirmation }, 201);
   const all = {
     scores: true,
     activity: true,
@@ -196,6 +218,40 @@ export async function verifyFamily({
       },
       status,
     );
+  // A slower sibling must not keep a withdrawn first sibling's data alive.
+  const delayed = gate(a.id, second.id);
+  const slowFamily = view(guardian);
+  try {
+    for (let i = 0; i < 300 && !delayed.heldAt; i++) await delay(10);
+    assert.ok(delayed.heldAt, "Pause during the second learner's grant check");
+    await change("scores", false);
+  } finally {
+    delayed.release();
+  }
+  const redacted = await slowFamily;
+  assert.doesNotMatch(JSON.stringify(redacted), /1250|scoreHistory/);
+  assert.deepEqual(
+    redacted.find((link) => link.id === second.id).permissions,
+    limited,
+  );
+  await change("scores", true);
+
+  const sharedRevision = (await snapshot(guardian)).updatedAt;
+  const changes = await Promise.all(
+    ["activity", "attendance"].map((scope) =>
+      change(scope, false, sharedRevision, [200, 409]),
+    ),
+  );
+  assert.equal(changes.filter((item) => item.error).length, 1);
+  const altered = (await snapshot(guardian)).permissions;
+  assert.notEqual(altered.activity, altered.attendance);
+  await change(altered.activity ? "attendance" : "activity", true);
+  await request(consent + "?kind=parent", {
+    user: peer,
+    expectedAccountId: a.id,
+    status: 409,
+  });
+
   const before = await snapshot(peer);
   assert.deepEqual(before.permissions, limited);
   assert.deepEqual(before.attendance, [
@@ -275,6 +331,43 @@ export async function verifyFamily({
   console.log(
     "PASS P47 P33 F09 P51 PA-ATT PA-SUP P08: independent grants, blocked delayed export, private disputes, confirmed messages and exact retry.",
   );
+  // Buyer-only local history. No beneficiary credits, checkout or provider calls.
+  function giftHistory(state) {
+    const buyer = storagePrefix + "billing:v1:buyer:" + a.id;
+    const id = "sat_" + "a".repeat(40);
+    if (!state) {
+      values.delete(buyer);
+      values.delete(storagePrefix + "billing:v1:order:" + id);
+      return;
+    }
+    const startsAt = new Date(Date.now() - 86400000).toISOString();
+    values.set(buyer, JSON.stringify([id]));
+    values.set(
+      storagePrefix + "billing:v1:order:" + id,
+      JSON.stringify({
+        id,
+        version: 1,
+        buyerId: a.id,
+        beneficiaryId: first.id,
+        mode: "live",
+        plan: {
+          id: "fixture",
+          name: "Fixture gift",
+          features: [],
+          durationDays: 2,
+        },
+        transactions: [],
+        createdAt: startsAt,
+        updatedAt: startsAt,
+        status: state === "active" ? "paid" : "refunded",
+        pass: {
+          startsAt,
+          endsAt: new Date(Date.now() + 86400000).toISOString(),
+          state,
+        },
+      }),
+    );
+  }
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const browser = await (await import("playwright")).chromium.launch();
     try {
@@ -298,6 +391,7 @@ export async function verifyFamily({
             );
           const context = await browser.newContext({
             baseURL: base,
+            timezoneId: "UTC",
             reducedMotion: "reduce",
             viewport: { width, height: 900 },
           });
@@ -340,6 +434,11 @@ export async function verifyFamily({
           .press("Enter");
         await card.locator(".consent-status.approved").waitFor();
         assert.deepEqual((await view(applicant, "center"))[0].classrooms, []);
+        await checkLayout(
+          instructor.page,
+          "center-connection",
+          card.getByRole("button", { name: "Revoke access", exact: true }),
+        );
         await instructor.page.reload();
         await card
           .getByRole("button", { name: "Revoke access", exact: true })
@@ -381,7 +480,17 @@ export async function verifyFamily({
           .getByText(/Released numeric results are included/)
           .waitFor();
         await studentContext.close();
+        // A new login in each design must reopen the saved household and grants.
+        await request("/api/auth/login", {
+          user: guardian,
+          method: "POST",
+          body: { email: a.email, password: "test-family-password" },
+          ip: mode === "ai" ? "192.0.2.213" : "192.0.2.214",
+        });
         const { page, context, layout } = await open(guardian, "parent", 390);
+        page.on("dialog", (dialog) => dialog.accept());
+        const browserErrors = [];
+        page.on("pageerror", (error) => browserErrors.push(error.message));
         const choose = layout.getByLabel("Choose a connected learner");
         await page.goto("/?view=dashboard");
         await choose.selectOption(first.id);
@@ -389,6 +498,7 @@ export async function verifyFamily({
         await score.waitFor();
         await choose.selectOption(second.id);
         await score.waitFor({ state: "detached" });
+        await checkLayout(page, "parent-overview", choose);
         const week = layout.getByRole("region", {
           name: "Weekly practice summary",
         });
@@ -398,6 +508,23 @@ export async function verifyFamily({
         await context.setOffline(false);
         await choose.selectOption(first.id);
         await score.waitFor();
+        await page.route(
+          "**/api/consent-links?kind=parent",
+          (route) => route.abort("failed"),
+          { times: 1 },
+        );
+        await layout
+          .locator(".family-workspace")
+          .getByRole("button", { name: "Refresh", exact: true })
+          .click();
+        await layout.getByText("Family connections unavailable").waitFor();
+        await score.waitFor({ state: "detached" });
+        await layout
+          .locator(".family-workspace")
+          .getByRole("button", { name: "Retry", exact: true })
+          .click();
+        await score.waitFor();
+
         await page.goto("/?view=parent-notifications");
         await choose.selectOption(first.id);
         await layout
@@ -405,11 +532,145 @@ export async function verifyFamily({
             exact: true,
           })
           .waitFor();
+        const gift = layout.getByText(/Fixture gift · Active until/);
+        const checkGifts = layout.getByRole("button", {
+          name: "Refresh gift passes",
+        });
+        giftHistory("active");
+        await checkGifts.press("Enter");
+        await checkLayout(page, "notifications", choose);
+        await gift.waitFor();
+        assert.deepEqual((await call(peer, "/api/billing")).orders, []);
+        await choose.selectOption(second.id);
+        await gift.waitFor({ state: "detached" });
+        await layout.getByText("No classroom updates shared.").waitFor();
+        assert.equal(await layout.getByText(/Score reminder ·/).count(), 0);
+        await choose.selectOption(first.id);
+        await gift.waitFor();
+        giftHistory("revoked");
+        await checkGifts.press("Enter");
+        await layout.getByText("Fixture gift · Revoked").waitFor();
+        giftHistory(null);
+        const reminder = layout
+          .locator("form")
+          .filter({ hasText: "Score reminder · " + first.name });
+        const tomorrow = new Date(Date.now() + 86400000)
+          .toISOString()
+          .slice(0, 16);
+        await reminder.getByRole("textbox").fill(tomorrow);
+        await reminder
+          .getByRole("button", { name: "Schedule reminder" })
+          .press("Enter");
+        await reminder.getByText(/Scheduled for/).waitFor();
+        await page.reload();
+        await reminder.getByText(/Scheduled for/).waitFor();
+        assert.equal(
+          (await snapshot(guardian)).scoreReminder,
+          Date.parse(tomorrow + "Z"),
+        );
+        await change("scores", false);
+        await reminder.waitFor({ state: "detached" });
+        await change("scores", true);
+        await reminder
+          .getByRole("button", { name: "Schedule reminder" })
+          .waitFor();
+        assert.equal((await snapshot(guardian)).scoreReminder, undefined);
+
         await page.goto("/?view=parent-children");
         await layout
           .getByText("Report a problem or check a request", { exact: true })
           .press("Enter");
         await layout.getByText(dispute.summary, { exact: true }).waitFor();
+        const desk = layout.locator(".support-desk");
+        await checkLayout(
+          page,
+          "support",
+          desk.getByRole("combobox", { name: "Category" }),
+        );
+        const issue = "Check family access for " + mode;
+        await desk
+          .getByRole("combobox", { name: "Category" })
+          .selectOption("relationship");
+        await desk.getByRole("textbox", { name: "What happened?" }).fill(issue);
+        await desk
+          .getByRole("button", { name: "Submit report" })
+          .press("Enter");
+        await desk.getByText(issue, { exact: true }).waitFor();
+        assert.deepEqual((await call(peer, "/api/cases")).cases, []);
+
+        const invited = await create("new-learner-" + mode);
+        await layout.locator("#family-invite-email").fill(invited.email);
+        await layout
+          .getByRole("button", { name: "Request connection", exact: true })
+          .press("Enter");
+        const pendingCard = layout
+          .locator(".consent-link-card")
+          .filter({ hasText: invited.email });
+        await pendingCard.locator(".consent-status.pending").waitFor();
+        assert.ok(
+          await pendingCard
+            .getByRole("button", { name: "Resend invitation" })
+            .isDisabled(),
+        );
+        assert.equal(
+          await pendingCard
+            .getByRole("button", { name: "View progress" })
+            .count(),
+          0,
+        );
+        await page.reload();
+        await layout
+          .getByText("Report a problem or check a request", { exact: true })
+          .press("Enter");
+        await desk.getByText(issue, { exact: true }).waitFor();
+        const invitedPage = await open(invited.name, "student", 320);
+        invitedPage.page.on("dialog", (dialog) => dialog.accept());
+        await invitedPage.page.goto("/?view=student-parent-access");
+        const consentCard = invitedPage.layout
+          .locator(".consent-link-card")
+          .filter({ hasText: a.email });
+        await consentCard.locator(".consent-status.pending").waitFor();
+        assert.equal(await consentCard.getByRole("checkbox").count(), 5);
+        assert.equal(await consentCard.locator("input:checked").count(), 0);
+        await consentCard
+          .getByRole("checkbox", { name: "Class attendance" })
+          .press("Space");
+        await consentCard
+          .getByRole("button", { name: "Approve", exact: true })
+          .press("Enter");
+        await pendingCard.locator(".consent-status.approved").waitFor();
+        await pendingCard.getByText(/Shared · attendance\./).waitFor();
+        const invitation = (await view(guardian)).find(
+          (item) => item.id === invited.id,
+        );
+        assert.deepEqual(invitation.permissions, {
+          ...limited,
+          activity: false,
+        });
+        await pendingCard
+          .getByRole("button", { name: "View progress" })
+          .press("Enter");
+        const attendance = layout.locator("section.family-insight").filter({
+          has: page.getByRole("heading", { name: "Attendance", exact: true }),
+        });
+        await attendance.waitFor();
+        assert.match(await attendance.innerText(), /No attendance recorded\.$/);
+        assert.equal(await choose.inputValue(), invited.id);
+        await consentCard
+          .getByRole("button", { name: "Revoke access", exact: true })
+          .press("Enter");
+        await layout
+          .getByText(/previous connection is no longer available/)
+          .waitFor();
+        assert.equal(await choose.inputValue(), "");
+        await score.waitFor({ state: "detached" });
+        await call(
+          guardian,
+          "/api/account/report",
+          { studentId: invited.id },
+          403,
+        );
+        await invitedPage.context.close();
         await page.goto("/?view=parent-progress");
         await choose.selectOption(first.id);
         const history = layout.getByRole("region", {
@@ -417,12 +678,51 @@ export async function verifyFamily({
         });
         await history.getByText(/1250 points/).waitFor();
         await layout.getByText(/Family Workshop · present/).waitFor();
-        for (const width of [320, 375, 390, 768, 1366, 1600]) {
-          await page.setViewportSize({ width, height: 900 });
+        for (const theme of ["dark", "light"]) {
+          const display = "/api/account/display?role=parent";
+          const current = await call(guardian, display);
+          await call(
+            guardian,
+            display,
+            { patch: { theme }, expected: { theme: current.theme } },
+            200,
+            "PUT",
+          );
+          await page.reload();
+          await layout
+            .and(page.locator('[data-workspace-theme="' + theme + '"]'))
+            .waitFor();
+          await choose.selectOption(first.id);
+          await history.getByText(/1250 points/).waitFor();
+          for (const width of [320, 375, 390, 768, 1366, 1600]) {
+            await page.setViewportSize({ width, height: 900 });
+            assert.ok(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth + 2,
+              ),
+            );
+          }
+          await choose.focus();
           assert.ok(
-            await page.evaluate(
-              () => document.documentElement.scrollWidth <= innerWidth + 2,
-            ),
+            await choose.evaluate((node) => node === document.activeElement),
+          );
+          assert.ok(
+            await page.evaluate(async () => {
+              document.body.style.zoom = "200%";
+              await new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve)),
+              );
+              const fits =
+                document.documentElement.scrollWidth <= innerWidth + 2;
+              document.body.style.zoom = "";
+              return (
+                fits && matchMedia("(prefers-reduced-motion: reduce)").matches
+              );
+            }),
+            mode +
+              " " +
+              theme +
+              " family progress at 200% zoom with reduced motion",
           );
         }
         const exportButton = layout.getByRole("button", {
@@ -463,8 +763,30 @@ export async function verifyFamily({
         await exportButton.waitFor();
         assert.deepEqual(leaked, []);
         await history.waitFor({ state: "detached" });
+        await page.goto("/?view=parent-assignments");
+        await choose.selectOption(first.id);
+        const task = layout.getByRole("heading", {
+          name: assignment.title,
+          exact: true,
+        });
+        await task.waitFor();
+        await choose.selectOption(second.id);
+        const privateWork = layout.getByRole("heading", {
+          name: "Assignment sharing is off",
+        });
+        await privateWork.waitFor();
+        await task.waitFor({ state: "detached" });
+        await choose.selectOption(first.id);
+        await task.waitFor();
+        await change("assignments", false);
+        await privateWork.waitFor();
+        await task.waitFor({ state: "detached" });
+        await change("assignments", true);
+        await task.waitFor();
         await page.goto("/?view=parent-calendar");
         await choose.selectOption(first.id);
+        await checkLayout(page, "shared-calendar", choose);
+        await layout.getByText(assignment.title + " due").waitFor();
         await layout
           .locator("summary")
           .filter({ hasText: "Family Workshop" })
@@ -475,6 +797,11 @@ export async function verifyFamily({
           .press("Enter");
         const note = "Review plan for " + mode;
         await layout.getByLabel(/Message about p5-first/).fill(note);
+        await checkLayout(
+          page,
+          "family-message",
+          layout.getByLabel(/Message about p5-first/),
+        );
         await layout.getByRole("button", { name: "Preview message" }).click();
         assert.ok(!(await thread()).messages.some((m) => m.text === note));
         await layout.getByRole("button", { name: "Confirm and send" }).click();
@@ -492,6 +819,7 @@ export async function verifyFamily({
           .waitFor({ state: "detached" });
         await page.reload();
         await choose.selectOption(first.id);
+        await layout.getByText(assignment.title + " due").waitFor();
         await layout
           .locator("summary")
           .filter({ hasText: "Family Workshop" })
@@ -505,12 +833,52 @@ export async function verifyFamily({
         await layout
           .getByText(note, { exact: true })
           .waitFor({ state: "detached", timeout: 3000 });
+        await layout.getByText("Calendar sharing is off.").waitFor();
+        assert.equal(
+          await layout.getByText(assignment.title + " due").count(),
+          0,
+        );
         await change("calendar", true);
+        await layout.getByText(assignment.title + " due").waitFor();
+        // Simulate an account change in another tab while this one stays open.
+        await context.addCookies([
+          {
+            name: "sat_session_next",
+            value: cookieJars.get(peer).split("=")[1],
+            url: base,
+          },
+        ]);
+        // The browser sends the mounted owner as well as the account ID.
+        // sessions.ts rejects that stale owner before the route-level 409
+        // check exercised above by the separate API-only request.
+        const rejected = page.waitForResponse(
+          (response) =>
+            response.url() === base + "/api/consent-links?kind=parent",
+        );
+        await layout
+          .locator(".family-workspace")
+          .getByRole("button", { name: "Refresh", exact: true })
+          .press("Enter");
+        const denied = await rejected;
+        assert.equal(denied.status(), 401);
+        assert.equal(
+          denied.request().headers()["x-sat-owner"],
+          a.id + ":parent",
+        );
+        assert.equal((await denied.json()).links, undefined);
+        await page
+          .getByRole("heading", { name: "Your session expired" })
+          .waitFor();
+        await layout
+          .getByText(assignment.title + " due")
+          .waitFor({ state: "detached" });
+        assert.deepEqual(leaked, []);
         await context.close();
+        assert.deepEqual(browserErrors, []);
         console.log(
           "PASS " +
             mode +
-            " P47 P33 P49 P51 PA-ATT PA-SUP P08: center approval and revocation, score controls, switching, contact and reload.",
+            " P47 P33 F09 P49 P50 P51 P52 P53 P54 PA-ATT PA-SUP P08: center approval and revocation, score controls, switching, contact and reload.",
         );
       }
     } finally {

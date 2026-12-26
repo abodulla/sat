@@ -4,13 +4,15 @@
   align-items: start;
   gap: 24px;
   max-width: 1120px;
-  width: 90%;
+  width: 100%;
+  scroll-margin-top: 100px;
+  overflow-wrap: anywhere;
   margin: 36px auto;
   padding: clamp(16px, 3vw, 32px);
-  border: 1px solid #d2dced;
+  border: 1px solid var(--studio-border);
   border-radius: 24px;
-  background: #fff;
-  color: #14294d;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
 }
 .preview > div {
   min-width: 0;
@@ -41,27 +43,29 @@
 .preview label {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 40px;
 }
 .preview input {
   height: 20px;
   width: 20px;
-  accent-color: #175397;
+  accent-color: var(--studio-accent);
 }
 .preview select {
   font: inherit;
   border: 1px solid #8295ae;
   padding: 8px;
-  background: white;
-  color: #14294d;
+  background: var(--studio-subtle);
+  color: var(--studio-ink);
   border-radius: 10px;
 }
 .preview button {
+  max-width: 100%;
   white-space: normal;
 }
 .preview :focus-visible {
-  outline: 3px solid #276ac5;
+  outline: 3px solid var(--studio-focus);
   outline-offset: 3px;
 }
 .view {

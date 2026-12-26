@@ -6,7 +6,7 @@ import {
   managementScopes,
 } from "../domain/center-management";
 import { activeAt } from "../domain/permissions";
-import type { SiteCalendar } from "../domain/room-reservations";
+export { preferences } from "./branch-settings";
 import type { Classroom } from "../academy";
 import type { Account } from "./auth/accounts";
 import { loggedInAccount } from "./auth/sessions";
@@ -25,41 +25,6 @@ const denied = () => reject("Access changed. Reopen your workspace.", 403);
 async function current(actor: Account) {
   const account = await loggedInAccount();
   if (account?.id !== actor.id || account.role !== actor.role) denied();
-}
-
-// Branch-wide settings are never inherited from individual classroom duties.
-export async function preferences(
-  actor: Account,
-  input?: Record<string, unknown>,
-) {
-  if (actor.role !== "center") denied();
-  const key = "center-rooms:v1:" + actor.id;
-  const saved = await kvGet<SiteCalendar>(key);
-  let state = saved;
-  if (input) {
-    const { branchId, revision, horizon } = input;
-    if (horizon !== 7 && horizon !== 14 && horizon !== 30)
-      reject("Choose a valid planning period.");
-    const next = structuredClone(saved);
-    const branch = next?.branches?.find((b) => b.id === branchId);
-    if (!branch || !saved || !next) reject("Select a current branch.", 403);
-    if (revision !== (branch.preferencesRevision ?? "initial"))
-      reject("Refresh this branch before saving.", 409);
-    branch.horizon = horizon;
-    branch.preferencesRevision = randomUUID();
-    await current(actor);
-    if (!(await kvCompareAndSet(key, saved, next)))
-      reject("The branch changed. Refresh and try again.", 409);
-    state = next;
-  }
-  return {
-    branches: (state?.branches ?? []).map((b) => ({
-      id: b.id,
-      name: b.name,
-      horizon: b.horizon ?? 7,
-      revision: b.preferencesRevision ?? "initial",
-    })),
-  };
 }
 
 async function enrollment(room: Classroom, student: string) {
@@ -161,6 +126,7 @@ type Notice = {
   audience: "class" | "staff";
   kind: "notice" | "bulletin" | "cancellation";
   body: string;
+  session?: { id: string; startsAt: string };
   recipients: string[];
   at: number;
 };
@@ -236,7 +202,23 @@ async function audienceFor(actor: Account, roomId: string) {
     if (delegate && grant.staffId === actor.id) recipient = tag;
   }
   if (!center && !recipient) return null;
-  return { key, center, audience, recipient, branch: site.branch?.name };
+  const sessions = center
+    ? (room.cancelledSessions ?? [])
+        .filter(
+          (s) =>
+            s.management === mgmt.revision &&
+            Date.now() - s.cancelledAt < 30 * 86400000,
+        )
+        .map(({ id, startsAt }) => ({ id, startsAt }))
+    : [];
+  return {
+    key,
+    center,
+    audience,
+    recipient,
+    sessions,
+    branch: site.branch?.name,
+  };
 }
 
 export async function notices(
@@ -249,17 +231,17 @@ export async function notices(
     if (input) denied();
     return { notices: [] };
   }
-  const { key, center, audience, recipient, branch } = initial;
+  const { key, center, audience, recipient, sessions, branch } = initial;
   const saved = await kvGet<Notice[]>(key);
   const list = saved ?? [];
-  const revision = fingerprint([key, audience]);
+  const revision = fingerprint([key, audience, sessions]);
   const recheck = async () => {
     await current(actor);
     const latest = await audienceFor(actor, room);
     if (
       !latest ||
       latest.recipient !== recipient ||
-      fingerprint([latest.key, latest.audience]) !== revision
+      fingerprint([latest.key, latest.audience, latest.sessions]) !== revision
     )
       reject("Recipients changed. Check the audience again.", 409);
   };
@@ -277,14 +259,25 @@ export async function notices(
       reject("Choose a notice type.");
     if (typeof body !== "string" || body.trim().length < 5 || body.length > 600)
       reject("Use 5–600 characters.");
+    const session =
+      kind === "cancellation"
+        ? sessions.find((s) => s.id === input.sessionId)
+        : undefined;
+    if (kind === "cancellation" && !session)
+      reject("Choose a cancelled session from this classroom.", 409);
     const week = Math.floor((now + 3 * 86400000) / (7 * 86400000));
     const id = fingerprint([
       key,
       target,
       kind,
-      kind === "bulletin" ? week : body.trim(),
+      kind === "bulletin" ? week : (session?.id ?? body.trim()),
     ]);
     const prior = list.find((n) => n.id === id);
+    if (prior && session && prior.body !== body.trim())
+      reject(
+        "A cancellation was already sent to this audience for this session.",
+        409,
+      );
     if (prior && prior.body !== body.trim())
       reject(
         "A bulletin has already been sent to this audience this week.",
@@ -296,6 +289,7 @@ export async function notices(
         audience: target,
         kind,
         body: body.trim(),
+        ...(session ? { session } : {}),
         at: now,
         recipients: audience[target],
       };
@@ -307,8 +301,12 @@ export async function notices(
         !(saved
           ? await kvCompareAndSet(key, saved, result)
           : await kvSetNX(key, result))
-      )
-        reject("Notices changed. Refresh before publishing.", 409);
+      ) {
+        const winner = await kvGet<Notice[]>(key);
+        if (!winner?.some((n) => n.id === id && n.body === notice.body))
+          reject("Notices changed. Refresh before publishing.", 409);
+        result = winner;
+      }
     }
   }
   await recheck();
@@ -319,7 +317,8 @@ export async function notices(
           now - n.at < 30 * 86400000 &&
           (center || n.recipients.includes(recipient)),
       )
-      .map(({ id, kind, audience, body, at }) => ({
+      .map(({ id, kind, audience, body, at, session }) => ({
+        ...(session ? { startsAt: session.startsAt } : {}),
         id,
         kind,
         audience,
@@ -330,6 +329,7 @@ export async function notices(
       ? {
           revision,
           branch,
+          sessions,
           counts: {
             class: audience.class.length,
             staff: audience.staff.length,

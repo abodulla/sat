@@ -73,6 +73,12 @@ async function validBooking(slot: Meeting, room: Classroom) {
 }
 async function refresh(slot: Meeting, room: Classroom) {
   if (slot.booking && !(await validBooking(slot, room))) delete slot.booking;
+  // A new enrollment cannot inherit a previous place, including a place
+  // behind another learner who has not yet accepted the opening.
+  if (slot.queue?.length) {
+    const enrolled = new Map(room.members.map(member=>[member.id,member.joinedAt]));
+    slot.queue = slot.queue.filter(item => enrolled.get(item.learner) === item.joinedAt);
+  }
   // Only the first currently eligible learner may claim a released time.
   while (slot.queue?.length) {
     const first = slot.queue[0];
@@ -180,6 +186,10 @@ async function handle(req: NextRequest) {
             (item) => item.roomId === roomId && item.id === data.id,
           );
           if (target) await refresh(target, room);
+          if (data.action === "move") {
+            const other = rows.find(row=> row.roomId===roomId && row.id===data.to);
+            if(other) await refresh(other, room);
+          }
           const live = await loggedInAccount();
           if (!live || live.id !== actor.id || live.role !== actor.role)
             throw denied();
@@ -205,8 +215,8 @@ async function handle(req: NextRequest) {
         },
         (old, next) =>
           old
-            ? kvCompareAndSet(k, old, next, 92 * 86400)
-            : kvSetNX(k, next, 92 * 86400),
+            ? kvCompareAndSet(k, old, next, 121 * 86400)
+            : kvSetNX(k, next, 121 * 86400),
       );
     }
     const offices = await Promise.all(

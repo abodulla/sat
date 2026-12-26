@@ -426,7 +426,13 @@ export async function setParentSharing(
     const permissions = {...allowed,[category]:share};
     const next = recordSharing(prior,{...prior,permissions,expires,shareAssignments:permissions.assignments},
       {at,action:share?"enabled":"disabled",scope:category,until:expires[category]});
-    if ((scope === "calendar" || scope === "assignments") && (!share || !allowed[category])) next.meetingEpoch = crypto.randomUUID();
+    // A re-grant after expiry also starts a fresh audience. Unrelated
+    // changes (including a future deadline) must preserve other features.
+    if (!share || !allowed[category]) {
+      if (scope === "calendar" || scope === "assignments") next.meetingEpoch = crypto.randomUUID();
+      if (scope === "calendar") next.calendarEpoch = crypto.randomUUID();
+      if (scope === "activity") next.activityEpoch = crypto.randomUUID();
+    }
     return {
       next: old.map((item) => (item.actorId === requesterId ? next : item)),
       result: null,
@@ -770,13 +776,27 @@ export async function listConsent(kind: ConsentKind, user: Account) {
       const grant = await approvedRecord("parent", item.id, user.id);
       if (!grant || grant.requestedAt !== item.requestedAt || grant.updatedAt !== item.updatedAt)
         return null;
-      return () => item.project(grant, Date.now());
+      return { item, grant };
     }
     return await stillShared(kind, user.id, item) ? item : null;
   }));
+  // A slow sibling's final account lookup can straddle a withdrawal for a
+  // faster sibling. Re-read just the authoritative grants after the lookups
+  // settle, then project every learner at the same time for expiry checks.
+  const checked = await Promise.all(confirmed.map(async entry => {
+    if (!entry || !("grant" in entry) || confirmed.length === 1) return entry;
+    const records = await kvGet<ConsentRecord[]>(key("parent", entry.item.id));
+    const current = records?.find(record => record.actorId === user.id);
+    return current?.status === "approved" &&
+      current.requestedAt === entry.grant.requestedAt &&
+      current.updatedAt === entry.grant.updatedAt
+      ? { item: entry.item, grant: current }
+      : null;
+  }));
   const visible: ConsentView[] = [];
-  for (const item of confirmed) {
-    if (item) visible.push(typeof item === "function" ? item() : item);
+  const now = Date.now();
+  for (const entry of checked) {
+    if (entry) visible.push("grant" in entry ? entry.item.project(entry.grant, now) : entry);
   }
   return { view: "outgoing" as const, kind, links: visible };
 }

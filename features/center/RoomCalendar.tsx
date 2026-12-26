@@ -6,7 +6,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import { roomMatches, sameSite, type SiteCalendar } from "@/lib/domain/room-reservations";
 
-export function RoomCalendar({ accountId }: { accountId: string }) {
+export function RoomCalendar({
+  accountId,
+  onScheduleChange,
+}: {
+  accountId: string;
+  onScheduleChange: () => void;
+}) {
   const [state, setState] = useState<SiteCalendar | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -37,6 +43,8 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
             timeoutMs: 15000,
           }),
         );
+        if (input && "action" in input && (input.action === "link" || input.action === "cancel"))
+          onScheduleChange();
         return true;
       } catch (e) {
         setError((e as Error).message);
@@ -46,7 +54,7 @@ export function RoomCalendar({ accountId }: { accountId: string }) {
         inProgress.current = false;
       }
     },
-    [accountId],
+    [accountId, onScheduleChange],
   );
   useEffect(() => {
     void sync();

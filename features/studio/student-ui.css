@@ -562,7 +562,10 @@
 /* Browser magnification can leave less room beside the sidebar than the
    viewport breakpoint suggests. Fit the classroom controls to the header. */
 @media (min-width: 781px) {
-  .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:is([data-page="student-assignments"], [data-page="classrooms"]):not([data-exam-session="active"]) .topbar {
+  .role-layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:is(
+    [data-page="student-assignments"], [data-page="classrooms"],
+    [data-page="student-teachers"], [data-page="student-parent-access"]
+  ):not([data-exam-session="active"]) .topbar {
     container-type: inline-size;
     flex-wrap: wrap;
     height: auto;

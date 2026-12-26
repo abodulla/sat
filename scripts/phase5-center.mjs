@@ -1,3 +1,4 @@
+import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -143,7 +144,24 @@ export async function verifyCenter({
     [30, 7],
   );
   const board = "/api/center/updates?room=" + room;
+  const cancelled = [];
+  for (let day = 1; day <= 4; day++) {
+    const start = Date.now() + day * 86400000;
+    const { event } = await call(teacher, url + "/events", {
+      action: "create",
+      kind: "lesson",
+      title: "Reporting session",
+      startsAt: new Date(start).toISOString(),
+      endsAt: new Date(start + 3600000).toISOString(),
+    });
+    await call(teacher, url + "/events", { action: "delete", id: event.id });
+    cancelled.push(event.id);
+  }
   const audience = await call(center, board);
+  assert.deepEqual(
+    audience.sessions.map((s) => s.id),
+    [...cancelled].reverse(),
+  );
   assert.deepEqual(audience.counts, { class: 4, staff: 1 });
   const bulletin = {
     kind: "bulletin",
@@ -165,11 +183,22 @@ export async function verifyCenter({
   const cancellation = {
     ...bulletin,
     kind: "cancellation",
+    sessionId: cancelled[0],
     body: "Thursday session cancelled.",
     audience: "staff",
   };
+  await call(center, board, { ...cancellation, sessionId: randomUUID() }, 409);
+  await Promise.all([
+    call(center, board, cancellation),
+    call(center, board, cancellation),
+  ]);
   await call(center, board, cancellation);
-  await call(center, board, cancellation);
+  await call(
+    center,
+    board,
+    { ...cancellation, body: "Thursday session cancelled!" },
+    409,
+  );
   for (const [user, kind] of [
     [teacher, "cancellation"],
     [learners[0], "bulletin"],
@@ -184,6 +213,11 @@ export async function verifyCenter({
       /recipients|counts|report-learner/,
     );
   }
+  await call(center, board, { ...cancellation, sessionId: cancelled[1] });
+  const deliveries = (await call(teacher, board)).notices;
+  assert.equal(deliveries.length, 2);
+  assert.equal(new Set(deliveries.map((n) => n.startsAt)).size, 2);
+  assert.ok(deliveries.every((n) => n.body === cancellation.body));
   await call(center, "/api/consent-links", {
     action: "request",
     kind: "center",
@@ -226,14 +260,44 @@ export async function verifyCenter({
   );
   const recipients = await call(center, board);
   assert.deepEqual(recipients.counts, { class: 4, staff: 2 });
-  const update = { ...cancellation, body: "Friday session cancelled." };
+  const update = {
+    ...cancellation,
+    sessionId: cancelled[2],
+    body: "Friday session cancelled.",
+  };
   await call(center, board, update, 409);
   const confirmed = { ...update, revision: recipients.revision };
   await call(center, board, confirmed);
   assert.equal((await call(staff, board)).notices[0].body, update.body);
   await call(staff, settings, pref, 403);
   await call(staff, "/api/account/report", { classroomId: room }, 403);
-  await delegate([], branchId);
+  const paused = gate(ids[center], undefined, "academy-room:" + room);
+  const delayed = call(
+    center,
+    board,
+    {
+      ...confirmed,
+      sessionId: cancelled[3],
+      body: "Stale staff cancellation.",
+    },
+    409,
+  );
+  try {
+    for (let i = 0; i < 500 && !paused.heldAt; i++) await delay(10);
+    assert.ok(
+      paused.heldAt,
+      "Pause the cancellation immediately before the final roster read",
+    );
+    await delegate([], branchId);
+  } finally {
+    paused.release();
+  }
+  await delayed;
+  assert.ok(
+    !(await call(teacher, board)).notices.some(
+      (n) => n.body === "Stale staff cancellation.",
+    ),
+  );
   await call(
     center,
     board,
@@ -241,6 +305,120 @@ export async function verifyCenter({
     409,
   );
   assert.deepEqual((await call(staff, board)).notices, []);
+  const proposals = "/api/center/classrooms";
+  const proposed = async (branchId, status = 201) =>
+    call(
+      center,
+      proposals,
+      {
+        action: "propose",
+        name: "Pending branch workshop",
+        instructorId: ids[teacher],
+        branchId,
+        idempotencyKey: randomUUID(),
+      },
+      status,
+    );
+  await proposed(randomUUID(), 403);
+  const northProposal = (await proposed(branchId)).proposal;
+  const westProposal = (await proposed(other)).proposal;
+  assert.equal(northProposal.proposedBranch.id, branchId);
+  assert.equal(westProposal.proposedBranch.id, other);
+  await call(center, proposals, {
+    action: "withdraw",
+    proposalId: westProposal.id,
+  });
+  const pendingNorth = async () =>
+    (await call(center, proposals)).proposals.filter(
+      (p) =>
+        p.status === "pending" &&
+        p.connectionApproved &&
+        p.proposedBranch?.id === branchId,
+    );
+  assert.equal((await pendingNorth()).length, 1);
+  for (const path of [settings, proposals, board]) {
+    await request(path, {
+      user: center,
+      expectedAccountId: ids[staff],
+      status: 409,
+    });
+  }
+  const edit = (user, input, status = 200) =>
+    call(user, settings, { centerId: ids[center], branchId, ...input }, status);
+  const ownerRevision = async () =>
+    (await call(center, settings)).branches.find((b) => b.id === branchId)
+      .revision;
+  const grant = async (expiresAt, status = 200) =>
+    edit(
+      center,
+      {
+        action: "grant",
+        revision: await ownerRevision(),
+        staffId: ids[staff],
+        expiresAt,
+      },
+      status,
+    );
+  const revoke = async () =>
+    edit(center, {
+      action: "revoke",
+      revision: await ownerRevision(),
+      staffId: ids[staff],
+    });
+  await edit(
+    center,
+    {
+      action: "grant",
+      revision: await ownerRevision(),
+      staffId: ids[center],
+      expiresAt: Date.now() + 60000,
+    },
+    403,
+  );
+  await grant(Date.now() - 1, 400);
+  await grant(Date.now() + 60000);
+  const invitation = (await call(staff, settings)).branches;
+  assert.equal(invitation.length, 1);
+  assert.equal(invitation[0].horizon, undefined);
+  const revision = invitation[0].revision;
+  await edit(staff, { revision, horizon: 7 }, 403);
+  await edit(
+    staff,
+    {
+      revision,
+      action: "grant",
+      staffId: ids[staff],
+      expiresAt: Date.now() + 120000,
+    },
+    403,
+  );
+  await edit(staff, { revision, action: "accept" });
+  const allowed = { revision: await ownerRevision(), horizon: 14 };
+  await edit(staff, { ...allowed, branchId: other }, 403);
+  await edit(staff, { ...allowed, centerId: ids[teacher] }, 403);
+  await edit(staff, { ...allowed, action: "revoke", staffId: ids[staff] }, 403);
+  await edit(teacher, allowed, 403);
+  const competing = await Promise.all([
+    edit(staff, allowed, [200, 409]),
+    edit(center, { ...allowed, horizon: 30 }, [200, 409]),
+  ]);
+  assert.equal(competing.filter((r) => r.branches).length, 1);
+  await edit(staff, allowed, 409);
+  await edit(staff, { revision: await ownerRevision(), horizon: 30 });
+  const stale = { revision: await ownerRevision(), horizon: 14 };
+  await revoke();
+  await edit(staff, stale, 403);
+  assert.deepEqual((await call(staff, settings)).branches, []);
+  await grant(Date.now() + 1000);
+  const expiring = (await call(staff, settings)).branches[0];
+  await edit(staff, { revision: expiring.revision, action: "accept" });
+  await delay(Math.max(0, expiring.expiresAt - Date.now() + 1));
+  await edit(staff, { revision: await ownerRevision(), horizon: 7 }, 403);
+  assert.deepEqual((await call(staff, settings)).branches, []);
+  await revoke();
+  console.log(
+    "PASS P57/P65: two branches, account isolation, independent acceptance, concurrent edits, expiry and revocation",
+  );
   const orientation = "/api/center/updates?student=" + ids[learners[0]];
   await call(parent, orientation, undefined, 403);
   await call(parent, "/api/consent-links", {
@@ -307,6 +485,41 @@ export async function verifyCenter({
   });
   await call(parent, orientation, undefined, 403);
   await call(parent, orientation, check, 403);
+  await call(learners[0], "/api/consent-links", {
+    kind: "parent",
+    action: "sharing",
+    requesterId: ids[parent],
+    scope: "calendar",
+    enabled: true,
+  });
+  const beforeRemoval = (await call(parent, orientation)).entries[0];
+  const studentId = ids[learners[0]];
+  const { joinedAt } = (await call(teacher, url)).room.members.find(
+    (m) => m.id === studentId,
+  );
+  await call(teacher, url + "/members", {
+    action: "remove",
+    studentId,
+    joinedAt,
+  });
+  assert.deepEqual((await call(parent, orientation)).entries, []);
+  await call(
+    parent,
+    orientation,
+    { ...check, revision: beforeRemoval.revision },
+    403,
+  );
+  assert.deepEqual((await call(learners[0], board)).notices, []);
+  await call(learners[0], "/api/classrooms", {
+    action: "join",
+    code,
+    centerConsent: { centerId: ids[center], version: 1 },
+  });
+  await call(teacher, url + "/members", { action: "approve", studentId });
+  const renewed = (await call(parent, orientation)).entries[0];
+  assert.notEqual(renewed.key, beforeRemoval.key);
+  assert.deepEqual(renewed.tasks, [false, false, false]);
+  assert.deepEqual((await call(learners[0], board)).notices, []);
   console.log(
     "PASS: branch preferences, classroom and staff targeting, weekly and cancellation deduplication, orientation calendar withdrawal",
   );
@@ -454,6 +667,21 @@ export async function verifyCenter({
     await correct(result[0], 1);
     const expected = await verify(1);
     if (process.env.SAT_BROWSER_TESTS === "1") {
+      for (const user of [staff, teacher]) {
+        const route = "/api/account/role-experience?role=instructor";
+        const { workspaceExperience: previous } = await call(user, route);
+        if (previous !== mode)
+          await call(
+            user,
+            route,
+            {
+              workspaceExperience: mode,
+              expectedWorkspaceExperience: previous,
+            },
+            200,
+            "PUT",
+          );
+      }
       const { exercise } = await import("./phase4-browser.mjs");
       await exercise(
         { mode, base, cookieJars },
@@ -485,6 +713,11 @@ export async function verifyCenter({
             .getByRole("combobox", { name: "Filter by classroom", exact: true })
             .selectOption(room);
           await points.waitFor();
+          await checkLayout(
+            page,
+            "grade-report",
+            page.getByRole("button", { name: "Export CSV", exact: true }),
+          );
           const received = page.waitForEvent("download");
           await page
             .getByRole("button", { name: "Export CSV", exact: true })
@@ -503,6 +736,7 @@ export async function verifyCenter({
             name: "Upcoming events on the branch overview",
           });
           const days = mode === "dynamic" ? "14" : "7";
+          await checkLayout(page, "branch-settings", period);
           await period.selectOption(days);
           await page
             .getByRole("button", { name: "Save branch preference" })
@@ -513,6 +747,67 @@ export async function verifyCenter({
           await page.reload();
           await active.selectOption(branchId);
           assert.equal(await period.inputValue(), days);
+          const editorPage = async (p) => {
+            await p
+              .getByRole("combobox", { name: "Active branch", exact: true })
+              .selectOption(ids[center] + "/" + branchId);
+          };
+          const planning = page
+            .locator("details")
+            .filter({
+              has: page
+                .locator("summary")
+                .filter({ hasText: "Branch planning permissions" }),
+            })
+            .last();
+          await planning.locator("summary").first().press("Enter");
+          await planning
+            .getByRole("combobox", { name: "Planning editor" })
+            .selectOption(ids[staff]);
+          await planning
+            .getByRole("button", { name: "Invite planning editor" })
+            .press("Enter");
+          await page.getByText(/Planning invitation saved/).waitFor();
+          const editor = await open(staff, "settings");
+          await editorPage(editor);
+          await editor
+            .getByRole("button", { name: "Accept planning access" })
+            .press("Enter");
+          const editorPeriod = editor.getByRole("combobox", {
+            name: "Upcoming events on the branch overview",
+          });
+          assert.equal(await editorPeriod.inputValue(), days);
+          await editor.setViewportSize({ width: 320, height: 850 });
+          await editorPeriod.selectOption("30");
+          await editor
+            .getByRole("button", { name: "Save branch preference" })
+            .press("Enter");
+          await editor
+            .getByText("Planning period saved for North branch.")
+            .waitFor();
+          await editor.reload();
+          await editorPage(editor);
+          assert.equal(await editorPeriod.inputValue(), "30");
+          await page.reload();
+          await active.selectOption(branchId);
+          assert.equal(await period.inputValue(), "30");
+          await planning.locator("summary").first().press("Enter");
+          await planning
+            .getByRole("button", { name: "Revoke planning access" })
+            .press("Enter");
+          await page.getByText("Planning access revoked.").waitFor();
+          await editor.reload();
+          await editor
+            .getByRole("heading", { name: "Your workspace settings" })
+            .waitFor();
+          assert.deepEqual((await call(staff, settings)).branches, []);
+          await period.selectOption(days);
+          await page
+            .getByRole("button", { name: "Save branch preference" })
+            .press("Enter");
+          await page
+            .getByText("Planning period saved for North branch.")
+            .waitFor();
           await page.goto("/?view=dashboard", {
             waitUntil: "domcontentloaded",
           });
@@ -522,8 +817,43 @@ export async function verifyCenter({
           await page
             .getByText("0 events starting in the next " + days + " days")
             .waitFor();
+          const branchSelector = page.getByRole("combobox", {
+            name: "Filter by branch",
+          });
+          await page
+            .getByText(
+              /^1 classrooms? awaiting instructor approval for this branch/,
+            )
+            .waitFor();
+          await checkLayout(page, "approvals", branchSelector);
+          await branchSelector.selectOption(other);
+          await page
+            .getByText(
+              /^0 classrooms awaiting instructor approval for this branch/,
+            )
+            .waitFor();
+          await branchSelector.selectOption(branchId);
+          await page
+            .getByText(
+              /^1 classrooms? awaiting instructor approval for this branch/,
+            )
+            .waitFor();
           const desk = page.locator(".lesson-desk").first();
           await desk.locator("summary").first().press("Enter");
+          const branchOperations = desk.getByRole("combobox", {
+            name: "Branch",
+            exact: true,
+          });
+          await branchOperations.selectOption(other);
+          await desk
+            .getByText(/Awaiting instructor confirmation · None/)
+            .waitFor();
+          await branchOperations.selectOption(branchId);
+          await desk
+            .getByText(
+              /Awaiting instructor confirmation · Pending branch workshop/,
+            )
+            .waitFor();
           const boardView = desk
             .locator("details")
             .filter({
@@ -533,6 +863,11 @@ export async function verifyCenter({
             })
             .last();
           await boardView.locator("summary").first().press("Enter");
+          await checkLayout(
+            page,
+            "updates",
+            boardView.getByRole("textbox", { name: "English update" }),
+          );
           const text = "Bring the " + mode + " practice packet.";
           await boardView
             .getByRole("textbox", { name: "English update" })
@@ -562,6 +897,59 @@ export async function verifyCenter({
           assert.ok(
             !(await call(teacher, board)).notices.some((n) => n.body === text),
           );
+          const publish = async (kind, audience, body, sessionId) => {
+            await boardView
+              .getByRole("combobox", { name: "Update", exact: true })
+              .selectOption(kind);
+            await boardView
+              .getByRole("combobox", { name: "Audience", exact: true })
+              .selectOption(audience);
+            if (sessionId)
+              await boardView
+                .getByRole("combobox", { name: "Cancelled session" })
+                .selectOption(sessionId);
+            await boardView
+              .getByRole("textbox", { name: "English update" })
+              .fill(body);
+            await boardView
+              .getByRole("button", { name: "Preview update" })
+              .press("Enter");
+            await boardView
+              .getByRole("region", { name: "Notice preview" })
+              .getByText(body)
+              .waitFor();
+            await boardView
+              .getByRole("button", { name: "Approve and publish" })
+              .press("Enter");
+            await boardView.getByText("Published in this classroom.").waitFor();
+          };
+          const cancelledText = "Cancelled " + mode + " lesson for learners.";
+          await publish(
+            "cancellation",
+            "class",
+            cancelledText,
+            cancelled[mode === "dynamic" ? 0 : 1],
+          );
+          assert.equal(
+            (await call(learners[0], board)).notices.filter(
+              (n) => n.body === cancelledText,
+            ).length,
+            1,
+          );
+          const weekly = "Check the schedule before the next workshop.";
+          await publish("bulletin", "staff", weekly);
+          const staffNotices = (await call(teacher, board)).notices;
+          assert.equal(staffNotices.filter((n) => n.body === weekly).length, 1);
+          assert.ok(!staffNotices.some((n) => n.body === cancelledText));
+          const instructor = await open(teacher, "dashboard");
+          const lessons = instructor.locator(".lesson-desk").first();
+          await lessons.locator("summary").first().press("Enter");
+          await lessons
+            .locator("summary")
+            .filter({ hasText: "Center notices" })
+            .press("Enter");
+          await lessons.getByText(weekly, { exact: true }).waitFor();
+          assert.equal(await lessons.getByText(cancelledText).count(), 0);
         },
       );
     }
@@ -599,7 +987,10 @@ export async function verifyCenter({
   );
   assert.deepEqual((await call(learners[0], board)).notices, []);
   await call(center, board, bulletin, 403);
+  await call(center, board, confirmed, 403);
   await report(403);
   assert.deepEqual((await call("admin", staffReview)).staff, []);
   assert.equal(await summary(), undefined);
+  assert.deepEqual(await pendingNorth(), []);
+  assert.deepEqual((await call(center, "/api/lessons")).pending, []);
 }

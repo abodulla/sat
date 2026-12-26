@@ -3,6 +3,7 @@ import { displayDate } from "@/lib/client/format";
 import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import {
+  clock,
   prompts,
   celebrations,
   prepTasks,
@@ -68,12 +69,12 @@ function Hours({
     </label>
   );
 }
-function Zone({ value }: { value?: string }) {
+function Zone({ value, onChange }: { value?: string; onChange?: (value: string) => void }) {
   const zone = value ?? Intl.DateTimeFormat("en-US").resolvedOptions().timeZone;
   return (
     <label>
       Time zone
-      <select name="zone" defaultValue={zone}>
+      <select name="zone" defaultValue={zone} onChange={e=>onChange?.(e.target.value)}>
         {[...new Set([zone, "UTC", ...Intl.supportedValuesOf("timeZone")])].map(
           (name) => (
             <option key={name}>{name}</option>
@@ -91,11 +92,16 @@ export function FamilyBoard({
   student,
   recipient,
 }: Props) {
-  const { value, error, update, busy } = useScopedResource<BoardView>(
+  const [textOnly, setTextOnly] = useState(false);
+  const [testZone, setTestZone] = useState<string>();
+  const { value: result, error, update, busy } = useScopedResource<BoardView | {summary:string}>(
     accountId,
     "/api/family-board?" +
-      new URLSearchParams({ learner, guardian, consent: revision }),
+      new URLSearchParams({ learner, guardian, consent: revision }) + (textOnly ? "&summary=1" : ""),
   );
+  const value = result && "revision" in result ? result : undefined;
+  const zone = testZone ?? value?.exam?.zone ?? Intl.DateTimeFormat("en-US").resolvedOptions().timeZone;
+  const today = clock(Date.now(),zone).day;
   const [notice, notify] = useState("");
   const [draft, choose] = useState<{
     action: "prompt" | "achievement";
@@ -118,6 +124,12 @@ export function FamilyBoard({
           ? "Share with " + (recipient || "this guardian")
           : "Family updates and exam preparation"}
       </summary>
+      {!student && (
+        <button type="button" className="btn secondary small" disabled={busy}
+          onClick={() => {notify("");setTextOnly(!textOnly)}}>
+          {textOnly ? "Show all updates" : "Use text-only summary"}
+        </button>
+      )}
       {error ? (
         <p role="alert">
           {error}{" "}
@@ -125,6 +137,8 @@ export function FamilyBoard({
             Retry
           </button>
         </p>
+      ) : result && "summary" in result ? (
+        <p role="status">{result.summary || "No study details shared yet."}</p>
       ) : !value ? (
         <p role="status">Checking access…</p>
       ) : (
@@ -242,33 +256,35 @@ export function FamilyBoard({
               {student &&
                 (value.dates?.length ? (
                   <form
-                    key={value.exam?.id}
+                    key={JSON.stringify([value.exam?.id,value.reviews])}
                     onSubmit={(e) => {
                       e.preventDefault();
                       const data = new FormData(e.currentTarget);
                       void save({
                         action: "exam",
                         day: data.get("day"),
+                        review: value.reviews?.[String(data.get("day"))],
                         zone: data.get("zone"),
                         confirm: true,
                       });
                     }}
                   >
+                    <Zone value={zone} onChange={setTestZone} />
                     <label>
                       Published SAT date
-                      <select name="day" required defaultValue="">
+                      <select key={zone} name="day" required defaultValue="">
                         <option value="">Choose a date</option>
-                        {value.dates.map((d) => (
+                        {value.dates.filter(d=>d>today).map((d) => (
                           <option key={d} value={d}>{displayDate(d)}</option>
                         ))}
                       </select>
                     </label>
-                    <Zone value={value.exam?.zone} />
+                    {!value.dates.some(day=>day>today) && <p>No verified future dates are available in this time zone.</p>}
                     <p>
                       Use the test center’s time zone. Changing the exam clears
                       this checklist and cancels the previous reminder.
                     </p>
-                    <button className="btn primary">Confirm exam date</button>
+                    <button className="btn primary" disabled={!value.dates.some(day=>day>today)}>Confirm exam date</button>
                   </form>
                 ) : (
                   <p>No verified future dates are available.</p>
@@ -313,7 +329,7 @@ export function FamilyBoard({
               <h4>In-app reminders for this child</h4>
               <p>
                 Open Family Notifications to collect due updates. Quiet hours
-                use your selected time zone.
+                use your selected time zone. Matching start and end times turn quiet hours off. Exam reminders start at 9 a.m. in the test center’s time zone the day before the exam.
               </p>
               <label>
                 <input
@@ -345,7 +361,7 @@ export function FamilyBoard({
                 name="quietTo"
                 value={prefs.quietTo}
               />
-              {value.exam && (
+              {value.exam && value.exam.day > clock(Date.now(), value.exam.zone).day && (
                 <label>
                   <input
                     type="checkbox"

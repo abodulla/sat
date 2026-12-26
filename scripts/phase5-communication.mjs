@@ -1,3 +1,4 @@
+import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -96,7 +97,21 @@ export async function verifyCommunication({
     new Date(Date.now() + 86400000 * d).toISOString().slice(0, 10),
   );
   const registry = storagePrefix + "verified-sat-dates:v1";
-  values.set(registry, JSON.stringify(dates));
+  const reviewed = dates.map((day, i) => ({
+    day,
+    status: "approved",
+    revision: "fixture-" + i,
+  }));
+  values.set(
+    registry,
+    JSON.stringify([
+      ...reviewed,
+      null,
+      "2000-02-31",
+      "2001-01-01",
+      { day: "2076-01-01", status: "withdrawn", revision: "removed" },
+    ]),
+  );
   const key =
     storagePrefix + ["family-board:v1", b, a, grant.requestedAt].join(":");
   const stored = () => JSON.parse(values.get(key));
@@ -109,7 +124,23 @@ export async function verifyCommunication({
     revision: "new",
   };
   await board(learner, { ...exam, day: "2076-01-01" }, 400);
-  const scheduled = await board(learner, { ...exam, day: dates[0] });
+  assert.deepEqual((await board(learner)).dates, dates);
+  await board(learner, { ...exam, day: dates[0], review: "superseded" }, 409);
+  await board(
+    learner,
+    { ...exam, day: dates[0], review: reviewed[0].revision, zone: "+07:00" },
+    400,
+  );
+  await board(
+    learner,
+    { ...exam, day: dates[0], review: reviewed[0].revision, confirm: false },
+    400,
+  );
+  const scheduled = await board(learner, {
+    ...exam,
+    day: dates[0],
+    review: reviewed[0].revision,
+  });
   assert.equal(scheduled.exam.zone, "Asia/Tokyo");
   const prefs = {
     action: "preferences",
@@ -138,14 +169,34 @@ export async function verifyCommunication({
     ...exam,
     revision: saved.revision,
     day: dates[1],
+    review: reviewed[1].revision,
   });
   assert.equal((await board(guardian)).prefs.exam, undefined);
   assert.equal(correction.exam.day, dates[1]);
+  await board(guardian, { ...prefs, revision: correction.revision }, 409);
+  const opted = await board(guardian, {
+    ...prefs,
+    revision: correction.revision,
+    exam: correction.exam.id,
+  });
+  values.set(registry, JSON.stringify([reviewed[0]]));
+  const withdrawn = await board(guardian);
+  assert.equal(withdrawn.exam, undefined);
+  assert.equal(withdrawn.prefs.exam, undefined);
+  assert.notEqual(withdrawn.revision, opted.revision);
+  values.set(registry, JSON.stringify(reviewed));
+  assert.equal((await board(learner)).exam, undefined);
+  const reset = await board(learner, {
+    ...exam,
+    revision: withdrawn.revision,
+    day: dates[1],
+    review: reviewed[1].revision,
+  });
   const task = await board(guardian, {
     action: "task",
     index: 1,
     done: true,
-    revision: correction.revision,
+    revision: reset.revision,
   });
   assert.equal((await board(learner)).tasks[1], true);
   await board(learner, {
@@ -154,6 +205,39 @@ export async function verifyCommunication({
     done: false,
     revision: task.revision,
   });
+  const beforeRace = await board(learner);
+  const raceTasks = await Promise.all(
+    [guardian, learner].map((u, i) =>
+      board(
+        u,
+        {
+          action: "task",
+          index: i + 2,
+          done: true,
+          revision: beforeRace.revision,
+        },
+        [200, 409],
+      ),
+    ),
+  );
+  assert.equal(raceTasks.filter((result) => result.tasks).length, 1);
+  const afterRace = await board(guardian);
+  assert.equal(afterRace.tasks.filter(Boolean).length, 1);
+  await board(learner, {
+    action: "task",
+    index: afterRace.tasks.indexOf(false, 2),
+    done: true,
+    revision: afterRace.revision,
+  });
+  assert.deepEqual((await board(guardian)).tasks, [false, false, true, true]);
+  const plain = url + "&summary=1";
+  await call(peer, plain, undefined, 403);
+  await call(learner, plain, undefined, 403);
+  await call(guardian, plain, prefs, 403);
+  const brief = await call(guardian, plain);
+  assert.deepEqual(Object.keys(brief), ["summary"]);
+  assert.match(brief.summary, /questions and/);
+  assert.ok(JSON.stringify(brief).length < 512);
   const meetings = (user, data, status) =>
     call(
       user,
@@ -223,19 +307,54 @@ export async function verifyCommunication({
   });
   const item = (await slot(guardian, second.id)).actions[0].id;
   await act(teacher, second.id, "accept", { item }, 409);
-  await act(guardian, second.id, "accept", { item });
+  const approve = {
+    id: second.id,
+    revision: (await slot(guardian, second.id)).revision,
+    item,
+    action: "accept",
+  };
+  const approvals = await Promise.all(
+    [1, 2].map(() => meetings(guardian, approve, [200, 409])),
+  );
+  assert.equal(approvals.filter((r) => r.offices).length, 1);
+  await act(teacher, second.id, "complete", { item }, 409);
   await act(guardian, second.id, "complete", { item });
   await act(guardian, second.id, "complete", { item }, 409);
   assert.equal((await slot(teacher, second.id)).actions[0].state, "complete");
+  const stale = (await slot(guardian, second.id)).revision;
   await act(guardian, second.id, "cancel");
+  await meetings(
+    guardian,
+    { id: second.id, revision: stale, action: "agenda", text: "Stale note" },
+    409,
+  );
+  assert.equal((await slot(teacher, second.id)).actions, undefined);
   assert.equal((await slot(teacher, second.id)).agenda, undefined);
   if (process.env.SAT_BROWSER_TESTS === "1") {
-    const browser = await (await import("playwright")).chromium.launch();
+    const browser = await (
+      await import("playwright")
+    ).chromium.launch({
+      executablePath: process.env.SAT_TEST_CHROMIUM || undefined,
+    });
     try {
       for (const mode of ["dynamic", "ai"]) {
+        const errors = [];
+        const display = async (theme) => {
+          const path = "/api/account/display?role=parent";
+          const current = await call(guardian, path);
+          if (current.theme !== theme)
+            await call(
+              guardian,
+              path,
+              { patch: { theme }, expected: { theme: current.theme } },
+              200,
+              "PUT",
+            );
+        };
+        await display("light");
         const open = async (user, view, width) => {
           const path =
-            user === learner
+            user === learner || user === peer
               ? "/api/account/workspace-experience"
               : "/api/account/role-experience?role=" +
                 (user === teacher ? "instructor" : "parent");
@@ -264,6 +383,7 @@ export async function verifyCommunication({
             },
           ]);
           const page = await context.newPage();
+          page.on("pageerror", (e) => errors.push(e.message));
           page.setDefaultTimeout(15000);
           page.on("dialog", (dialog) => dialog.accept());
           await page.goto("/?view=" + view);
@@ -281,20 +401,95 @@ export async function verifyCommunication({
           .locator("summary")
           .filter({ hasText: "Communication workshop" });
         await roomToggle.press("Enter");
+        await checkLayout(
+          page,
+          "office-hours",
+          page.getByRole("button", { name: "Book meeting" }),
+        );
         await page.getByRole("button", { name: "Book meeting" }).press("Enter");
         await page.getByRole("button", { name: "Cancel booking" }).waitFor();
         assert.equal((await slot(learner, office.id)).booked, true);
+        const other = await open(peer, "student-teachers", 1366);
+        const otherRoom = other
+          .locator("summary")
+          .filter({ hasText: "Communication workshop" });
+        await otherRoom.press("Enter");
+        await other
+          .getByRole("button", { name: "Join waiting list" })
+          .press("Enter");
+        await other
+          .getByRole("button", { name: "Leave waiting list" })
+          .waitFor();
+        assert.equal((await slot(peer, office.id)).waiting, true);
         await page.reload();
         await roomToggle.press("Enter");
         await page
           .getByRole("button", { name: "Cancel booking" })
           .press("Enter");
-        await page.getByRole("button", { name: "Book meeting" }).waitFor();
+        await page.getByRole("button", { name: "Join waiting list" }).waitFor();
+        await other.reload();
+        await otherRoom.press("Enter");
+        await other
+          .getByRole("button", { name: "Confirm released place" })
+          .press("Enter");
+        await other.getByRole("button", { name: "Cancel booking" }).waitFor();
+        assert.equal((await slot(peer, office.id)).booked, true);
+        await other
+          .getByRole("button", { name: "Cancel booking" })
+          .press("Enter");
+        await other.getByRole("button", { name: "Book meeting" }).waitFor();
+        await other.context().close();
         await page.goto("/?view=student-parent-access");
         await page
           .locator("summary")
           .filter({ hasText: "Share with " })
           .press("Enter");
+        const publish = async (index) => {
+          const next = page.waitForResponse(
+            (r) =>
+              r.url().includes("/api/family-board?") &&
+              r.request().method() === "POST",
+          );
+          const zone = page.getByRole("combobox", {
+            name: "Time zone",
+            exact: true,
+          });
+          await zone.selectOption("Asia/Tokyo");
+          await page
+            .getByRole("combobox", { name: "Published SAT date", exact: true })
+            .selectOption(dates[index]);
+          await page
+            .getByRole("button", { name: "Confirm exam date" })
+            .press("Enter");
+          const response = await next;
+          assert.equal(response.status(), 200);
+          assert.equal((await response.json()).exam.day, dates[index]);
+          await page.getByText(/Scheduled SAT .*Asia\/Tokyo/).waitFor();
+          assert.equal((await board(guardian)).prefs.exam, undefined);
+        };
+        if (mode === "ai") {
+          await page
+            .getByRole("button", { name: "Remove exam date" })
+            .press("Enter");
+          await page
+            .getByText(/Scheduled SAT ·/)
+            .waitFor({ state: "detached" });
+          assert.equal((await board(guardian)).exam, undefined);
+        }
+        await publish(mode === "dynamic" ? 0 : 1);
+        if (mode === "ai") {
+          const check = page.getByLabel(/Check the admission ticket/);
+          await check.press("Space");
+          await page.waitForFunction(
+            (el) => el.checked && !el.matches(":disabled"),
+            await check.elementHandle(),
+          );
+        }
+        await checkLayout(
+          page,
+          "student-sharing",
+          page.getByLabel("Weekly conversation starter"),
+        );
         const messages = [];
         for (const [label, phrase] of [
           ["Weekly conversation starter", "tricky question"],
@@ -324,17 +519,106 @@ export async function verifyCommunication({
         await parent
           .getByText(/Only College Board issues official SAT scores/)
           .waitFor();
+        await parent
+          .locator('.role-layout[data-workspace-theme="light"]')
+          .waitFor();
+        await display("dark");
         await parent.goto("/?view=parent-notifications");
+        await parent
+          .locator('.role-layout[data-workspace-theme="dark"]')
+          .waitFor();
         const expand = parent.getByText("Family updates and exam preparation", {
           exact: true,
         });
         await expand.press("Enter");
         for (const message of messages)
           await parent.getByText(message, { exact: true }).waitFor();
+        const boardPanel = parent.locator("details").filter({ has: expand });
+        const fit = async (width, zoom) => {
+          await parent.setViewportSize({ width, height: 920 });
+          await parent.evaluate((z) => (document.body.style.zoom = z), zoom);
+          assert.ok(
+            await boardPanel.evaluate(
+              (el) => el.scrollWidth <= el.clientWidth + 2,
+            ),
+            mode + " family board overflow at " + width + " zoom " + zoom,
+          );
+        };
+        for (const [width, zoom] of [
+          [320, "100%"],
+          [768, "100%"],
+          [1366, "200%"],
+          [390, "100%"],
+        ])
+          await fit(width, zoom);
+        await parent.route(
+          "**/api/family-board?*summary=1",
+          (route) => route.abort("failed"),
+          { times: 1 },
+        );
+        await parent
+          .getByRole("button", { name: "Use text-only summary" })
+          .press("Enter");
+        await boardPanel.getByRole("alert").waitFor();
+        assert.equal(
+          await boardPanel.getByText(messages[0], { exact: true }).count(),
+          0,
+        );
+        await boardPanel.getByRole("button", { name: "Retry" }).press("Enter");
+        const briefText = boardPanel.getByText(
+          /practice sessions, .*questions and/,
+        );
+        await briefText.waitFor();
+        await parent.context().setOffline(true);
+        await briefText.waitFor({ state: "detached" });
+        await parent.context().setOffline(false);
+        await expand.waitFor();
+        if (!(await boardPanel.evaluate((el) => el.open)))
+          await expand.press("Enter");
+        if (
+          await parent
+            .getByRole("button", { name: "Use text-only summary" })
+            .count()
+        )
+          await parent
+            .getByRole("button", { name: "Use text-only summary" })
+            .press("Enter");
+        await briefText.waitFor();
+        await parent
+          .getByRole("button", { name: "Show all updates" })
+          .press("Enter");
         const checkbox = parent.getByLabel(/Check the admission ticket/);
+        await checkbox.waitFor();
+        const staleTask = await board(learner);
+        await board(learner, {
+          action: "task",
+          index: 1,
+          done: true,
+          revision: staleTask.revision,
+        });
+        await checkbox.press("Space");
+        await boardPanel.getByText(/This family board changed/).waitFor();
+        await boardPanel.getByRole("button", { name: "Retry" }).press("Enter");
+        await checkbox.waitFor();
+        assert.equal(
+          await parent.getByLabel(/Check the ID requirements/).isChecked(),
+          true,
+        );
+        assert.equal(await checkbox.isChecked(), mode === "ai");
         await checkbox.press("Space");
         await parent.getByText("Family updates saved.").waitFor();
         assert.equal((await board(learner)).tasks[0], mode === "dynamic");
+        const optIn = parent.getByLabel("Remind me the day before this exam");
+        assert.equal(await optIn.isChecked(), false);
+        await optIn.press("Space");
+        const urgent = parent.getByLabel(/Allow urgent exam reminders/);
+        if (!(await urgent.isChecked())) await urgent.press("Space");
+        await boardPanel
+          .getByRole("combobox", { name: "Quiet hours start" })
+          .selectOption("21");
+        await boardPanel
+          .getByRole("combobox", { name: "Quiet hours end" })
+          .selectOption("8");
         const hour = mode === "dynamic" ? "6" : "9";
         await parent
           .getByRole("combobox", { name: "Summary time" })
@@ -353,6 +637,12 @@ export async function verifyCommunication({
         await parent.reload();
         await expand.press("Enter");
         assert.equal(await checkbox.isChecked(), mode === "dynamic");
+        assert.equal(await optIn.isChecked(), true);
+        const optedIn = await board(guardian);
+        assert.equal(optedIn.prefs.exam, optedIn.exam.id);
+        assert.equal(optedIn.prefs.urgent, true);
+        assert.equal(optedIn.prefs.quietFrom, 21);
+        assert.equal(optedIn.prefs.quietTo, 8);
         assert.equal(
           await parent
             .getByRole("combobox", { name: "Summary time" })
@@ -379,6 +669,15 @@ export async function verifyCommunication({
           .first()
           .press("Enter");
         await noteToggle(parent).press("Enter");
+        await checkLayout(parent, "meeting-agenda", noteToggle(parent));
+        const reminder = parent.waitForEvent("download");
+        await meetingsPanel(parent)
+          .getByRole("button", { name: "Download meeting reminder" })
+          .press("Enter");
+        const { readFile } = await import("node:fs/promises");
+        const contents = await readFile(await (await reminder).path(), "utf8");
+        assert.match(contents, /SUMMARY:Scheduled meeting/);
+        assert.doesNotMatch(contents, /comm-|Communication workshop|@example/);
         const agenda = "Prepare pacing questions " + mode;
         await parent.getByLabel("Agenda item").fill(agenda);
         await parent
@@ -433,12 +732,62 @@ export async function verifyCommunication({
           "complete",
         );
         await meetingsPanel(parent)
+          .getByRole("button", { name: /^Move to / })
+          .press("Enter");
+        await meetingsPanel(parent)
+          .locator("time")
+          .nth(1)
+          .locator("..")
+          .getByRole("button", { name: "Cancel booking" })
+          .waitFor();
+        assert.equal((await slot(teacher, first.id)).booked, false);
+        assert.equal(
+          (await slot(teacher, second.id)).actions[0].state,
+          "complete",
+        );
+        await parent.reload();
+        await expandRoom(parent);
+        await noteToggle(parent).press("Enter");
+        await meetingsPanel(parent)
+          .getByText(agenda, { exact: true })
+          .waitFor();
+        await meetingsPanel(parent)
           .getByRole("button", { name: "Cancel booking" })
           .press("Enter");
         await noteToggle(parent).waitFor({ state: "detached" });
         await instructor.reload();
         await expandRoom(instructor);
         assert.equal(await noteToggle(instructor).count(), 0);
+        const panel = meetingsPanel(instructor);
+        await checkLayout(
+          instructor,
+          "meeting-offer",
+          panel.getByLabel(/Student office hours instead/),
+        );
+        const location = "Learning room " + mode;
+        await panel
+          .getByPlaceholder("MM/DD/YYYY h:mm AM/PM")
+          .fill(dates[1] + "T12:00");
+        await panel.getByLabel(/Meeting place shared/).fill(location);
+        await panel.getByLabel(/Student office hours instead/).check();
+        await panel
+          .getByRole("button", { name: "Offer meeting" })
+          .press("Enter");
+        const offeredSlot = panel
+          .locator("time")
+          .locator("..")
+          .filter({ hasText: location });
+        await offeredSlot.waitFor();
+        const created = (await meetings(learner)).offices
+          .find((o) => o.id === room.id)
+          .slots.find((o) => o.location === location);
+        assert.ok(created.office);
+        assert.equal(await slot(guardian, created.id), undefined);
+        await offeredSlot
+          .getByRole("button", { name: "Withdraw time" })
+          .press("Enter");
+        await offeredSlot.waitFor({ state: "detached" });
+        assert.equal(await slot(learner, created.id), undefined);
         await instructor.context().close();
         // Advance just the two fictional prompts into the previous week.
         // Preserve the cross-layout preferences, exam, checklist and outbox.
@@ -448,6 +797,7 @@ export async function verifyCommunication({
           values.set(key, JSON.stringify(local));
         }
         await parent.context().close();
+        assert.deepEqual(errors, []);
       }
     } finally {
       await browser.close();
@@ -479,7 +829,41 @@ export async function verifyCommunication({
     JSON.stringify((await call(guardian, updated)).messages),
     /score/i,
   );
-  await change("calendar");
+  assert.doesNotMatch(
+    (await call(guardian, updated + "&summary=1")).summary,
+    /score/i,
+  );
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    assert.ok(
+      (await call(guardian, updated)).messages.some((m) =>
+        m.includes("check my work"),
+      ),
+    );
+    await change("activity");
+    const latest = url.replace(
+      encodeURIComponent(grant.updatedAt),
+      encodeURIComponent((await getGrant()).updatedAt),
+    );
+    const refreshed = await call(guardian, latest);
+    assert.ok(!refreshed.messages.some((m) => m.includes("check my work")));
+    assert.ok(refreshed.exam && refreshed.prefs.exam === refreshed.exam.id);
+  }
+  const opening = await slot(guardian, first.id);
+  const atBooking = gate(a, b);
+  const booking = meetings(
+    guardian,
+    { action: "book", id: first.id, revision: opening.revision },
+    403,
+  );
+  try {
+    for (let i = 0; i < 300 && !atBooking.heldAt; i++) await delay(10);
+    assert.ok(atBooking.heldAt);
+    await change("calendar");
+  } finally {
+    atBooking.release();
+  }
+  assert.doesNotMatch(JSON.stringify(await booking), /offices|participant/);
+  assert.equal((await slot(teacher, first.id)).booked, false);
   await meetings(guardian, undefined, 403);
   await board(learner, undefined, 403);
   values.delete(registry);

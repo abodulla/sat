@@ -8,6 +8,7 @@ export async function verifyAccountSettings({
   cookieJars,
   emailMessages,
   interruptWrite,
+  expireSession,
 }) {
   const browser =
     process.env.SAT_BROWSER_TESTS === "1"
@@ -221,10 +222,31 @@ export async function verifyAccountSettings({
         { ...confirm, email: user + "-other@example.test", code: getCode() },
         400,
       );
+      // Expire an authenticated, already rendered tab. A denied promotion
+      // must leave the learner signed in, whereas actual expiry clears it.
+      const tab = browser ? await open() : null;
+      await request("/api/admin/users", {
+        user, expectedAccountId, method: "POST", status: 403,
+        body: { email: destination, role: "admin" },
+      });
+      assert.equal((await request("/api/auth/me", { user })).user.role, "student");
+      expireSession(user);
+      await request("/api/workspace", { user, status: 401 });
+      if (tab) {
+        await tab.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await tab.page.getByRole("heading", { name: "Your session expired" }).waitFor();
+        assert.equal(await tab.page.locator(".role-layout").count(), 0);
+        await tab.page.getByRole("link", { name: "Sign in again" }).press("Enter");
+        await tab.page.getByRole("heading", { name: "Welcome back" }).waitFor();
+        await tab.context.close();
+      }
+      const restored = await login(user, destination, newPassword);
+      assert.equal(restored.user.workspaceExperience, mode);
+      assert.deepEqual(restored.data, studyData);
       console.log(
         "PASS",
         mode,
-        "account settings, interrupted write, credential changes, verified address, concurrent session revocation and retained data",
+        "account settings, interrupted write, credential changes, verified address, revocation, self-promotion denial, expiry and retained data",
       );
     }
   } finally {

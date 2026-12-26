@@ -205,7 +205,8 @@ export function useConsentLinks(
   return {
     links: reconnecting ? noConnections : links,
     view,
-    loading: reconnecting ? !watch.failed : loading,
+    // Do not render an empty household while a withdrawn snapshot is reloading.
+    loading: reconnecting ? !watch.failed : loading || (guardian && !snapshot && !loadFailed),
     loadFailed: reconnecting || loadFailed,
     error:
       reconnecting && watch.failed

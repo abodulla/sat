@@ -5,6 +5,7 @@ import { loggedInAccount } from "@/lib/cloud";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError, reject } from "@/lib/server/errors";
 import { approvedRecord } from "@/lib/server/consent-links";
+import { reviewedSatDates } from "@/lib/server/reviewed-sat-dates";
 import { registerSchedule } from "@/lib/server/local-family-delivery";
 import {
   kvGet,
@@ -24,6 +25,7 @@ import {
   boardView,
   dispatch,
   editBoard,
+  reconcileBoard,
   type FamilyBoardData,
 } from "@/lib/domain/family-board";
 
@@ -61,22 +63,21 @@ async function handle(req: NextRequest) {
       initial.requestedAt,
     ].join(":");
     const input = req.method === "POST" ? await body(req, 2048) : null;
-    // Only the curated registry can supply dates. Never trust a target date
-    // from a study plan or a client-supplied list.
-    const dates = (
-      (await kvGet<string[]>("verified-sat-dates:v1")) ?? []
-    ).filter(
-      (day) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(day) &&
-        Number.isFinite(Date.parse(day)) &&
-        new Date(day).toISOString().slice(0, 10) === day,
-    );
+    const activityEpoch = initial.activityEpoch ?? initial.requestedAt;
     const fresh = async () => {
       const current = await loggedInAccount();
       if (current?.id !== actor.id || current.role !== actor.role)
         return denied();
       return guardianPermissions(await grant());
     };
+    if (params.get("summary") === "1") {
+      if (student || input) return denied();
+      const allowed = guardianPermissions(initial);
+      const summary = allowed.scores || allowed.activity
+        ? parentProgressSummary(await getWorkspace(learner))
+        : undefined;
+      return json({ summary: digest(summary, await fresh()) });
+    }
     if (
       !student &&
       input?.action === "preferences" &&
@@ -86,22 +87,26 @@ async function handle(req: NextRequest) {
     const board = await retryAtomicUpdate<FamilyBoardData, FamilyBoardData>(
       () => kvGet<FamilyBoardData>(key),
       async (old) => {
-        const next = old ?? { revision: "new", outbox: [] };
+        const next = old ?? { revision: "new", outbox: [], calendarEpoch: initial.calendarEpoch };
+        const reviews = await reviewedSatDates(storage);
+        const dates = [...reviews.keys()];
         const allowed = await fresh();
         const now = Date.now();
+        const withdrawn = reconcileBoard(next, allowed, initial.calendarEpoch, reviews, randomUUID());
         if (input)
           editBoard(
             next,
             input,
             student,
             allowed,
-            consent,
+            activityEpoch,
             dates,
             now,
             randomUUID(),
+            reviews,
           );
         const changed = !student && dispatch(next, allowed, now, dates);
-        return { result: next, next: changed || input ? next : undefined };
+        return { result: next, next: changed || withdrawn || input ? next : undefined };
       },
       (old, next) =>
         old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next),
@@ -115,16 +120,23 @@ async function handle(req: NextRequest) {
       board.outbox.some((n) => n.kind === "weekly")
     )
       summary = parentProgressSummary(await getWorkspace(learner));
+    // A registry withdrawal can race a long summary read just like revocation.
+    const reviews = await reviewedSatDates(storage);
+    if (board.exam && (await kvGet<FamilyBoardData>(key))?.revision !== board.revision)
+      reject("The exam or preferences changed. Reload family updates.", 409);
     const live = await fresh();
+    if (reconcileBoard(board, live, initial.calendarEpoch, reviews, randomUUID()))
+      reject("Exam sharing changed. Reload family updates.", 409);
     return json(
       boardView(
         board,
         student,
         live,
-        consent,
-        dates,
+        activityEpoch,
+        [...reviews.keys()],
         Date.now(),
         digest(summary, live),
+        reviews,
       ),
     );
   } catch (error) {

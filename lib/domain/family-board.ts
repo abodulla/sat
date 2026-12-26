@@ -46,11 +46,12 @@ export const defaults: Preferences = {
   quietTo: 8,
   urgent: false,
 };
-type Exam = { day: string; zone: string; id: string };
+type Exam = { day: string; zone: string; id: string; review?: string };
 type Notice = { kind: "weekly" | "exam"; key: string; at: number };
 type Card = { week: string; index: number; consent: string };
 export type FamilyBoardData = {
   revision: string;
+  calendarEpoch?: string;
   prefs?: Preferences;
   tasks?: boolean[];
   exam?: Exam;
@@ -64,13 +65,14 @@ export type BoardView = {
   tasks?: boolean[];
   exam?: Exam;
   dates?: string[];
+  reviews?: Record<string, string>;
   messages: string[];
   activity: boolean;
   promptChosen: boolean;
   celebrated: boolean;
 };
 function validZone(value: unknown): string {
-  if (typeof value !== "string" || !value || value.length > 80)
+  if (typeof value !== "string" || !value || value.length > 80 || /^[+-]/.test(value))
     reject("Choose a time zone.");
   try {
     return new Intl.DateTimeFormat("en-US", {
@@ -80,7 +82,7 @@ function validZone(value: unknown): string {
     reject("Choose a valid time zone.");
   }
 }
-function clock(now: number, zone: string) {
+export function clock(now: number, zone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: zone,
     year: "numeric",
@@ -126,6 +128,7 @@ export function editBoard(
   dates: string[],
   now: number,
   revision: string,
+  reviews?: ReadonlyMap<string, string>,
 ) {
   if (input.revision !== board.revision)
     reject("This family board changed. Reload before saving.", 409);
@@ -143,7 +146,8 @@ export function editBoard(
         urgent: toggle(input.urgent),
       };
       if (input.exam) {
-        if (!allowed.calendar || !board.exam || board.exam.id !== input.exam)
+        if (!allowed.calendar || !board.exam || board.exam.id !== input.exam ||
+          !dates.includes(board.exam.day) || board.exam.day <= clock(now, board.exam.zone).day)
           reject("Check the new test date before opting in.", 409);
         prefs.exam = board.exam.id;
       }
@@ -170,7 +174,10 @@ export function editBoard(
           input.confirm !== true
         )
           reject("Confirm a future published SAT date.");
-        board.exam = { day: input.day, zone, id: revision };
+        const review = reviews?.get(input.day);
+        if (review && input.review !== review)
+          reject("This date changed. Reload before confirming.", 409);
+        board.exam = { day: input.day, zone, id: revision, ...(review ? { review } : {}) };
       }
       if (board.prefs) delete board.prefs.exam;
       board.outbox = board.outbox.filter((n) => n.kind !== "exam");
@@ -250,6 +257,7 @@ export function boardView(
   dates: string[],
   now: number,
   digest: string,
+  reviews?: ReadonlyMap<string, string>,
 ): BoardView {
   const p = board.prefs;
   const week = clock(now, "UTC").week;
@@ -261,6 +269,10 @@ export function boardView(
     clock(now, board.exam.zone).day <= board.exam.day
       ? board.exam
       : undefined;
+  const earliest = clock(now, "Etc/GMT+12").day;
+  const upcoming = student && allowed.calendar
+    ? dates.filter(day => day > earliest).sort()
+    : undefined;
   const prompt = board.prompt?.week === week ? board.prompt : undefined;
   const achievement =
     allowed.activity &&
@@ -303,8 +315,32 @@ export function boardView(
       ? {
           tasks: board.tasks ?? prepTasks.map(() => false),
           exam,
-          dates: student ? dates : undefined,
+          dates: upcoming,
+          reviews: upcoming && reviews ? Object.fromEntries(upcoming.map(day => [day, reviews.get(day) ?? ""])) : undefined,
         }
       : {}),
   };
+}
+
+/** Calendar withdrawal is independent of changes to other sharing scopes.
+ * Invalidate old forms and opt-ins even if the same date is approved again. */
+export function reconcileBoard(
+  board: FamilyBoardData,
+  allowed: GuardianPermissions,
+  calendarEpoch: string | undefined,
+  dates: ReadonlyMap<string, string>,
+  revision: string,
+) {
+  const changed = board.calendarEpoch !== calendarEpoch;
+  const withdrawn = board.exam && (!allowed.calendar ||
+    dates.get(board.exam.day) !== (board.exam.review ?? ""));
+  if (!changed && !withdrawn && (allowed.calendar || !board.tasks)) return false;
+  if (changed || !allowed.calendar) delete board.tasks;
+  if (board.prefs) delete board.prefs.exam;
+  delete board.exam;
+  board.outbox = board.outbox.filter(n => n.kind !== "exam");
+  if (calendarEpoch) board.calendarEpoch = calendarEpoch;
+  else delete board.calendarEpoch;
+  board.revision = revision;
+  return true;
 }

@@ -15,7 +15,15 @@ export type Booking = {
   end: number;
   seats: number;
 };
+export type PlanningEditor = {
+  staffId: string;
+  connection: string;
+  expiresAt: number;
+  accepted: boolean;
+};
 export type Branch = {
+  editors?: PlanningEditor[];
+  planningHistory?: { actor: string; action: string; target?: string; at: number }[];
   horizon?: 7 | 14 | 30;
   preferencesRevision?: string;
   ownership?:import("./branch-review.ts").Ownership;

@@ -22,7 +22,7 @@ type Open = (
   assignment?: string,
   section?: ClassroomSection,
 ) => void;
-type Desk = { rooms: DeskRoom[]; pending: string[] };
+type Desk = { rooms: DeskRoom[]; pending: string[]; branches:{id:string; name:string; pending:string[]}[] };
 export const when = (d: string) =>
   new Date(d).toLocaleString("en-US", {
     dateStyle: "medium",
@@ -217,10 +217,11 @@ export function LessonDesk({
   const rooms =
     data?.rooms.filter(
       (r) =>
-        (!branch || r.branch === branch) && (!duty || r.scopes.includes(duty)),
+        (!branch || r.branchId === branch) && (!duty || r.scopes.includes(duty)),
     ) ?? [];
   const r = rooms.find((r) => r.id === chosen) ?? rooms[0];
   const center = role === "center";
+  const approvals = branch ? data?.branches.find(b=>b.id===branch)?.pending : data?.pending;
   return (
     <details
       className="card lesson-desk"
@@ -258,13 +259,8 @@ export function LessonDesk({
                         onChange={(e) => site(e.target.value)}
                       >
                         <option value="">All authorized branches</option>
-                        {Array.from(
-                          new Set(
-                            data.rooms.map((r) => r.branch).filter(Boolean),
-                          ),
-                        ).map((b) => (
-                          <option key={b}>{b}</option>
-                        ))}
+                        {data.branches.map(b=><option value={b.id} key={b.id}>{b.name}</option>)}
+                        {branch && !approvals && <option value={branch}>No longer available</option>}
                       </select>
                     </label>
                     <label>
@@ -302,10 +298,10 @@ export function LessonDesk({
               </div>
               {center && (
                 <p>
-                  {!branch && !duty && (
+                  {!duty && (
                     <>
                       Awaiting instructor confirmation ·{" "}
-                      {data.pending.join(", ") || "None"}
+                      {approvals?.join(", ") || "None"}
                       <br />
                     </>
                   )}

@@ -19,13 +19,18 @@ export function CenterAlerts({
     proposals: CenterProposalView[];
   }>(accountId, "/api/center/classrooms");
   const visible = links.flatMap((link) =>
-    (link.classrooms ?? []).map((room) => ({ ...room, instructor: link.id })),
+    (link.classrooms ?? [])
+      .filter((room) => !branch || room.branch?.id === branch)
+      .map((room) => ({ ...room, instructor: link.id })),
   );
   const alerts = centerConflicts(visible);
   const proposals = value?.proposals.filter(
     (p) =>
-      p.connectionApproved && links.some((link) => link.id === p.instructorId),
+      (!branch || p.proposedBranch?.id === branch) &&
+      p.connectionApproved &&
+      links.some((link) => link.id === p.instructorId),
   );
+  const pending = proposals?.filter((p) => p.status === "pending").length;
   return (
     <section
       className="card family-insight"
@@ -44,6 +49,7 @@ export function CenterAlerts({
           </p>
         ))
       )}
+      {!value && !error && <p role="status">Loading classroom approvals…</p>}
       {error && (
         <button
           type="button"
@@ -53,10 +59,10 @@ export function CenterAlerts({
           Retry approvals
         </button>
       )}
-      {!branch && proposals && (
-        <p>
-          {proposals.filter((p) => p.status === "pending").length} classrooms
-          awaiting instructor approval
+      {pending !== undefined && (
+        <p role="status">
+          {pending} {pending === 1 ? "classroom" : "classrooms"}{" "}
+          awaiting instructor approval{branch ? " for this branch" : ""}
         </p>
       )}
       {!overview &&

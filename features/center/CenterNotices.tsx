@@ -3,8 +3,15 @@ import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import { displayDateTime } from "@/lib/client/format";
 
-type Draft = { audience: string; kind: string; body: string; revision: string };
+type Draft = {
+  sessionId?: string;
+  audience: string;
+  kind: string;
+  body: string;
+  revision: string;
+};
 type Board = {
+  sessions?: { id: string; startsAt: string }[];
   counts?: { class: number; staff: number };
   revision?: string;
   branch?: string;
@@ -14,6 +21,7 @@ type Board = {
     audience: string;
     body: string;
     at: number;
+    startsAt?: string;
   }[];
 };
 export function CenterNotices({
@@ -27,6 +35,7 @@ export function CenterNotices({
     accountId,
     "/api/center/updates?room=" + roomId,
   );
+  const [kind, choose] = useState("notice");
   const [preview, show] = useState<Draft>();
   const [sent, setSent] = useState(false);
   if (error)
@@ -62,7 +71,10 @@ export function CenterNotices({
             setSent(false);
             show({
               body: String(data.get("body")).trim(),
-              kind: String(data.get("kind")),
+              kind,
+              ...(kind === "cancellation"
+                ? { sessionId: String(data.get("session")) }
+                : {}),
               audience: String(data.get("audience")),
               revision: value.revision!,
             });
@@ -81,12 +93,36 @@ export function CenterNotices({
           </label>
           <label>
             Update
-            <select name="kind" disabled={busy}>
+            <select
+              name="kind"
+              value={kind}
+              onChange={(e) => choose(e.target.value)}
+              disabled={busy}
+            >
               <option value="notice">Class notice</option>
               <option value="cancellation">Cancellation notice</option>
               <option value="bulletin">Weekly bulletin</option>
             </select>
           </label>
+          {kind === "cancellation" &&
+            (value.sessions?.length ? (
+              <label>
+                Cancelled session
+                <select name="session" required disabled={busy} defaultValue="">
+                  <option value="">Choose a session</option>
+                  {value.sessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {displayDateTime(s.startsAt)} · {s.id.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p>
+                Cancel a lesson in the schedule first. Only cancellations from
+                the last 30 days are available.
+              </p>
+            ))}
           <label>
             English update
             <textarea
@@ -101,7 +137,13 @@ export function CenterNotices({
             Share scheduling or enrollment information only. Leave out personal
             details. Weekly bulletins run Monday to Sunday in UTC.
           </p>
-          <button type="submit" disabled={busy} className="btn secondary">
+          <button
+            type="submit"
+            disabled={
+              busy || (kind === "cancellation" && !value.sessions?.length)
+            }
+            className="btn secondary"
+          >
             Preview update
           </button>
           {draft && (
@@ -112,6 +154,13 @@ export function CenterNotices({
                   ? counts.class + " learners"
                   : counts.staff + " staff"}
               </h4>
+              {value.sessions
+                ?.filter((s) => s.id === draft.sessionId)
+                .map((s) => (
+                  <p key={s.id}>
+                    Cancelled lesson · {displayDateTime(s.startsAt)}
+                  </p>
+                ))}
               <p style={{ whiteSpace: "pre-wrap" }}>{draft.body}</p>
               <button
                 type="button"
@@ -140,6 +189,9 @@ export function CenterNotices({
             {n.kind} · {n.audience === "class" ? "Learners" : "Staff"} ·{" "}
             {displayDateTime(n.at)}
           </strong>
+          {n.startsAt && (
+            <p>Cancelled lesson · {displayDateTime(n.startsAt)}</p>
+          )}
           <p style={{ whiteSpace: "pre-wrap" }}>{n.body}</p>
         </article>
       ))}

@@ -483,6 +483,10 @@ export async function selectPreviewRole(frame, role) {
   // Use the visible label target in the sandboxed frame, then verify both
   // the native selection and the associated workspace panel.
   const radio = frame.getByLabel(role, { exact: true });
+  // The modal's sandboxed frame can expose its DOM before Chromium
+  // finishes focusing it. Focus the native control before testing its label.
+  await radio.focus();
+  assert.ok(await radio.evaluate(control => document.activeElement === control), role + " preview must receive focus");
   await frame.locator("label").filter({ hasText: role }).click();
   assert.ok(await radio.isChecked(), role + " preview must be selected");
   await frame.getByRole("heading", { name: role, exact: true }).waitFor();

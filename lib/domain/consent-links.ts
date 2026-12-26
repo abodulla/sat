@@ -16,6 +16,9 @@ export type ConsentRecord = {
   scoreReminder?: number;
   shareAssignments?: boolean;
   meetingEpoch?: string;
+  /** Independent grant generations keep withdrawn reminders and achievements private. */
+  calendarEpoch?: string;
+  activityEpoch?: string;
   lastEmailAttemptAt?: string;
 };
 export type ConsentIndexEntry = {

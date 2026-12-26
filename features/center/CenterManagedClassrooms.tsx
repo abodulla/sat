@@ -1,4 +1,5 @@
 "use client";
+import { useBranchPreferences } from "./BranchPreferences";
 import { SponsoredSeats } from "@/features/center/SponsoredSeats";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, request } from "@/lib/client/api";
@@ -19,6 +20,8 @@ export function CenterManagedClassrooms({
   instructors: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const {value:sites}=useBranchPreferences(accountId);
+  const [branchId,setBranchId]=useState("");
   const [proposals, setProposals] = useState<CenterProposalView[]>([]);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -81,7 +84,7 @@ export function CenterManagedClassrooms({
     if (busy) return;
     let active = true;
     setLoading(true);
-    void request<{ proposals: CenterProposalView[] }>("/api/center/classrooms")
+    void request<{ proposals: CenterProposalView[] }>("/api/center/classrooms","GET",undefined,{accountId})
       .then((result) => {
         if (active) {
           setProposals(result.proposals);
@@ -104,7 +107,7 @@ export function CenterManagedClassrooms({
     return () => {
       active = false;
     };
-  }, [version, busy]);
+  }, [version, busy, accountId]);
   useEffect(() => {
     if (busy) return;
     let active = true;
@@ -153,12 +156,14 @@ export function CenterManagedClassrooms({
         instructorId: availableInstructorId,
         name,
         description,
-      });
+        branchId:branchId||undefined,
+      },{accountId});
       onToast(
         "Classroom proposed. The instructor must approve management before it is created.",
       );
       requestId.current = null;
       setName("");
+      setBranchId("");
       setDescription("");
       refresh();
     } catch (reason) {
@@ -275,6 +280,7 @@ export function CenterManagedClassrooms({
                 <h4>{item.name}</h4>
                 <p>
                   {item.instructorName} · {item.status}
+                  {item.status==="pending" && item.proposedBranch && " · "+item.proposedBranch.name}
                   {item.management
                     ? " · Management " + item.management.status
                     : ""}
@@ -364,6 +370,14 @@ export function CenterManagedClassrooms({
                 ))}
               </select>
             </label>
+            {!!sites?.branches.length && <label className="field">
+              Proposed branch
+              <select value={branchId} disabled={busy} onChange={e=>{setBranchId(e.target.value);requestId.current=null;}}>
+                <option value="">Unassigned</option>
+                {sites.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+              <small>Confirm placement in Center Calendar after approval.</small>
+            </label>}
             <label className="field">
               <span>New classroom name</span>
               <input

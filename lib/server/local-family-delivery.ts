@@ -1,6 +1,8 @@
 import type { KeyValueStore } from "./storage/types.ts";
 import { retryAtomicUpdate } from "../domain/atomic-update.ts";
-import { dispatch, type FamilyBoardData } from "../domain/family-board.ts";
+import { randomUUID } from "node:crypto";
+import { reviewedSatDates } from "./reviewed-sat-dates.ts";
+import { dispatch, reconcileBoard, type FamilyBoardData } from "../domain/family-board.ts";
 import {
   guardianPermissions,
   type ConsentRecord,
@@ -76,8 +78,7 @@ export async function deliverDue(store: KeyValueStore, now = Date.now) {
         () => store.get(key),
         async (board) => {
           if (!board?.prefs) return { result: 0 };
-          const dates =
-            (await store.get<string[]>("verified-sat-dates:v1")) ?? [];
+          const reviews = await reviewedSatDates(store);
           const live = await current();
           if (
             !live ||
@@ -86,9 +87,10 @@ export async function deliverDue(store: KeyValueStore, now = Date.now) {
           )
             return { result: 0 };
           const at = now();
-          if (!dispatch(board, guardianPermissions(live, at), at, dates))
-            return { result: 0 };
-          return { result: 1, next: board };
+          const allowed = guardianPermissions(live, at);
+          const withdrawn = reconcileBoard(board, allowed, live.calendarEpoch, reviews, randomUUID());
+          const sent = dispatch(board, allowed, at, [...reviews.keys()]);
+          return { result: sent ? 1 : 0, next: sent || withdrawn ? board : undefined };
         },
         (old, next) => store.compareAndSet(key, old, next),
       );

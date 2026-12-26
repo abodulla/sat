@@ -419,6 +419,16 @@ for (const stream of [app.stdout, app.stderr])
     output = (output + chunk).slice(-10000);
   });
 const cookieJars = new Map();
+function fixtureSessionKey(user) {
+  const token = cookieJars.get(user)?.split("=")[1];
+  assert.ok(token, "The isolated fixture must have a session cookie.");
+  return storagePrefix + "session:" + createHash("sha256").update(token).digest("hex");
+}
+function expireSession(user) {
+  const key = fixtureSessionKey(user);
+  assert.ok(expirations.get(key) > Date.now(), "Stored sessions need a TTL.");
+  expirations.set(key, Date.now() - 1);
+}
 async function request(
   path,
   { method = "GET", body, user = "guest", status = 200, ip,
@@ -749,15 +759,8 @@ async function runCore() {
   });
   assert.equal((await request("/api/auth/me",{user:"pending-email"})).user.setup.stage,"personalize","Password recovery preserves unfinished setup.");
   const sessionFixture = { method: "POST", ip: recoveryIp, body: { email: pendingEmail, password: recoveredPassword } };
-  function fixtureSessionKey(user) {
-    const token = cookieJars.get(user)?.split("=")[1];
-    assert.ok(token, "The isolated fixture must have a session cookie.");
-    return storagePrefix + "session:" + createHash("sha256").update(token).digest("hex");
-  }
   await request("/api/auth/login", { ...sessionFixture, user: "expiry-fixture" });
-  const expiringSession = fixtureSessionKey("expiry-fixture");
-  assert.ok(expirations.get(expiringSession) > Date.now(), "Stored sessions need a TTL.");
-  expirations.set(expiringSession, Date.now() - 1);
+  expireSession("expiry-fixture");
   await request("/api/workspace", { user: "expiry-fixture", status: 401 });
   await request("/api/auth/login", { ...sessionFixture, user: "logout-fixture" });
   const loggedOutSession = fixtureSessionKey("logout-fixture");
@@ -4408,7 +4411,7 @@ try {
     await (await import("./phase5-family.mjs")).verifyFamily(phase5);
     await (await import("./phase5-communication.mjs")).verifyCommunication(phase5);
     const { verifyAccountSettings } = await import("./test-phase-5.mjs");
-    await verifyAccountSettings({request,registerAccount,base,cookieJars,emailMessages,
+    await verifyAccountSettings({request,registerAccount,base,cookieJars,emailMessages,expireSession,
       interruptWrite: () => { failNextAccountWrite = true; }});
     if (process.env.SAT_BROWSER_TESTS === "1") {
       await (await import("./phase5-preview.mjs")).verifyPreview(base);

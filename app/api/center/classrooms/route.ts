@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
-import { body, fail, json, sameOrigin } from "@/lib/http";
+import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import { ApplicationError } from "@/lib/server/errors";
 import {
   listCenterProposals,
@@ -14,10 +14,12 @@ function failure(error: unknown) {
     ? fail(error.message, error.status)
     : fail("Center classroom records are temporarily unavailable.", 503);
 }
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in required.", 401);
+    const conflict=accountContextConflict(req,actor.id);
+    if(conflict)return conflict;
     if (actor.role !== "center")
       return fail("Only learning centers can open this workspace.", 403);
     return json(await listCenterProposals(actor));
@@ -30,6 +32,8 @@ export async function POST(req: NextRequest) {
   try {
     const actor = await loggedInAccount();
     if (!actor) return fail("Sign in required.", 401);
+    const conflict=accountContextConflict(req,actor.id);
+    if(conflict)return conflict;
     if (actor.role !== "center")
       return fail("Only learning centers can manage classroom proposals.", 403);
     const input = await body(req, 4096);

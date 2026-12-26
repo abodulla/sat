@@ -38,6 +38,7 @@ export function FamilySharing() {
     <section
       className={styles.preview}
       id="sharing-preview"
+      tabIndex={-1}
       aria-labelledby="sharing-title"
     >
       <div>
@@ -93,7 +94,7 @@ export function FamilySharing() {
           <button type="button" aria-pressed={prediction === false} onClick={() => predict(false)}>No</button>
         </fieldset>
         {prediction !== undefined && <p>
-          {prediction ? "Attendance stays visible." : "Correct. Attendance stays visible."}
+          {prediction ? "Turning off scores leaves attendance visible." : "Correct. Attendance stays visible."}
           {" "}Each permission works independently for each guardian. Try changing Scores and Attendance.
         </p>}
       </div>

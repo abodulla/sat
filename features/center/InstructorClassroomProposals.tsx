@@ -152,6 +152,7 @@ export function InstructorClassroomProposals({
               <h4>{item.name}</h4>
               <p>
                 {item.centerName} · {item.status}
+                {item.status==="pending" && item.proposedBranch && " · Proposed branch: "+item.proposedBranch.name}
               </p>
               {item.description && <p>{item.description}</p>}
               {(item.status==="pending"||item.management) && <fieldset id={"grant-"+item.id}>

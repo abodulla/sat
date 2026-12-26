@@ -19,6 +19,7 @@ import {
 import { validateTeacherFeedback } from "./teacher-feedback.ts";
 import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import {
+  rememberCancellation,
   hasCenterEnrollmentConsent,
   managementScopes,
 } from "./center-management.ts";
@@ -401,6 +402,7 @@ export function amend(
     const removed = new Set(affected.map((e) => e.id));
     let events = (room.events ?? []).filter((e) => !removed.has(e.id));
     if (action === "cancel") {
+      for (const session of affected) rememberCancellation(room, session, now);
       b.sessions = b.sessions.filter((s) => !removed.has(s.id));
       room.events = events;
       b.makeups = b.makeups.filter((m) => m.accepted || !removed.has(m.event));

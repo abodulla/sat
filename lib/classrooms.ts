@@ -34,6 +34,7 @@ import { operationId } from "./server/operation-id";
 import { ApplicationError } from "./server/errors";
 import {
   managementScopes,centerJoinConsent,
+  rememberCancellation,
   hasCenterEnrollmentConsent,
   type CenterJoinPreview,
 } from "./domain/center-management";
@@ -787,6 +788,7 @@ export async function mutateClassroomEvent(
     if(action==="delete"){
       if(!previous.some(event=>event.id===targetId))
         throw new ApplicationError("Calendar event not found.",404);
+      if(linked)rememberCancellation(room,linked);
       room.events=previous.filter(event=>event.id!==targetId);
       return {changed:true,result:{id:generatedId}};
     }

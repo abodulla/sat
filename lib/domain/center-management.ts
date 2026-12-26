@@ -8,6 +8,16 @@ export type CenterScope = typeof centerScopes[number];
 export function managementScopes(room:Classroom):readonly CenterScope[]{
   return room.centerManagement?.status==="active" && activeAt(room.centerManagement) ? room.centerManagement.scopes??centerScopes : [];
 }
+// Keep only identifiers and times, in the same conditional write as the cancellation.
+// A later management grant cannot inherit a previous grant's cancellations.
+export function rememberCancellation(room: Classroom, event: NonNullable<Classroom["events"]>[number], now = Date.now()) {
+  if (event.kind !== "lesson" || !room.centerManagement || !managementScopes(room).includes("schedule")) return;
+  const management = room.centerManagement.revision;
+  room.cancelledSessions = [
+    {id:event.id, startsAt:event.startsAt, cancelledAt:now, management},
+    ...(room.cancelledSessions ?? []).filter(s => s.management === management && now-s.cancelledAt < 30 * 86400000 && s.id !== event.id),
+  ].slice(0,100);
+}
 /** A connection lets the center propose classes. Only a classroom grant shares reports. */
 export function canReport(room: Classroom, centerId: string) {
   return (
@@ -16,6 +26,7 @@ export function canReport(room: Classroom, centerId: string) {
   );
 }
 export type CenterClassroomProposal = Window & {
+  proposedBranch?: {id:string;name:string};
   scopes?:CenterScope[];
   id: string;
   centerId: string;

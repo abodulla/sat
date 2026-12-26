@@ -48,7 +48,11 @@ const TITLE: Record<ParentScreen, string> = {
   assignments: "Assignment Overview",
   notifications: "Family Notifications",
 };
-export function ParentWorkspace({
+export function ParentWorkspace(props: Parameters<typeof FamilyView>[0]) {
+  // An account change must discard invitation drafts, filters, and pending exports.
+  return <FamilyView key={props.accountId} {...props} />;
+}
+function FamilyView({
   accountId,
   screen,
   selectedId,
@@ -77,11 +81,13 @@ export function ParentWorkspace({
     () => links.filter((item) => item.status === "approved" && item.progress), [links],
   );
   useEffect(() => {
-    if (!loading && !loadFailed && links.length && !connected.some((item) => item.id === selectedId))
-      setSelectedId(connected[0]?.id ?? "");
-  }, [links.length,connected, loading, loadFailed, selectedId, setSelectedId]);
-  const child =
-    connected.find((item) => item.id === selectedId) ?? connected[0] ?? null;
+    if (!loading && !loadFailed && !selectedId && connected.length)
+      setSelectedId(connected[0].id);
+  }, [connected, loading, loadFailed, selectedId, setSelectedId]);
+  // Never silently replace a revoked learner with a sibling in an open report.
+  const child = selectedId
+    ? connected.find((item) => item.id === selectedId)
+    : connected[0];
   const progress = child?.progress;
   const scores = progress?.recordedTests !== undefined;
   const activity = progress?.practiceSessions !== undefined;
@@ -92,7 +98,7 @@ export function ParentWorkspace({
     setExporting(true);
     try {
       const report = await request<{ csv: string }>("/api/account/report", "POST", { studentId }, {
-        accountId: accountId ?? undefined,
+        accountId: accountId ?? undefined, timeoutMs: 15000,
       });
       const original = connected.find(item => item.id === studentId);
       const current = original && await familyViewCurrent([original], accountId ?? undefined);
@@ -148,7 +154,7 @@ export function ParentWorkspace({
                   assignments:
                     "Assignment summaries require separate permission from the selected learner.",
                   notifications:
-                    "Track invitations and changes to sharing permissions.",
+                    "Review updates and reminders for the selected learner and track family connection requests.",
                 } satisfies Record<ParentScreen, string>
               )[screen]}
           </p>
@@ -201,6 +207,7 @@ export function ParentWorkspace({
                     value={child?.id ?? ""}
                     onChange={(e) => { selection.current++; setSelectedId(e.target.value); }}
                   >
+                    {!child && <option value="" disabled>Choose another learner</option>}
                     {connected.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name ? `${item.name} · ${item.email}` : item.email}
@@ -208,6 +215,7 @@ export function ParentWorkspace({
                     ))}
                   </select>
                 </label>
+                {!child && <p role="status">The previous connection is no longer available. Select a learner to continue.</p>}
                 <button
                   type="button"
                   className="btn ghost"
@@ -282,7 +290,7 @@ export function ParentWorkspace({
                     <strong>{progress.latestScore?.score ?? "—"}</strong>
                     <span>
                       {progress.latestScore
-                        ? "Recorded " + progress.latestScore.date
+                        ? "Recorded " + displayDate(progress.latestScore.date)
                         : "No test recorded"}
                     </span>
                   </div>}
@@ -496,11 +504,21 @@ export function ParentWorkspace({
             )}
           </>
         )}
-      {screen==="notifications"&&!loading&&!loadFailed&&connected.map(c=>c.updates?.length?<section key={c.id} className="card family-insight"><h3>Classroom updates · {c.name}</h3>{c.updates.map(u=><p key={u.id}>{u.title} · {u.body} · {displayDateTime(u.at)}</p>)}</section>:null)}
+
       {screen === "notifications" && !loading && !loadFailed && (
         <>
           {connected.length>0&&<WeeklyReminder/>}
-          {connected.map(learner => <FamilyReminders key={learner.id} learner={learner} />)}
+          {child && (
+            <>
+              <FamilyReminders key={child.id} learner={child} />
+              <section className="card family-insight">
+                <h3>Classroom updates · {child.name || child.email}</h3>
+                {child.updates?.length ? child.updates.map(u => (
+                  <p key={u.id}>{u.title} · {u.body} · {displayDateTime(u.at)}</p>
+                )) : <p>No classroom updates shared.</p>}
+              </section>
+            </>
+          )}
           <section className="card family-insight">
             <h3>
               <ShieldCheck size={19} /> Family privacy & connection notices
@@ -523,13 +541,13 @@ export function ParentWorkspace({
                   </span>
                 </div>
               ))}
-              {connected.filter(c=>c.permissions?.scores).map(c=><form key={c.id} className="field"
-                onSubmit={e=>{e.preventDefault();void mutate("score-reminder",{targetId:c.id,expected:c.updatedAt,at:c.scoreReminder?null:Date.parse(String(new FormData(e.currentTarget).get("due")))});}}>
-                <strong>Score reminder · {c.name}</strong>
-                {c.scoreReminder ? <p role="status">{c.reminderDue?"Latest score: "+(c.progress?.latestScore?.score??"No score recorded"):"Scheduled for "+displayDateTime(c.scoreReminder)}</p> :
+              {child?.permissions?.scores && <form key={child.id} className="field"
+                onSubmit={e=>{e.preventDefault();void mutate("score-reminder",{targetId:child.id,expected:child.updatedAt,at:child.scoreReminder?null:Date.parse(String(new FormData(e.currentTarget).get("due")))});}}>
+                <strong>Score reminder · {child.name}</strong>
+                {child.scoreReminder ? <p role="status">{child.reminderDue?"Latest score: "+(child.progress?.latestScore?.score??"No score recorded"):"Scheduled for "+displayDateTime(child.scoreReminder)}</p> :
                 <label>Show in Family Notifications at (local time)<DateInput withTime name="due" required /></label>}
-                <button type="submit" disabled={busy} className="btn secondary small">{c.scoreReminder?"Clear reminder":"Schedule reminder"}</button>
-              </form>)}
+                <button type="submit" disabled={busy} className="btn secondary small">{child.scoreReminder?"Clear reminder":"Schedule reminder"}</button>
+              </form>}
               {links
                 .filter((l) => l.status !== "approved")
                 .map((l) => (

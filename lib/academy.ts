@@ -101,6 +101,7 @@ export interface Classroom {
   permissionHistory?: import("./domain/permissions.ts").PermissionEvent[];
   teachingGrants?: import("./domain/permissions.ts").TeachingGrant[];
   resolutions?: RelationshipDecision[];
+  cancelledSessions?: {id:string; startsAt:string; cancelledAt:number; management:string}[];
   centerStaff?: import("./domain/center-management.ts").StaffDuty[];
   capacity?:number;
   id: string;

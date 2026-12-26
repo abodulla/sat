@@ -388,7 +388,7 @@ test("linked guides follow the current menu, including role restrictions on shar
   }
 });
 
-test("meeting, booking and permission guides lead to the right role's page", () => {
+test("reporting, meeting, booking and permission guides lead to the right role's page", () => {
   const cases = [
     ["student", "office hours", "student-teachers"],
     ["student", "set expiry", "student-parent-access"],
@@ -396,6 +396,10 @@ test("meeting, booking and permission guides lead to the right role's page", () 
     ["parent", "book family meeting", "parent-calendar"],
     ["center", "reserve room", "center-calendar"],
     ["admin", "actor reference", "admin-activity"],
+    ["admin", "daily activity", "admin-analytics"],
+    ["center", "classroom report csv", "center-reports"],
+    ["parent", "download progress report", "parent-progress"],
+    ["instructor", "filtered gradebook", "instructor-gradebook"],
   ] as const;
   for (const [role, query, destination] of cases) {
     const pages = new Map(navigationForRole(role).flatMap(group =>

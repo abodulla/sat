@@ -1013,6 +1013,17 @@ export async function runSatBrowserAcceptance({
     await teacher.locator(".gradebook-table tbody tr").filter({hasText:quizTitle})
       .getByRole("button",{name:"Edit feedback"}).waitFor();
 
+    const report = teacher.locator(".gradebook-shell");
+    const reportLink = report.getByRole("link", { name: "Export filtered CSV" });
+    assert.match(await reportLink.getAttribute("href"), /feedbackStatus=provided/);
+    await report.getByRole("combobox", {name: "Submission status"}).selectOption("pending");
+    await report.getByText("No results match these filters.").waitFor();
+    assert.equal(await reportLink.count(), 0);
+    await report.getByRole("button", { name: "Clear filters" }).press("Enter");
+    assert.ok(!(await reportLink.getAttribute("href")).includes("?"));
+    assert.deepEqual(await report.locator("select").evaluateAll(fields => fields.map(field => field.value)),
+      ["", "", "", ""]);
+
     await student.reload({ waitUntil: "domcontentloaded" });
     await student.getByRole("navigation", { name: "Main navigation" })
       .getByRole("button", { name: "Overview", exact: true }).click();

@@ -183,6 +183,32 @@ export const HELP_TOPICS: readonly {
           "In Calendar, open Rooms and reservations. Choose a managed classroom and a scheduled session. Select an available room and choose Reserve and show on class calendar. For a separate booking, enter the time and seats needed, then choose Reserve room.",
       },
       {
+        destination: "instructor-gradebook",
+        question: "How do I export a filtered gradebook?",
+        answer:
+          "Open Gradebook and choose a classroom. Filter by student, activity, submission status or feedback. Export filtered CSV includes every matching record, even beyond the rows on screen. Use Clear filters to return to the full class. Keep the file private.",
+      },
+      {
+        destination: "parent-progress",
+        question: "How do I download a progress report for one learner?",
+        answer:
+          "In Child Progress, select the learner and choose Export progress report. The student must share scores or study activity. If sharing changes, refresh and check the selected learner before trying again. Keep downloaded files private.",
+      },
+      {
+        destination: "center-reports",
+        question: "How do I read a classroom report?",
+        keywords: "branch totals seats",
+        answer:
+          "In Reports, filter by branch or classroom. Instructors approve reporting separately for each class. The table groups totals by instructor. Export CSV gives one row per classroom. A student enrolled in two classes counts as two seats. Grade summaries require at least three graded learners in a class.",
+      },
+      {
+        destination: "admin-analytics",
+        question: "What does daily activity count?",
+        keywords: "platform usage events",
+        answer:
+          "In Platform Analytics, choose the last 7 or 30 days and expand Daily activity. Each row breaks down the three event totals by UTC day. A person can generate several events. Today is still in progress.",
+      },
+      {
         destination: "admin-activity",
         question: "Where can I check a permission change?",
         keywords: "audit log actor history",
@@ -292,7 +318,7 @@ export const HELP_TOPICS: readonly {
         destination: "question-bank",
         question: "How do I practice a skill from Question Bank?",
         answer:
-          "Choose a subject, topic, difficulty and skill, then choose Set up practice. Text search only filters the bank. A narrow filter can give you fewer questions than your limit. Submit before leaving Practice to save the result.",
+          "Use Set up practice for the current filters or Practice skill for the skill on one question. Both keep the difficulty you chose. Text search only filters the bank. Your set can be shorter than the limit if fewer questions match.",
       },
       {
         destination: "methodology",

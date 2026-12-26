@@ -379,7 +379,7 @@ export function navigationForRole(
             id: "admin-analytics",
             label: "Platform Analytics",
             icon: BarChart3,
-            keywords: "platform metrics analytics usage",
+            keywords: "platform metrics analytics usage events daily activity",
           },
           {
             id: "admin-integrations",
@@ -462,7 +462,7 @@ export function navigationForRole(
             id: "instructor-gradebook",
             label: "Gradebook",
             icon: ListChecks,
-            keywords: "submissions grading scores",
+            keywords: "submissions grading scores export filtered gradebook csv",
           },
           {
             id: "instructor-feedback",
@@ -534,7 +534,7 @@ export function navigationForRole(
             id: "parent-progress",
             label: "Child Progress",
             icon: ChartPie,
-            keywords: "practice tests accuracy progress",
+            keywords: "practice tests accuracy progress download report",
           },
           {
             id: "parent-calendar",
@@ -619,7 +619,7 @@ export function navigationForRole(
             id: "center-reports",
             label: "Reports",
             icon: FileSpreadsheet,
-            keywords: "attendance export compliance reports",
+            keywords: "attendance export csv compliance reports classroom branch totals seats",
           },
           {
             id: "center-notifications",

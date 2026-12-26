@@ -3745,6 +3745,7 @@ async function runCore() {
     { user: "student" },
   );
   assert.equal(scopedBank.total, 14);
+  assert.equal(scopedBank.skillTotals.probability, scopedBank.total, "Pagination must not limit skill practice");
   assert.equal(scopedBank.nextOffset, 2);
   const nextPage = await request(
     "/api/questions?view=bank&section=math&skill=probability&difficulty=all&count=2&offset=2",
@@ -3765,6 +3766,7 @@ async function runCore() {
   assert.equal(search.total, 0);
   const specific = await request("/api/questions?view=bank&section=all&q=" + encodeURIComponent("exactly one is square"), { user: "student" });
   assert.equal(specific.total, 1);
+  assert.equal(specific.skillTotals.probability, scopedBank.total, "A card uses its full eligible skill pool");
   const explanationPath = "/api/questions/" + specific.questions[0].id + "/explanation";
   await request(explanationPath, { status: 401 });
   await request(explanationPath, { user: "teacher", status: 403 });

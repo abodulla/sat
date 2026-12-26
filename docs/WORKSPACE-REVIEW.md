@@ -2,6 +2,28 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
+## Reporting and filtered practice
+
+Base revision `7fce62b` on `dev-compined-workspaces` already included all 12 public routes, both workspace layouts and Help. Use the existing pages for reports. The role filter in Help and page search now lead to the same authorized destinations.
+
+| Workspace | Search phrase | Expected behavior |
+| --- | --- | --- |
+| Student | Question Bank | Practice skill opens the card’s skill with the selected difficulty and a five-question limit. The available count excludes held items and ignores text search and page size. Set up practice still uses the broader filters. |
+| Instructor | filtered gradebook | Clear filters resets the student, activity, submission and feedback fields together. The CSV follows the filters, including matches beyond the rows on screen. Unavailable selections are identified and empty results have no export action. |
+| Parent | download progress report | Child Progress exports the selected learner’s shared data. In Assignment Overview, Submitted includes late work, matching the summary. Use the on-time or late filter to separate them. |
+| Learning center | classroom report CSV | Reports distinguishes classrooms by instructor and branch. Without a current classroom grant, the page explains what is missing and keeps downloads disabled. The table groups records by instructor and the CSV has one row per shared class. |
+| Administrator | daily activity | Platform Analytics uses the existing 30 days of aggregate events. Select 7 or 30 days to update the totals and expand daily counts by event type. Dates use UTC and include the current partial day. Counts cannot identify distinct users. |
+
+The change preserves invitation-only registration, separate sharing grants, classroom-specific approvals, the entitlement checks on downloads, exam isolation and the closed checkout and community settings. Same-name instructor grouping already uses an opaque per-learner identifier. Only the file checksum for the bank query changed in the review register. The question inventory, answer keys and scoring are unchanged.
+
+### Local validation of the reporting changes
+
+- Node 24.22.3, Next.js 15.5.29 and Playwright 1.56.1. Typecheck, all 818 unit tests, production build, isolated API integration and local authentication with Chromium passed. The production dependency audit found no vulnerabilities. The source audit identified 11 advisory candidates.
+- The client scan checked 150 browser assets against 1,539 protected explanations. The content register check passed with 2,046 records. The 144 missing legacy rights declarations still need human review.
+- Both Chromium workers ran against isolated fixtures. The first core run stopped at a stale Help link count. The role menus now have 20 student, 5 instructor, 10 parent, 5 center and 5 administrator contextual Help actions. The resumed core checks and the other worker passed. Coverage included 12 public routes, 1,024 workspace viewport checks, both designs, keyboard navigation, scoped exports, permission withdrawal, the 98-question exam, compact exams, saved results, recovery and simulated billing.
+- Screenshots included classroom reports, late work, the gradebook, Help and the Question Bank. At 320 px some admin totals touched their labels. After adjusting the layout, a fresh build, typecheck, asset scan and focused Chromium test passed. The test compared both periods with the analytics API, checked spacing at 320 px and checked page width at 320, 390, 820 and 1440 px.
+- These checks do not establish hosted service availability. The family reminder date registry still needs reviewed dates. The private beta, community and checkout remain closed. College Board blocked the external timing check with HTTP 403. The exam checks cover the SAT Studio simulator.
+
 ## Finding family and classroom tools
 
 The clean base was `41cc631`. It already had 12 public pages, including Help, pricing, privacy, terms and refunds. Its 68 menu positions cover the five account roles. Keep Help as the shared destination for instructions and support. A separate contact page would duplicate the configured contact and signed-in support requests.

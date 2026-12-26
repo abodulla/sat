@@ -27,6 +27,15 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
   if(assignmentId)query.set("assignmentId",assignmentId);
   if(status)query.set("status",status);
   if(feedbackStatus)query.set("feedbackStatus",feedbackStatus);
+  const selectedStudentMissing = studentId && !room.members.some(member => member.id === studentId);
+  const selectedActivityMissing = assignmentId && !room.assignments.some(item => item.id === assignmentId);
+  function clearFilters() {
+    setStudentId("");
+    setAssignmentId("");
+    setStatus("");
+    setFeedbackStatus("");
+    setVisible(60);
+  }
   const downloadUrl = `/api/classrooms/${encodeURIComponent(room.id)}/report${query.size?"?"+query.toString():""}`;
 
   if(room.role!=="teacher")return null;
@@ -40,19 +49,22 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
             <p className="muted">Filter classroom results and export a private CSV report.</p>
           </div>
         </div>
-        <a className="btn secondary gradebook-export" href={downloadUrl}>
+        {rows.length > 0 && <a className="btn secondary gradebook-export" href={downloadUrl}>
           <Download size={16}/> Export filtered CSV
-        </a>
+        </a>}
       </div>
       <p className="gradebook-privacy"><ShieldCheck size={15}/>
         Only the classroom instructor can view or download these student results. Missing submissions are not graded as incorrect.
       </p>
       <div className="gradebook-filters" aria-label="Report filters">
-        <div className="gradebook-filter-heading"><Filter size={16}/> Filter results</div>
+        <div className="gradebook-filter-heading"><Filter size={16}/> Filter results
+          <button type="button" className="btn secondary small" disabled={!query.size} onClick={clearFilters}>Clear filters</button>
+        </div>
         <label className="field">
           <span>Student</span>
           <select value={studentId} onChange={event=>{setStudentId(event.target.value);setVisible(60);}}>
             <option value="">All students</option>
+            {selectedStudentMissing && <option disabled value={studentId}>Student unavailable</option>}
             {room.members.map(student=><option key={student.id} value={student.id}>{student.name}</option>)}
           </select>
         </label>
@@ -60,6 +72,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
           <span>Activity</span>
           <select value={assignmentId} onChange={event=>{setAssignmentId(event.target.value);setVisible(60);}}>
             <option value="">All activities</option>
+            {selectedActivityMissing && <option disabled value={assignmentId}>Activity unavailable</option>}
             {room.assignments.map(activity=><option key={activity.id} value={activity.id}>{activity.title}</option>)}
           </select>
         </label>
@@ -67,7 +80,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
           <span>Submission status</span>
           <select value={status} onChange={event=>{setStatus(event.target.value as GradebookStatus | "");setVisible(60);}}>
             <option value="">All statuses</option>
-            <option value="submitted">Submitted</option>
+            <option value="submitted">Submitted on time</option>
             {["late","missing","excused","incomplete","ungraded","saved"].map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}<option value="overdue">Overdue</option>
             <option value="pending">Not due / unscheduled</option>
           </select>
@@ -83,12 +96,15 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
           </select>
         </label>
       </div>
+      {(selectedStudentMissing || selectedActivityMissing) && (
+        <p role="alert">The selected student or activity is no longer available. Clear filters to see current records.</p>
+      )}
       <div className="gradebook-metrics" aria-label="Filtered gradebook summary">
-        <div><strong>{counts.total}</strong><span>Student–activity records</span></div>
-        <div><strong>{counts.submitted}</strong><span>Submitted</span></div>
+        <div><strong>{counts.total}</strong><span>Matching records</span></div>
+        <div><strong>{counts.submitted}</strong><span>Submitted on time</span></div>
         <div><strong>{counts.overdue}</strong><span>Overdue</span></div>
         {Object.entries(counts).filter(([key])=>!["total","submitted","overdue","pending"].includes(key)).map(([key,n])=><div key={key}><strong>{n}</strong><span>{key}</span></div>)}
-        <div><strong>{counts.pending}</strong><span>Not yet due</span></div>
+        <div><strong>{counts.pending}</strong><span>Not due or unscheduled</span></div>
       </div>
       {room.members.length===0 || room.assignments.length===0 ? (
         <div className="gradebook-empty">
@@ -104,7 +120,7 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
         <>
           <div className="gradebook-table-wrap" tabIndex={0} role="region" aria-label="Scrollable gradebook">
             <table className="gradebook-table">
-              <caption>Gradebook results for {room.members.length} enrolled learners and {room.assignments.length} activities</caption>
+              <caption>Showing {Math.min(visible, rows.length)} of {rows.length} matching records</caption>
               <thead><tr>
                 <th scope="col">Student</th><th scope="col">Activity</th><th scope="col">Status</th>
                 <th scope="col">Result</th><th scope="col">Accuracy</th>

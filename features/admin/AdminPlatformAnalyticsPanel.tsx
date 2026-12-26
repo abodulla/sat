@@ -5,6 +5,8 @@ import { Activity, BarChart3, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 
+import { displayDate, fmt } from "@/lib/client/format";
+import styles from "./PlatformActivity.module.css";
 import { ProviderCosts } from "./ProviderCosts";
 import type { CostReport } from "@/lib/domain/provider-cost";
 
@@ -39,6 +41,7 @@ const ROLE_LABELS = [
 ] as const;
 
 export function AdminPlatformAnalyticsPanel() {
+  const [days, setDays] = useState(30);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,7 +72,6 @@ export function AdminPlatformAnalyticsPanel() {
         <div className="card-title">
           <div>
             <h3><BarChart3 size={19} /> Platform overview</h3>
-            <p className="muted">Live aggregate counts from the administrative account and classroom indexes.</p>
           </div>
           <button className="btn secondary small" type="button" disabled={loading}
             onClick={() => setRevision((value) => value + 1)}>
@@ -79,7 +81,7 @@ export function AdminPlatformAnalyticsPanel() {
         {error && <Alert>{error}</Alert>}
         {loading ? <p className="muted" role="status">Loading aggregate analytics…</p> : report ? (
           <>
-            <div className="role-operation-metrics">
+            <div className={styles.totals}>
               <div><span><Users size={14} /> Indexed accounts</span><strong>{report.accounts.indexedTotal}</strong></div>
               <div><span>Indexed classrooms</span><strong>{report.classrooms.indexedTotal}</strong></div>
             </div>
@@ -92,25 +94,7 @@ export function AdminPlatformAnalyticsPanel() {
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 18 }}>
-              <h4><Activity size={16} /> Usage events · last {report.activity.windowDays} days</h4>
-              <div className="role-operation-metrics">
-                <div><span>Successful sign-ins</span><strong>{report.activity.totals.signIns}</strong></div>
-                <div><span>Workspace saves</span><strong>{report.activity.totals.workspaceSaves}</strong></div>
-                <div><span>Practice grading</span><strong>{report.activity.totals.practiceGrades}</strong></div>
-              </div>
-              <p className="muted">{report.activity.note}</p>
-              <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
-                <h4>Daily activity · last 7 days</h4>
-                {report.activity.daily.slice(-7).map((day) => (
-                  <div className="role-operation-row" key={day.date}>
-                    <span>{new Date(day.date + "T00:00:00").toLocaleDateString("en-US")}</span>
-                    <strong>{day.events["sign-in"] + day.events["workspace-save"] + day.events["practice-grade"]} events</strong>
-                  </div>
-                ))}
-              </div>
-              <p className="notice">These are event counts, not unique active users or time spent studying.</p>
-            </div>
+            <PlatformActivity activity={report.activity} days={days} onDays={setDays} />
             <small className="muted">Generated {new Date(report.generatedAt).toLocaleString("en-US")}</small>
           </>
         ) : null}
@@ -124,5 +108,60 @@ export function AdminPlatformAnalyticsPanel() {
         </section>
       )}
     </div>
+  );
+}
+
+
+function PlatformActivity({activity, days, onDays}: {
+  activity: AnalyticsReport["activity"];
+  days: number;
+  onDays: (value: number) => void;
+}) {
+  const daily = activity.daily.slice(-days).reverse();
+  const { signIns, workspaceSaves, practiceGrades } = days === activity.windowDays
+    ? activity.totals
+    : daily.reduce((totals, {events}) => ({
+        signIns: totals.signIns + events["sign-in"],
+        workspaceSaves: totals.workspaceSaves + events["workspace-save"],
+        practiceGrades: totals.practiceGrades + events["practice-grade"],
+      }), {signIns: 0, workspaceSaves: 0, practiceGrades: 0});
+
+  return (
+    <section className={styles.activity} aria-label="Usage events">
+      <div className={styles.controls}>
+        <h4><Activity size={16} aria-hidden="true" /> Usage events</h4>
+        <select aria-label="Activity period" value={days} onChange={event => onDays(Number(event.target.value))}>
+          <option value={7}>Last 7 days</option>
+          <option value={activity.windowDays}>Last {activity.windowDays} days</option>
+        </select>
+      </div>
+      <div aria-live="polite">
+        {daily.length > 0 && <p className="muted">
+          {displayDate(daily[daily.length - 1].date)} – {displayDate(daily[0].date)} UTC · Includes today so far
+        </p>}
+        <div className={styles.totals}>
+          <div><span>Successful sign-ins</span><strong>{fmt(signIns)}</strong></div>
+          <div><span>Workspace saves</span><strong>{fmt(workspaceSaves)}</strong></div>
+          <div><span>Practice grading</span><strong>{fmt(practiceGrades)}</strong></div>
+        </div>
+      </div>
+      <p className="muted">Each event counts separately. One person can generate several events.</p>
+      {signIns + workspaceSaves + practiceGrades === 0 && <p role="status">No events recorded during this period.</p>}
+      <details>
+        <summary>Daily activity · last {days} days</summary>
+        <ol className={styles.daily}>
+          {daily.map(({date, events}) => (
+            <li key={date}>
+              <time dateTime={date}>{displayDate(date)}</time>
+              <dl>
+                <div><dt>Sign-ins</dt><dd>{fmt(events["sign-in"])}</dd></div>
+                <div><dt>Workspace saves</dt><dd>{fmt(events["workspace-save"])}</dd></div>
+                <div><dt>Practice grading</dt><dd>{fmt(events["practice-grade"])}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
   );
 }

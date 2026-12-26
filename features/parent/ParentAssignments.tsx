@@ -3,6 +3,11 @@ import {DateInput} from "@/components/molecules/DateInput";
 import { useState } from "react";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import type { ConsentLink } from "@/features/connections/types";
+import type { ParentAssignmentSummary } from "@/lib/domain/consent-summaries";
+
+function submitted(item: ParentAssignmentSummary) {
+  return item.status === "submitted" || item.status === "late";
+}
 
 function timestamp(value: string | null) {
   if (!value) return "No deadline";
@@ -43,39 +48,41 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
       </section>
     );
   const assignments = child.assignments ?? [];
-  const filtered = invalidDate ? [] : assignments.filter(
-    (item) =>
-      (!until||Boolean(item.dueAt&&Date.parse(item.dueAt)<=new Date(until+"T23:59:59.999").getTime()))&& (status === "all" || item.status === status) &&
-      (item.title + " " + item.roomName)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
+  const deadline = until ? new Date(until + "T23:59:59.999").getTime() : null;
+  const search = query.trim().toLowerCase();
+  const filtered = invalidDate ? [] : assignments.filter((item) => {
+    if (deadline !== null && !(item.dueAt && Date.parse(item.dueAt) <= deadline)) return false;
+    if (!(item.title + " " + item.roomName).toLowerCase().includes(search)) return false;
+    if (status === "submitted") return submitted(item);
+    if (status === "on-time") return item.status === "submitted";
+    return status === "all" || item.status === status;
+  });
   return (
     <>
-      <div className="family-stat-grid assignment-totals">
-        <div className="card">
-          <small>Classroom assignments</small>
-          <strong>{assignments.length}</strong>
+      {assignments.length > 0 && (
+        <div className="family-stat-grid assignment-totals">
+          <div className="card">
+            <small>Classroom assignments</small>
+            <strong>{assignments.length}</strong>
+          </div>
+          <div className="card">
+            <small>Submitted</small>
+            <strong>{assignments.filter(submitted).length}</strong>
+          </div>
+          <div className="card">
+            <small>Pending</small>
+            <strong>
+              {assignments.filter((item) => item.status === "pending").length}
+            </strong>
+          </div>
+          <div className="card">
+            <small>Overdue</small>
+            <strong>
+              {assignments.filter((item) => item.status === "overdue").length}
+            </strong>
+          </div>
         </div>
-        <div className="card">
-          <small>Submitted</small>
-          <strong>
-            {assignments.filter((item) => item.status === "submitted" || item.status === "late").length}
-          </strong>
-        </div>
-        <div className="card">
-          <small>Pending</small>
-          <strong>
-            {assignments.filter((item) => item.status === "pending").length}
-          </strong>
-        </div>
-        <div className="card">
-          <small>Overdue</small>
-          <strong>
-            {assignments.filter((item) => item.status === "overdue").length}
-          </strong>
-        </div>
-      </div>
+      )}
       <section className="card family-insight">
         <h3>
           <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
@@ -98,8 +105,15 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             >
               <option value="all">All assignments</option>
               <option value="pending">Pending</option>
-              {["late","missing","excused","incomplete","ungraded","saved"].map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}<option value="overdue">Overdue</option>
-              <option value="submitted">Submitted</option>
+              <option value="overdue">Overdue</option>
+              <option value="submitted">Submitted (including late)</option>
+              <option value="on-time">Submitted on time</option>
+              <option value="late">Late</option>
+              <option value="missing">Missing</option>
+              <option value="excused">Excused</option>
+              <option value="incomplete">Incomplete</option>
+              <option value="ungraded">Ungraded</option>
+              <option value="saved">Saved</option>
             </select>
           </label>
           <label className="field">

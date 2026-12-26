@@ -989,7 +989,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 20, instructor: 4, parent: 9, center: 4, admin: 4 };
+      const expectedLinks = { student: 20, instructor: 5, parent: 10, center: 5, admin: 5 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1178,6 +1178,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(filtered.practiceTotal, 14, "Free-text search must not limit practice");
         const hardBank = await questionsFor({ view: "bank", difficulty: "hard" });
         assert.equal(hardBank.practiceTotal, 5);
+        assert.equal(hardBank.skillTotals.probability, hardBank.practiceTotal);
         assert.equal(hardBank.total, hardBank.practiceTotal);
         const practice = await questionsFor({ difficulty: "hard" });
         const byId = (a, b) => a.id.localeCompare(b.id);
@@ -1277,6 +1278,22 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await search.press("Enter");
       };
       if (role === "student") {
+        // The saved search finds one hard card. Draw its skill at the selected difficulty.
+        await openFromSearch("Question Bank");
+        await main.locator('[data-question-id="studio-math-056"]').waitFor();
+        await main.getByLabel("Difficulty").selectOption("all");
+        await main.getByLabel("Skill", { exact: true }).selectOption("all");
+        await main.getByRole("heading", { name: "1 question", exact: true }).waitFor();
+        await main.getByRole("button", { name: "Practice skill", exact: true }).click();
+        const skillSummary = main.getByRole("region", { name: "Your session", exact: true });
+        await skillSummary.getByText("All levels", { exact: true }).waitFor();
+        await skillSummary.getByText("Probability and conditional probability", { exact: true }).waitFor();
+        const five = main.getByRole("button", { name: "5 questions", exact: true });
+        assert.equal(await five.getAttribute("aria-pressed"), "true");
+        await main.getByRole("button", { name: "20 questions", exact: true }).click();
+        await skillSummary.getByText(/14 questions match these filters/).waitFor();
+        await five.click();
+
         // A delayed question request from a departed view must not start a drill.
         const questionRequest = "**/api/questions?**";
         let releaseQuestions;
@@ -1657,6 +1674,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await capture(page, "center-proposal-reselect");
           await teacher.selectOption("teacher-1");
           assert.ok(await send.isEnabled());
+          await openFromSearch("classroom report csv");
+          await main.getByText(/No classroom reports are shared yet/).waitFor();
+          assert.ok(await main.getByRole("button", { name: "Export CSV", exact: true }).isDisabled());
+          assert.equal(await main.getByRole("region", { name: "Classroom activity table" }).count(), 0);
+          await checkWidth(page, "center without classroom reports");
+          await capture(page, "center-report-empty");
         } finally {
           await page.unroute(pattern);
         }
@@ -1736,6 +1759,35 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await checkWidth(page, "Parent assignment filters");
         await capture(page, "parent-assignment-filters");
         assert.equal(await selector.inputValue(), ids[0]);
+        // Only decorate an already authorized fixture learner. Leave consent untouched.
+        const withStatuses = async route => {
+          const response = await route.fetch();
+          const json = await response.json();
+          const learner = json.links.find(item => item.id === ids[0]);
+          if (learner?.shareAssignments) {
+            learner.assignments = ["submitted", "late", "pending"].map((status, i) => ({
+              roomId: "test-class", roomName: "Algebra", assignmentId: "item-" + i,
+              title: "Worksheet " + (i + 1), kind: "assignment", status,
+              dueAt: "2026-01-10T12:00:00Z", submittedAt: i < 2 ? "2026-01-1" + i + "T10:00:00Z" : null,
+              correct: null, total: null, accuracy: null,
+            }));
+          }
+          await route.fulfill({response, json});
+        };
+        await page.route(parentLinks, withStatuses);
+        try {
+          await main.getByRole("button", { name: "Refresh", exact: true }).click();
+          await main.getByText("Showing 3 of 3 assignments").waitFor();
+          for (const [filter, titles] of [["submitted", [1, 2]], ["on-time", [1]], ["late", [2]]]) {
+            await submissionFilter.selectOption(filter);
+            await main.getByText("Showing " + titles.length + " of 3 assignments").waitFor();
+            assert.deepEqual(await main.getByRole("heading", { name: /^Worksheet / }).allTextContents(),
+              titles.map(n => "Worksheet " + n));
+          }
+          await capture(page, "parent-late-work");
+        } finally {
+          await page.unroute(parentLinks, withStatuses);
+        }
         await openFromSearch("My Children");
         await secondCard.getByRole("button", { name: "View progress" }).click();
         await score.waitFor();
@@ -1821,11 +1873,34 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         const refresh = main.getByRole("button", { name: "Refresh", exact: true });
         await main.getByRole("heading", { name: "Platform overview" }).waitFor();
         assert.equal(await refresh.count(), 1);
-        await Promise.all([
+        const [analyticsResponse] = await Promise.all([
           page.waitForResponse((response) =>
             new URL(response.url()).pathname === "/api/admin/analytics" && response.ok()),
           refresh.click(),
         ]);
+        const {activity} = await analyticsResponse.json();
+        const usage = main.getByRole("region", { name: "Usage events", exact: true });
+        const period = usage.getByRole("combobox", { name: "Activity period" });
+        await usage.locator("summary").press("Enter");
+        const numbers = nodes => nodes.map(node => Number(node.textContent.replaceAll(",", "")));
+        for (const days of [30, 7]) {
+          await period.selectOption(String(days));
+          const data = activity.daily.slice(-days).reverse();
+          const dates = await usage.locator("time").evaluateAll(nodes => nodes.map(node => node.dateTime));
+          assert.deepEqual(dates, data.map(day => day.date));
+          const counts = data.map(({events}) =>
+            [events["sign-in"], events["workspace-save"], events["practice-grade"]]);
+          assert.deepEqual(await usage.locator("dd").evaluateAll(numbers), counts.flat());
+          assert.deepEqual(await usage.locator("[aria-live] strong").evaluateAll(numbers),
+            [0, 1, 2].map(i => counts.reduce((sum, row) => sum + row[i], 0)));
+        }
+        await page.setViewportSize({ width: 320, height: 720 });
+        await checkWidth(page, "Admin daily activity");
+        const spaced = await usage.locator("[aria-live] strong").evaluateAll(totals =>
+          totals.length === 3 && totals.every(total =>
+            total.getBoundingClientRect().left - total.previousElementSibling.getBoundingClientRect().right >= 8));
+        assert.ok(spaced, "Each event count must be separated from its label");
+        await capture(page, "admin-activity-week-320");
       }
       console.log("PASS: " + role + " navigation, themes and Help shortcuts.");
       await context.close();

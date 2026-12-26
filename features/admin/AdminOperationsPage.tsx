@@ -143,7 +143,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                               : screen === "backups"
                                 ? "Check workspace snapshot configuration and recovery readiness."
                                 : screen === "analytics"
-                                  ? "Review indexed accounts and recent activity in the reporting sample."
+                                  ? "Review account totals, daily activity and estimated provider costs."
                                   : "Check which services are configured."}
           </p>
         </div>

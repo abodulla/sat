@@ -9,7 +9,6 @@ import { request } from "@/lib/client/api";
 import type { PublicQuestion } from "@/lib/questions";
 import type { ReviewItem } from "@/lib/core";
 import { SAT_SKILLS } from "@/lib/domain/sat-skills";
-import type { PracticeSetup } from "@/features/studio/model";
 
 type Solution = {correct:number;explanation:string};
 type Attempt = {
@@ -31,14 +30,14 @@ type Props = {
   onLoadMore:()=>Promise<boolean>;
   savedQuestionIds:string[];
   onBookmark?:(review:ReviewItem)=>void;
-  onFocusPractice:(category:string,count:number,freshOnly:boolean,filters:Pick<PracticeSetup,"section"|"difficulty"|"skill">)=>void;
+  onPracticeSkill:(question:PublicQuestion)=>void;
 };
 
 function formatClock(seconds:number){
   return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
 }
 
-export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onFocusPractice}:Props){
+export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,questions,total,hasMore,loading,onLoadMore,savedQuestionIds,onBookmark,onPracticeSkill}:Props){
   const [index,setIndex]=useState(()=>Math.min(initialIndex,questions.length-1));
   useEffect(()=>{if(questions[index])onPosition(index,questions[index].id,questions.length);},[index,onPosition,questions]);
   const [selections,setSelections]=useState<Record<string,number>>({});
@@ -313,9 +312,7 @@ export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,quest
         </button>}
       </div>
       <div className="bank-drill__primary-actions">
-        <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onFocusPractice(q.category,5,false,{
-          section:q.section,skill:q.skill,difficulty:difficulty==="easy"||difficulty==="medium"||difficulty==="hard"?difficulty:"all",
-        })} disabled={busy}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
+        <button type="button" className="btn ghost small bank-question__practice" onClick={()=>onPracticeSkill(q)} disabled={busy}>Practice skill <ArrowRight size={15} aria-hidden="true"/></button>
         {!locked&&<button type="button" className="btn primary" disabled={selected===null||busy} onClick={event=>void checkOrReveal(false,event)}>
           <Check size={18} aria-hidden="true"/>{pending?"Checking…":"Check answer"}
         </button>}

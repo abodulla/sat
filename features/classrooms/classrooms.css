@@ -202,8 +202,8 @@
 .gradebook-export{min-height:40px;white-space:normal}
 .gradebook-privacy{color:#b9d3c4;background:#1c302f;border:1px solid #3e6150;border-radius:10px;padding:11px 13px;margin:16px 0;font-size:12px;line-height:1.6;align-items:flex-start}
 .gradebook-privacy svg{flex-shrink:0;margin-top:2px;color:var(--lime)}
-.gradebook-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;margin:17px 0;border-radius:12px;border:1px solid #3a4b65;background:#17243a}
-.gradebook-filter-heading{grid-column:1/-1;font-weight:750;font-size:12px;color:#c5d3e5;gap:8px}
+.gradebook-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;padding:16px;margin:17px 0;border-radius:12px;border:1px solid #3a4b65;background:#17243a}
+.gradebook-filter-heading{grid-column:1/-1;flex-wrap:wrap;justify-content:space-between;font-weight:750;font-size:12px;color:#c5d3e5;gap:8px}
 .gradebook-filters .field{min-width:0;display:grid;gap:8px}
 .gradebook-filters .field span{font-size:11px;color:#b6c5d7}
 .gradebook-filters select{min-width:0;max-width:100%;font-size:12px}

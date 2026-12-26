@@ -21,7 +21,7 @@ import {
 import { satSkills } from "@/lib/domain/sat-skills";
 import { BankQuestionDrill } from "./BankQuestionDrill";
 import { request } from "@/lib/client/api";
-import type { PublicQuestion } from "@/lib/questions";
+import type { listQuestions, PublicQuestion } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES, type Data, type ReviewItem } from "@/lib/core";
 import type { Page, PracticeSetup } from "@/features/studio/model";
 
@@ -103,6 +103,7 @@ export function QuestionBankView({
 
   const [total, setTotal] = useState(0);
   const [practiceTotal, setPracticeTotal] = useState<number>();
+  const [skillTotals, setSkillTotals] = useState<Record<string, number>>({});
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
   const locationHeading = useRef<HTMLHeadingElement>(null);
@@ -140,7 +141,7 @@ export function QuestionBankView({
       difficulty: difficultyFilter, skill: skillFilter, q: search, offset: String(offset), count: "27",
     });
     try {
-      const page = () => request<{ questions: PublicQuestion[]; total: number; practiceTotal: number; nextOffset: number | null }>(
+      const page = () => request<ReturnType<typeof listQuestions>>(
         `/api/questions?${params}`, "GET", undefined, { timeoutMs: 12000, accountId:accountId??undefined },
       );
       const result = await page();
@@ -161,6 +162,7 @@ export function QuestionBankView({
       setQuestions((current) => offset > 0 ? [...current, ...result.questions] : result.questions);
       setTotal(result.total);
       setPracticeTotal(result.practiceTotal);
+      setSkillTotals(result.skillTotals);
       setNextOffset(result.nextOffset);
       setLoadedKey(filterKey);
       return result.questions.length > 0;
@@ -364,7 +366,10 @@ export function QuestionBankView({
           onLoadMore={()=>nextOffset===null?Promise.resolve(false):loadQuestions(nextOffset)}
           savedQuestionIds={savedQuestionIds}
           onBookmark={onBookmark}
-          onFocusPractice={onFocusPractice}
+          onPracticeSkill={question => onFocusPractice(question.category, 5, false, {
+            section: question.section, difficulty: difficultyFilter, skill: question.skill,
+            practiceTotal: question.skill ? skillTotals[question.skill] : undefined,
+          })}
         />}
       </>}
     </div>

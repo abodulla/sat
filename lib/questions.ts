@@ -49,6 +49,11 @@ export function listQuestions(
 ) {
   const query = search.trim().toLowerCase();
   const eligible = matchingQuestions(section, category, difficulty, skill, holds);
+  // Card practice narrows to one skill after holds, before text search or paging.
+  const skillTotals: Record<string, number> = {};
+  for (const q of eligible) {
+    if (q.skill) skillTotals[q.skill] = (skillTotals[q.skill] ?? 0) + 1;
+  }
   // A private note reopens a single item through the same eligibility filter.
   const pool = eligible.filter(q =>
     query.startsWith("#") ? q.id === search.trim().slice(1) :
@@ -60,6 +65,7 @@ export function listQuestions(
     total: pool.length,
     // Practice uses the same filters except for free-text search.
     practiceTotal: eligible.length,
+    skillTotals,
     nextOffset: offset + count < pool.length ? offset + count : null,
   };
 }

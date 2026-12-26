@@ -1,4 +1,6 @@
 "use client";
+import { centerConflicts } from "@/lib/domain/center-conflicts";
+import { CenterNotices } from "@/features/center/CenterNotices";
 import { GrantDates, readDates, timing, useDeadlines } from "@/features/permissions/PermissionPanel";
 import { staffActions } from "@/lib/domain/permissions";
 import styles from "@/features/permissions/Permissions.module.css";
@@ -181,6 +183,10 @@ export function MyDuties({ accountId }: { accountId: string }) {
             >
               {d.accepted ? "Leave duties" : "Decline duties"}
             </button>
+            {d.classroom && d.scopes.includes("schedule") &&
+              centerConflicts([{ name: d.name, instructor: d.id, events: d.classroom.events }])
+                .map((warning,i)=><p key={i} role="alert">{warning}</p>)}
+            {d.classroom && d.scopes.includes("schedule") && <CenterNotices accountId={accountId} roomId={d.id}/>}
             {d.classroom && (
               <ManagedClassroomDetails
                 room={d.classroom}

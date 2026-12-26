@@ -1,4 +1,5 @@
 "use client";
+import { CenterNotices } from "@/features/center/CenterNotices";
 import { DateInput } from "@/components/molecules/DateInput";
 import {
   useEffect,
@@ -328,6 +329,7 @@ export function LessonDesk({
                   run={(c) => load({ ...c, room: r.id, revision: r.revision })}
                 />
               )}
+              {r && r.role!=="applicant" && <CenterNotices key={account+r.id} accountId={account} roomId={r.id}/>}
             </fieldset>
           )}
         </>

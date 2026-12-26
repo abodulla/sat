@@ -1,4 +1,5 @@
 "use client";
+import { FamilyBoard } from "@/features/parent/FamilyBoard";
 import {DateInput} from "@/components/molecules/DateInput";
 import { displayDateTime } from "@/lib/client/format";
 import type { ConsentLink } from "./types";
@@ -203,12 +204,20 @@ export function IncomingConnections({
                       </div>
                     ))}
                     <p>Guardian preview · {guardianScopes.filter(scope=>(item.status==="approved"?item.permissions:choices[choiceKey(item)])?.[scope]).join(", ")||"No learning records"}</p>
-                    <small>
-                      Private notes, messages and AI conversations stay private.
-                      Assignment results require both assignments and scores.
-                    </small>
+                    <SharingPreview permissions={(item.status === "approved" ? item.permissions : choices[choiceKey(item)]) ?? privatePermissions} />
                   </fieldset>
                 )}
+              {parent && item.status === "approved" && item.updatedAt && (
+                <FamilyBoard
+                  key={[accountId,item.id,item.updatedAt].join(":")}
+                  student
+                  accountId={accountId}
+                  learner={accountId}
+                  guardian={item.id}
+                  recipient={item.name || item.email}
+                  revision={item.updatedAt}
+                />
+              )}
               {parent && !!item.history?.length && <details><summary>Sharing history</summary>
                 {item.history.slice().reverse().map((entry,i)=><p key={i}>{displayDateTime(entry.at)} · {entry.action} {entry.scope??entry.shared?.join(", ")} {entry.until?" · "+displayDateTime(entry.until):""}</p>)}
               </details>}
@@ -252,6 +261,26 @@ export function IncomingConnections({
         </div>
       )}
       {!parent && <InstructorClassroomProposals onToast={onToast} />}
+    </div>
+  );
+}
+
+function SharingPreview({ permissions: p }: { permissions: GuardianPermissions }) {
+  return (
+    <div aria-live="polite">
+      <ul>
+        {p.scores && <li>Recorded score history, goal, accuracy and topic performance.</li>}
+        {p.activity && <li>Practice time and counts, completed exams and task totals.</li>}
+        {p.assignments && (
+          <li>Classroom work, individual deadlines, status and released feedback summaries.
+            {p.scores ? " Released numeric results are included." : " Numeric results stay private."}
+          </li>
+        )}
+        {p.attendance && <li>Recorded attendance and corrections. Unmarked days are not absences.</li>}
+        {p.calendar && <li>Planned study dates, task counts and classroom events.</li>}
+        {p.calendar && p.assignments && <li>Family meetings and instructor contact are available.</li>}
+      </ul>
+      <small>Private notes, student messages and AI conversations stay private. Assignment results require both assignments and scores.</small>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import {BranchOwnership} from "./BranchOwnership";
+import { BranchOwnership } from "./BranchOwnership";
 import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type {
@@ -8,7 +8,7 @@ import type {
 } from "@/lib/domain/center-management";
 import {
   sameSite,
-  vacant,
+  roomMatches,
   type SiteCalendar,
 } from "@/lib/domain/room-reservations";
 
@@ -28,13 +28,16 @@ export function ClassroomVenues(props: Props) {
   );
   const classes =
     list.value?.proposals.filter(
-      (c) => c.connectionApproved && c.management?.status === "active" && (!c.management.scopes||c.management.scopes.includes("schedule")),
+      (c) =>
+        c.connectionApproved &&
+        c.management?.status === "active" &&
+        (!c.management.scopes || c.management.scopes.includes("schedule")),
     ) ?? [];
   const room = classes.find((c) => c.id === selected);
   return (
     <section>
       <h3>Branches and classroom bookings</h3>
-      <BranchOwnership accountId={accountId}/>
+      <BranchOwnership accountId={accountId} />
       <details>
         <summary>Add a branch</summary>
         <form
@@ -185,22 +188,22 @@ function Sessions({
         ),
     ) ?? [];
   const event = options.find((e) => e.id === which);
+  const [equipment, setEquipment] = useState("");
+  const [accessible, setAccessible] = useState(false);
+  const [venueId, chooseVenue] = useState("");
   const venues =
     event && room
-      ? state.rooms
-          .filter(
-            (v) =>
-              (!branch || sameSite(branch.location, v.location)) &&
-              v.capacity >= room.members.length &&
-              vacant(
-                state,
-                v.id,
-                Date.parse(event.startsAt),
-                Date.parse(event.endsAt!),
-              ),
-          )
-          .sort((a, b) => a.capacity - b.capacity)
+      ? roomMatches(state, {
+          location: branch?.location ?? "",
+          seats: Math.max(1, room.members.length),
+          equipment,
+          accessible,
+          freeOnly: true,
+          start: Date.parse(event.startsAt),
+          end: Date.parse(event.endsAt!),
+        }).filter((v) => !branch || sameSite(branch.location, v.location))
       : [];
+  const selected = venues.find((v) => v.id === venueId);
   if (!room)
     return data.error ? (
       <p role="alert">
@@ -245,7 +248,10 @@ function Sessions({
           Scheduled session
           <select
             value={event?.id ?? ""}
-            onChange={(e) => pick(e.target.value)}
+            onChange={(e) => {
+              pick(e.target.value);
+              chooseVenue("");
+            }}
           >
             <option value="">Choose a session</option>
             {options.map((e) => (
@@ -262,24 +268,61 @@ function Sessions({
           day long.
         </p>
       )}
+      {event && (
+        <fieldset disabled={busy}>
+          <legend>Session requirements</legend>
+          <label className="field">
+            Equipment for this session, separated by commas
+            <input
+              value={equipment}
+              maxLength={200}
+              onChange={(e) => {
+                setEquipment(e.target.value);
+                chooseVenue("");
+              }}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={accessible}
+              onChange={(e) => {
+                setAccessible(e.target.checked);
+                chooseVenue("");
+              }}
+            />{" "}
+            Require step-free access for this session
+          </label>
+        </fieldset>
+      )}
       {event &&
         (!venues.length ? (
           <p role="status">
-            No available room fits the full roster at this time and location.
+            No free room matches the roster, branch and session requirements.
+            Review the equipment or choose another time.
           </p>
         ) : (
           <form
             className="form-grid"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (!selected) return;
               if (
                 await sync({
                   action: "link",
+                  accessible,
+                  equipment: equipment.trim(),
+                  expectedLocation: selected.location,
+                  branchId:
+                    state.branches?.find((b) =>
+                      sameSite(b.location, selected.location),
+                    )?.id ?? null,
+                  classroomBranchId: branch?.id ?? null,
                   classId: id,
                   eventId: event.id,
                   startsAt: event.startsAt,
                   endsAt: event.endsAt,
-                  roomId: new FormData(e.currentTarget).get("venue"),
+                  roomId: selected.id,
                 })
               ) {
                 pick("");
@@ -289,7 +332,13 @@ function Sessions({
           >
             <label className="field">
               Available rooms
-              <select required name="venue">
+              <select
+                required
+                name="venue"
+                value={selected?.id ?? ""}
+                onChange={(e) => chooseVenue(e.target.value)}
+              >
+                <option value="">Choose an available room</option>
                 {venues.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name} · {v.location} · {v.capacity} · {v.equipment}{" "}
@@ -298,7 +347,7 @@ function Sessions({
                 ))}
               </select>
             </label>
-            <button disabled={busy} className="btn primary">
+            <button disabled={busy || !selected} className="btn primary">
               Reserve and show on class calendar
             </button>
           </form>

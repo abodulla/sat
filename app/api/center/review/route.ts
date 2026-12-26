@@ -1,3 +1,4 @@
+import { verifyStaff } from "@/lib/server/staff-verification";
 import {reviewOwnership} from "@/lib/domain/branch-review";
 import type {SiteCalendar} from "@/lib/domain/room-reservations";
 import {ApplicationError} from "@/lib/server/errors";
@@ -55,6 +56,8 @@ async function handle(req: NextRequest) {
       center.emailVerificationRequired
     )
       return fail("Verified account required.", 403);
+    if (req.nextUrl.searchParams.get("staff")==="1")
+      return json(await verifyStaff(actor,center,req.method==="POST"?await body(req,4096):undefined));
     if(req.nextUrl.searchParams.get("branches")==="1"){
       if(!admin && center.centerReview && center.centerReview.status!=="approved")return fail("Center approval required.",403);
       const key="center-rooms:v1:"+id;

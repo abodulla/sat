@@ -1,16 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Download } from "lucide-react";
 import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
-import type { ConsentLink } from "@/features/connections/types";
+import { ReleasedPerformance } from "./ReleasedPerformance";
+import {centerReportCsv} from "@/lib/domain/consent-summaries";
+import type { ConsentLink, ConsentResponse } from "@/features/connections/types";
 
 export function CenterReports({
   accountId,
+  branchId,
   links,
   onToast,
 }: {
   accountId: string | null;
+  branchId: string;
   links: ConsentLink[];
   onToast: (message: string, error?: boolean) => void;
 }) {
@@ -26,6 +30,12 @@ export function CenterReports({
         classrooms: link.classrooms?.filter(room => room.id === classroomId),
       })).filter(link => link.classrooms?.length)
     : approved;
+  const visible = rows.flatMap(link=>link.classrooms ?? []);
+  const active = useRef(true);
+  useEffect(()=>{
+    active.current = true;
+    return ()=>{active.current=false;};
+  },[]);
   async function exportReport() {
     if (exporting) return;
     setExporting(true);
@@ -33,11 +43,22 @@ export function CenterReports({
       const report = await request<{ csv: string }>(
         "/api/account/report",
         "POST",
-        classroomId ? { classroomId } : {},
+        {classroomId: classroomId || undefined, branchId: branchId || undefined},
         {
           accountId: accountId ?? undefined,
         },
       );
+      // A grant may have changed while the original response was in transit.
+      if (!active.current) return;
+      const fresh = await request<ConsentResponse>("/api/consent-links?kind=center", "GET", undefined,
+        {accountId: accountId ?? undefined, timeoutMs: 10000});
+      const authorized = fresh.links.filter(link=>link.status==="approved")
+        .flatMap(link=>link.classrooms ?? [])
+        .filter(room=>(!branchId || room.branch?.id === branchId) && (!classroomId || room.id===classroomId));
+      if (!active.current) return;
+      if (!authorized.length || centerReportCsv(authorized)!==report.csv ||
+        centerReportCsv(visible)!==report.csv || authorized.some(room=>!visible.some(item=>item.id===room.id)))
+        throw new Error("Classroom access or results changed. Refresh before downloading.");
       fileDownload(
         "sat-studio-center-report.csv",
         report.csv,
@@ -45,6 +66,7 @@ export function CenterReports({
       );
       onToast("Center report downloaded from the current shared records.");
     } catch (error) {
+      if (!active.current) return;
       onToast(
         error instanceof Error
           ? error.message
@@ -86,6 +108,7 @@ export function CenterReports({
           {exporting ? "Preparing report…" : "Export CSV"}
         </button>
       </div>
+      <ReleasedPerformance rooms={visible} />
       <div className="card family-insight">
         <section className="center-report-table" tabIndex={0} aria-label="Classroom activity table"
           style={{ minWidth: 0, width: "100%", overflowX: "auto" }}>

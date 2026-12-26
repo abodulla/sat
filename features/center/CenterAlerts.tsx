@@ -1,0 +1,73 @@
+"use client";
+import { useScopedResource } from "@/features/connections/useScopedResource";
+import type { CenterProposalView } from "@/lib/domain/center-management";
+import { centerConflicts } from "@/lib/domain/center-conflicts";
+import type { ConsentLink } from "@/features/connections/types";
+
+export function CenterAlerts({
+  accountId,
+  links,
+  overview,
+  branch,
+}: {
+  accountId: string;
+  links: ConsentLink[];
+  overview: boolean;
+  branch: string;
+}) {
+  const { value, error, update } = useScopedResource<{
+    proposals: CenterProposalView[];
+  }>(accountId, "/api/center/classrooms");
+  const visible = links.flatMap((link) =>
+    (link.classrooms ?? []).map((room) => ({ ...room, instructor: link.id })),
+  );
+  const alerts = centerConflicts(visible);
+  const proposals = value?.proposals.filter(
+    (p) =>
+      p.connectionApproved && links.some((link) => link.id === p.instructorId),
+  );
+  return (
+    <section
+      className="card family-insight"
+      style={{ overflowWrap: "anywhere" }}
+    >
+      <h3>Schedule and approvals</h3>
+      {!alerts.length ? (
+        <p>
+          No overlapping lessons or exams with recorded end times in these
+          shared classes.
+        </p>
+      ) : (
+        alerts.map((message, i) => (
+          <p key={i} role="alert">
+            {message}
+          </p>
+        ))
+      )}
+      {error && (
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => void update()}
+        >
+          Retry approvals
+        </button>
+      )}
+      {!branch && proposals && (
+        <p>
+          {proposals.filter((p) => p.status === "pending").length} classrooms
+          awaiting instructor approval
+        </p>
+      )}
+      {!overview &&
+        proposals?.map((p) => (
+          <p key={p.id}>
+            {p.name} · {p.instructorName} ·{" "}
+            {p.management?.expired
+              ? "Access expired"
+              : (p.management?.status ?? p.status)}
+          </p>
+        ))}
+    </section>
+  );
+}

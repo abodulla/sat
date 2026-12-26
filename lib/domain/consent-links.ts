@@ -99,7 +99,13 @@ export function nextConsentStatus(
         : action === "revoke"
           ? "revoked"
           : "withdrawn";
-  return { ...record, status, updatedAt: now };
+  // An invitation, approval and withdrawal can arrive in the same clock
+  // tick. Each decision must invalidate forms opened for the prior state.
+  const previous = Date.parse(record.updatedAt);
+  const updatedAt = Date.parse(now) <= previous
+    ? new Date(previous + 1).toISOString()
+    : now;
+  return { ...record, status, updatedAt };
 }
 /** Only aggregate, student-approved progress may leave their private workspace. */
 export function parentProgressSummary(data: {
@@ -194,7 +200,9 @@ export function parentProgressSummary(data: {
     latestScore: recent
       ? { score: recent.rw + recent.math, date: recent.date }
       : null,
-    recordedTests: data.tests.length,
+    // Only dates and combined scores belong in the guardian projection.
+    scoreHistory: scored.map(({ date, rw, math }) => ({ date, score: rw + math })),
+    recordedTests: scored.length,
     completedExams: exams.length,
     examQuestionsAttempted: examQuestions,
     examAccuracy: examQuestions
@@ -301,11 +309,11 @@ export function validPermissions(value: unknown): value is GuardianPermissions {
     guardianScopes.every(scope => typeof (value as GuardianPermissions)[scope] === "boolean");
 }
 export function sharedProgress(summary: ReturnType<typeof parentProgressSummary>, allowed: GuardianPermissions) {
-  const {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic,
+  const {target,latestScore,scoreHistory,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic,
     completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,
     tasksOpen,tasksCompleted,calendar,practiceWeek} = summary;
   return {
-    ...(allowed.scores ? {target,latestScore,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic} : {}),
+    ...(allowed.scores ? {target,latestScore,scoreHistory,recordedTests,examAccuracy,latestExam,practiceAccuracy,weakestTopic} : {}),
     ...(allowed.activity ? {practiceWeek,completedExams,examQuestionsAttempted,practiceSessions,questionsAttempted,minutesPracticed,tasksOpen,tasksCompleted} : {}),
     ...(allowed.calendar ? {calendar} : {}),
   };

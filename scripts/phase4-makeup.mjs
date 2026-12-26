@@ -10,6 +10,7 @@ export async function makeupRace({
   desk,
   room,
   doIt,
+  second,
   get,
   now,
   url,
@@ -48,6 +49,17 @@ export async function makeupRace({
       })
     ).rooms.find((r) => r.id === extra.id);
   };
+  const endpoints = [extra.id, second].map(id => "/api/classrooms/" + id + "/events");
+  const concurrent = {
+    action: "create", title: mode + " instructor overlap", kind: "lesson",
+    startsAt: iso(700 + now * 48), endsAt: iso(701 + now * 48),
+  };
+  const race = await Promise.all(endpoints.map(path =>
+    call("peer", path, concurrent, [200,409])));
+  const winner = race.findIndex(r => r.event);
+  assert.equal(race.filter(r => r.event).length, 1, "One instructor can teach only one concurrent lesson");
+  await call("peer", endpoints[1-winner], concurrent, 409);
+  await call("peer", endpoints[winner], {action:"delete", id:race[winner].event.id});
   const date = iso(-24 * (12 + now)).slice(0, 10);
   for (const studentId of [ids.student, ids.other])
     await call("teacher", url + "/attendance", {
@@ -68,6 +80,12 @@ export async function makeupRace({
   const conflict = (
     await change("session", { ...lesson, title: mode + " other class" })
   ).events[0].id;
+  const transferDuring = async (slotTime, name) => {
+    const created = await doIt("teacher","group",{name:mode + name, slotTime, capacity:4, members:[]});
+    const group = created.groups.find(g=>g.name===mode + name).id;
+    await doIt("teacher","move",{group,student:ids.student,confirm:true,reason:"Conflict check"},409);
+    assert.ok(!(await get("teacher")).groups.find(g=>g.id===group).members.includes(ids.student));
+  };
   const offer = { event, date, capacity: 1, student: ids.student };
   const state = async () => {
     const r = await get("teacher");
@@ -104,6 +122,11 @@ export async function makeupRace({
   ).events.find((e) => e.start === during).id;
   await doIt("center", "makeup", { ...offer, event: clash }, 409);
   await doIt("teacher", "cancel", { event: clash, confirm: true });
+  await transferDuring(during, " exam overlap");
+  await change("session", {...lesson, start:iso(410 + now * 48)});
+  const otherEvent = (await call("peer", desk)).rooms.find(r=>r.id===extra.id).events.at(-1);
+  await transferDuring(otherEvent.start, " timetable overlap");
+  await change("cancel",{event:otherEvent.id});
   const alternative = (await doIt("teacher", "session", lesson)).events.find(
     (e) => e.start === lesson.start,
   ).id;

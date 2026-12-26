@@ -38,6 +38,7 @@ export function POST(request: NextRequest) {
       const classrooms = links
         .filter((item) => item.status === "approved")
         .flatMap((item) => item.classrooms ?? [])
+        .filter(room => input.branchId === undefined || room.branch?.id === input.branchId)
         .filter(room => input.classroomId === undefined || room.id === input.classroomId);
       if (!classrooms.length)
         throw new EntitlementFailure(
@@ -69,6 +70,7 @@ export function POST(request: NextRequest) {
       ["Learner", link.name ?? ""],
       ["Recorded scores", progress.recordedTests],
       ["Latest recorded score", link.permissions.scores ? progress.latestScore?.score ?? "" : undefined],
+      ...(link.permissions.scores ? progress.scoreHistory?.map(s => ["Recorded score on " + s.date, s.score]) ?? [] : []),
       ["Practice sessions", progress.practiceSessions],
       ["Practice questions attempted", progress.questionsAttempted],
       ["Practice accuracy (%)", link.permissions.scores ? progress.practiceAccuracy ?? "" : undefined],

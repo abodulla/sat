@@ -5,7 +5,8 @@ import {
   classroomSubmissionKey,
   latestClassroomSubmissions,
 } from "./classroom-submission-index.ts";
-import { csvField } from "./gradebook.ts";
+import { hasCenterEnrollmentConsent, managementScopes } from "./center-management.ts";
+import { buildGradebook, csvField } from "./gradebook.ts";
 
 export type ParentAssignmentSummary = {
   roomId: string;
@@ -107,7 +108,58 @@ export function parentClassroomUpdates(
     .slice(0, 40);
 }
 
+type Performance = {
+  graded: number;
+  ungraded: number;
+  earned: number;
+  possible: number;
+  accuracy: number;
+};
+
+// Suppress before combining rooms so a filter cannot reveal a small class
+// by subtracting its peers. Weight by possible points, rounding only once.
+function combineResults(parts: Omit<Performance, "accuracy">[]): Performance | null {
+  let graded = 0, ungraded = 0, earned = 0, possible = 0;
+  for (const part of parts) {
+    graded += part.graded;
+    ungraded += part.ungraded;
+    earned += part.earned;
+    possible += part.possible;
+  }
+  return possible ? { graded, ungraded, earned, possible, accuracy: Math.round(100 * earned / possible) } : null;
+}
+
+export function centerPerformance(rooms: readonly CenterRoomSummary[]) {
+  return combineResults(rooms.flatMap(room => room.performance ? [room.performance] : []));
+}
+
+function releasedPerformance(room: Classroom, now: number) {
+  if (!managementScopes(room).includes("reporting")) return null;
+  const learners = new Set<string>();
+  const totals = { graded: 0, ungraded: 0, earned: 0, possible: 0 };
+  const rows = buildGradebook({
+    members: room.members.filter(m => hasCenterEnrollmentConsent(room, m)),
+    assignments: room.assignments.filter(a => !held(a, now)),
+    submissions: room.submissions,
+  }, {}, new Date(now));
+  for (const row of rows) {
+    if (row.status === "excused") continue;
+    if (row.correct === null || row.total === null) {
+      totals.ungraded++;
+      continue;
+    }
+    learners.add(row.studentId);
+    totals.graded++;
+    totals.earned += row.correct;
+    totals.possible += row.total;
+  }
+  return learners.size >= 3 ? combineResults([totals]) : null;
+}
+
 export type CenterRoomSummary = {
+  branch: { id: string; name: string } | null;
+  capacity?: number;
+  performance: Performance | null;
   id: string;
   name: string;
   instructorName: string;
@@ -135,6 +187,7 @@ export type CenterRoomSummary = {
 export function centerRoomSummary(
   room: Classroom,
   instructorName: string,
+  branch: CenterRoomSummary["branch"] = null,
 ): CenterRoomSummary {
   const members = new Set(room.members.map((member) => member.id));
   const attendance = new Map<
@@ -157,6 +210,9 @@ export function centerRoomSummary(
     id: room.id,
     name: room.name,
     instructorName,
+    branch,
+    ...(managementScopes(room).includes("enrollment") ? { capacity: room.capacity ?? 200 } : {}),
+    performance: releasedPerformance(room, Date.now()),
     students: members.size,
     assignments: room.assignments.length,
     submissions: latestClassroomSubmissions(room).size,
@@ -195,6 +251,12 @@ export function centerReportCsv(rooms: readonly CenterRoomSummary[]): string {
       "Late",
       "Absent",
       "Excused",
+      "Branch",
+      "Released results",
+      "Ungraded",
+      "Points earned",
+      "Points possible",
+      "Accuracy (%)",
     ],
     ...rooms.map((room) => [
       room.instructorName,
@@ -208,6 +270,12 @@ export function centerReportCsv(rooms: readonly CenterRoomSummary[]): string {
       room.attendance.late,
       room.attendance.absent,
       room.attendance.excused,
+      room.branch?.name ?? "",
+      room.performance?.graded ?? null,
+      room.performance?.ungraded ?? null,
+      room.performance?.earned ?? null,
+      room.performance?.possible ?? null,
+      room.performance?.accuracy ?? null,
     ]),
   ];
   return (

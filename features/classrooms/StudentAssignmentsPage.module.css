@@ -1,5 +1,5 @@
 /* Student assignments: a single cross-class work queue. */
-.root { min-width: 0; }
+.root { min-width: 0; container-type: inline-size; }
 .root .header { background: none; border: 0; box-shadow: none; padding: 4px 0; min-height: 0; }
 .headerActions, .toolbar, .heading, .meta, .actions, .rowTop, .pageNav, .summaryLine { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .headerActions, .actions { justify-content: flex-end; }
@@ -50,3 +50,12 @@
 .root :is(button,input,select,summary):focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
 @media (max-width: 760px) { .overview { grid-template-columns: minmax(0,1fr); } .headerActions { justify-content: flex-start; } .filters { grid-template-columns: repeat(2,minmax(0,1fr)); } .item { grid-template-columns: auto minmax(0,1fr); } .itemActions { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-start; } .itemActions > small { text-align: left; } }
 @media (max-width: 430px) { .filters { grid-template-columns: minmax(0,1fr); } .item { padding: 11px; gap: 8px; } .itemIcon { width: 33px; height: 33px; } .ringLayout { gap: 9px; } }
+
+/* Zoom may leave a narrow work area alongside the desktop sidebar. */
+@container (max-width: 680px) {
+  .overview, .filters { grid-template-columns: minmax(0,1fr); }
+  .item { grid-template-columns: auto minmax(0,1fr); }
+  .itemActions { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; }
+  .headerActions { flex-wrap: wrap; justify-content: flex-start; }
+  .header, .headerActions, .tabs { min-width: 0; max-width: 100%; }
+}

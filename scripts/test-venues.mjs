@@ -37,6 +37,14 @@ export async function testVenues({ request, roomId, center, event }) {
   };
   await book({ ...link, roomId: other }, 409);
   await book({ ...link, endsAt: current.startsAt }, 409);
+  await book({ ...link, classroomBranchId: null }, 409);
+  await book({ ...link, equipment: "projector" }, 409);
+  await book({action:"remove",id:venue});
+  await book({...add,id:venue,location:"East",accessible:false});
+  await book({...link,accessible:true},409);
+  await book({action:"remove",id:venue});
+  await book({...add,id:venue,location:"East"});
+  assert.equal((await latest()).events[0].venue, undefined);
   const results = await Promise.all([
     book(link, [200, 409]),
     book(link, [200, 409]),

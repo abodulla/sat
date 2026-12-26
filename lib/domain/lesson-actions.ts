@@ -62,12 +62,22 @@ export function validateMakeupSchedule(
   const end = Date.parse(target.endsAt ?? "");
   if (target.kind !== "lesson" || !(start > Date.now() && end > start))
     reject("Choose a future lesson with a start and end time.", 409);
+  validateLearnerSlot(room, learner, start, end, otherRooms, intervals, target.id);
+  return target;
+}
+
+// Group transfers replace the learner's old group within this classroom.
+// A makeup lesson must also respect that existing group.
+export function validateLearnerSlot(
+  room: Classroom, learner: string, start: number, end: number,
+  otherRooms: Classroom[], intervals: {start: number; end: number}[], eventId?: string,
+) {
   const busy = (from: number, to: number) => from < end && start < to;
   const conflict = [room, ...otherRooms].some((r) => {
     if (!r.members.some((m) => m.id === learner)) return false;
     return (
       r.events?.some((event) => {
-        if (r.id === room.id && event.id === target.id) return false;
+        if (r.id === room.id && event.id === eventId) return false;
         const from = Date.parse(event.startsAt);
         return event.endsAt
           ? busy(from, Date.parse(event.endsAt))
@@ -87,15 +97,14 @@ export function validateMakeupSchedule(
           busy(Date.parse(task.rules.starts), Date.parse(deadline))
         );
       }) ||
-      r.book?.groups.some((group) => {
+      (r.id === room.id && !eventId ? false : r.book?.groups.some((group) => {
         const from = Date.parse(group.slot);
         return group.members.includes(learner) && busy(from, from + 3600000);
-      })
+      }))
     );
   });
   if (conflict || intervals.some((i) => busy(i.start, i.end)))
     reject("Learner unavailable. Choose another lesson.", 409);
-  return target;
 }
 
 function checkMakeup(

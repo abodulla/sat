@@ -21,6 +21,11 @@ const denied = () =>
 async function access(actor: Account, student: string | null) {
   if (actor.role === "instructor" && student === null)
     return { id: actor.id, booking: undefined };
+  if (actor.role === "student" && student === actor.id)
+    return {
+      id: student,
+      booking: { guardian: student, learner: student, grant: "self" },
+    };
   if (actor.role === "parent" && student) {
     const grant = await meetingConsent(actor.id, student);
     if (grant)
@@ -42,14 +47,38 @@ async function roomFor(id: string, actor: Account, student: string | null) {
   )
     throw denied();
   const teacher = await kvGet<Account>("user:" + room.teacherId);
-  if (!teacher || (await resolvedAccountRole(teacher)) !== "instructor")
+  if (
+    !teacher ||
+    teacher.suspended ||
+    (await resolvedAccountRole(teacher)) !== "instructor"
+  )
     throw denied();
   return room;
 }
+async function eligible(id: string, room: Classroom, joinedAt?: string) {
+  const member = room.members.find((m) => m.id === id);
+  if (!member || (joinedAt && joinedAt !== member.joinedAt)) return false;
+  const actor = await kvGet<Account>("user:" + id);
+  return (
+    actor &&
+    !actor.suspended &&
+    (await resolvedAccountRole(actor)) === "student"
+  );
+}
 async function validBooking(slot: Meeting, room: Classroom) {
   const b = slot.booking;
-  if (!b || !room.members.some((m) => m.id === b.learner)) return false;
+  if (!b || !(await eligible(b.learner, room, b.joinedAt))) return false;
+  if (slot.office) return b.guardian === b.learner;
   return (await meetingConsent(b.guardian, b.learner)) === b.grant;
+}
+async function refresh(slot: Meeting, room: Classroom) {
+  if (slot.booking && !(await validBooking(slot, room))) delete slot.booking;
+  // Only the first currently eligible learner may claim a released time.
+  while (slot.queue?.length) {
+    const first = slot.queue[0];
+    if (await eligible(first.learner, room, first.joinedAt)) break;
+    slot.queue.shift();
+  }
 }
 async function readOffice(
   actor: Account,
@@ -60,28 +89,43 @@ async function readOffice(
   const records = (await kvGet<Meeting[]>(key(room.teacherId))) ?? [];
   const slots: Office["slots"] = [];
   for (const slot of records) {
-    if (slot.roomId !== room.id || slot.start <= Date.now()) continue;
-    const { booking, ...visible } = slot;
-    const booked = !!booking && (await validBooking(slot, room));
+    const now = Date.now();
     if (
-      student &&
-      booked &&
-      (booking?.guardian !== actor.id || booking.learner !== student)
+      slot.roomId !== room.id ||
+      slot.end <= now - 30 * 86400000 ||
+      (student && !!slot.office !== (actor.role === "student"))
     )
       continue;
+    await refresh(slot, room);
+    const { booking, queue = [], ...visible } = slot;
+    const mine =
+      booking &&
+      (!student ||
+        (booking.guardian === actor.id && booking.learner === student));
+    if ((slot.start <= now && !mine) || (!slot.office && booking && !mine))
+      continue;
     const member =
-      booked && booking
+      mine && !student
         ? room.members.find((m) => m.id === booking.learner)
         : undefined;
     const guardian =
-      member && !student
+      member && !slot.office
         ? await kvGet<Account>("user:" + booking!.guardian)
         : null;
+    const offered = !!student && !booking && queue[0]?.learner === student;
     slots.push({
       ...visible,
-      booked,
-      ...(member && guardian
-        ? { participant: member.name + " · " + guardian.name }
+      booked: !!mine,
+      ...(mine ? { agenda: booking.agenda, actions: booking.actions } : {}),
+      ...(member
+        ? { participant: member.name + (guardian ? " · " + guardian.name : "") }
+        : {}),
+      ...(student && slot.office
+        ? {
+            waiting: queue.some((q) => q.learner === student),
+            unavailable: !mine && !offered && (!!booking || queue.length > 0),
+            offered,
+          }
         : {}),
     });
   }
@@ -135,8 +179,18 @@ async function handle(req: NextRequest) {
           const target = rows.find(
             (item) => item.roomId === roomId && item.id === data.id,
           );
-          if (target?.booking && !(await validBooking(target, room)))
-            delete target.booking;
+          if (target) await refresh(target, room);
+          const live = await loggedInAccount();
+          if (!live || live.id !== actor.id || live.role !== actor.role)
+            throw denied();
+          const member = room.members.find((m) => m.id === student);
+          if (
+            student &&
+            (!member ||
+              member.joinedAt !==
+                initial.members.find((m) => m.id === student)?.joinedAt)
+          )
+            throw denied();
           if ((await access(actor, student)).booking?.grant !== booking?.grant)
             throw denied();
           const next = changeMeetings(
@@ -145,7 +199,7 @@ async function handle(req: NextRequest) {
             roomId,
             randomUUID(),
             Date.now(),
-            booking,
+            booking && { ...booking, joinedAt: member?.joinedAt },
           );
           return { next, result: undefined };
         },

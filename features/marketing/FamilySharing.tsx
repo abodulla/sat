@@ -21,6 +21,7 @@ export function FamilySharing() {
     privatePermissions,
   ]);
   const [index, choose] = useState(0);
+  const [prediction, predict] = useState<boolean>();
   const visible = guardianScopes.filter((s) => grants[index][s]);
   function update(scope?: GuardianScope) {
     setGrants((all) =>
@@ -86,6 +87,15 @@ export function FamilySharing() {
         ) : (
           <p>No shared records.</p>
         )}
+        <fieldset>
+          <legend>With attendance on, will turning off scores hide attendance?</legend>
+          <button type="button" aria-pressed={prediction === true} onClick={() => predict(true)}>Yes</button>
+          <button type="button" aria-pressed={prediction === false} onClick={() => predict(false)}>No</button>
+        </fieldset>
+        {prediction !== undefined && <p>
+          {prediction ? "Attendance stays visible." : "Correct. Attendance stays visible."}
+          {" "}Each permission works independently for each guardian. Try changing Scores and Attendance.
+        </p>}
       </div>
     </section>
   );

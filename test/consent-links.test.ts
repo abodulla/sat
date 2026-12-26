@@ -63,3 +63,33 @@ test("a long study plan cannot hide upcoming family reminders behind distant dat
   assert.equal(summary.calendar[0].day,"2027-01-01");
   assert.equal(summary.calendar[6].day,"2027-01-07");
 });
+
+test("guardian history uses dates and totals only and disappears independently of activity",()=>{
+  const tests=[
+    {date:"2025-04-05",rw:580,math:600,notes:"private"},
+    {date:"2025-09-20",rw:610,math:620,notes:"private"},
+    {date:"2024-01-01",rw:NaN,math:620,notes:"invalid"},
+  ];
+  const summary=parentProgressSummary({target:1400,tests,practices:[],tasks:[]});
+  for(let mask=0;mask<32;mask++){
+    const permissions={scores:!!(mask&1),activity:!!(mask&2),attendance:!!(mask&4),calendar:!!(mask&8),assignments:!!(mask&16)};
+    const view=sharedProgress(summary,permissions);
+    assert.equal("scoreHistory" in view,permissions.scores);
+    assert.equal("calendar" in view,permissions.calendar);
+    assert.equal("practiceWeek" in view,permissions.activity);
+    if(permissions.scores){
+      assert.deepEqual(view.scoreHistory,[{date:"2025-09-20",score:1230},{date:"2025-04-05",score:1180}]);
+      assert.equal(view.recordedTests,2);
+    } else assert.doesNotMatch(JSON.stringify(view),/1180|1230|target|latestScore/);
+  }
+});
+
+test("same-tick center decisions invalidate stale invitation revisions",()=>{
+  const now = "2026-01-03T12:30:00.000Z";
+  const invitation = {actorId:"center",status:"pending" as const,requestedAt:now,updatedAt:now};
+  const active=nextConsentStatus(invitation,"approve",now,true);
+  const withdrawn=nextConsentStatus(active,"withdraw",now,false);
+  assert.ok(active.updatedAt>invitation.updatedAt);
+  assert.ok(withdrawn.updatedAt>active.updatedAt);
+  assert.equal(withdrawn.requestedAt,invitation.requestedAt);
+});

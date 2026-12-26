@@ -97,6 +97,7 @@ export function CaseDesk({
           <select defaultValue={initial?.kind} name="kind" disabled={operation === "saving"}>
             <option value="support">Support</option>
             <option value="correction">Academic correction</option>
+            <option value="relationship">Relationship dispute</option>
             <option value="incident">Safety or privacy incident</option>
           </select>
         </label>
@@ -145,7 +146,7 @@ export function CaseDesk({
             style={{ overflowWrap: "anywhere", marginBlock: 12 }}
           >
             <h4>
-              {c.kind} · {c.id.slice(0, 8)} · {c.status}{admin&&c.priority==="High"?" · High priority":""}
+              {c.kind === "relationship" ? "Relationship dispute" : c.kind} · {c.id.slice(0, 8)} · {c.status}{admin&&c.priority==="High"?" · High priority":""}
             </h4>
             <p dir="auto">{c.summary}</p>
             {c.response && <p dir="auto">{c.response}</p>}

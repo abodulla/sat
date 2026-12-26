@@ -1,6 +1,6 @@
 import { ApplicationError } from "../server/errors.ts";
 type Actor = { id: string; role?: string };
-export type CaseKind = "support" | "correction" | "incident";
+export type CaseKind = "support" | "correction" | "incident" | "relationship";
 type Audit = { action: string; by: string; at: string; reason?: string };
 type Ticket = {
   id: string;
@@ -53,7 +53,7 @@ export function updateCases(
   if (action === "open") {
     const { kind, summary } = input;
     if (
-      (kind !== "support" && kind !== "incident" && kind !== "correction") ||
+      (kind !== "support" && kind !== "incident" && kind !== "correction" && kind !== "relationship") ||
       typeof summary !== "string" ||
       summary.trim().length < 8 ||
       summary.length > 800

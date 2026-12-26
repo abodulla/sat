@@ -36,3 +36,14 @@ test("corrections stay isolated and require a different reviewer before release"
   assert.equal(visibleCases(done, author)[0].history, undefined);
   assert.equal(visibleCases(done, reviewer)[0].history?.length, 4);
 });
+
+test("relationship disputes remain private to their author and reviewers and can be retried",()=>{
+  const actor={role:"parent",id:"guardian"};
+  const input={action:"open",id:randomUUID(),kind:"relationship",summary:"I did not request this connection."};
+  const at=new Date().toISOString();
+  const cases=updateCases([],actor,input,at);
+  assert.equal(updateCases(cases,actor,input,at).length,1);
+  assert.equal(visibleCases(cases,actor)[0].kind,"relationship");
+  assert.equal(visibleCases(cases,{role:"admin",id:"reviewer"})[0].status,"open");
+  assert.deepEqual(visibleCases(cases,{role:"parent",id:"second"}),[]);
+});

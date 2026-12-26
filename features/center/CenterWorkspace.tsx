@@ -1,4 +1,6 @@
 "use client";
+import { CenterAlerts } from "./CenterAlerts";
+import { StaffVerification } from "./StaffVerification";
 import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import { RoomCalendar } from "./RoomCalendar";
 
@@ -18,6 +20,8 @@ import {
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
+import { useBranchPreferences } from "./BranchPreferences";
+import { ReleasedPerformance } from "./ReleasedPerformance";
 import { CenterReports } from "./CenterReports";
 import { CenterSchedule } from "./CenterSchedule";
 import { CenterManagedClassrooms } from "./CenterManagedClassrooms";
@@ -52,6 +56,11 @@ function day(value: string) {
     : "No scheduled date";
 }
 /** Summary sharing and explicitly approved institutional management have separate scopes. */
+function BranchHorizon({accountId,branch,events}:{accountId:string;branch:string;events:number[]}) {
+  const {value}=useBranchPreferences(accountId);
+  const horizon=value?.branches.find(b=>b.id===branch)?.horizon;
+  return horizon?<p>{events.filter(t=>t>=Date.now()&&t<Date.now()+horizon*86400000).length} events starting in the next {horizon} days</p>:null;
+}
 export function CenterWorkspace({
   accountId,
   screen,
@@ -72,10 +81,22 @@ export function CenterWorkspace({
   );
   const [email, setEmail] = useState("");
   const [filter, setFilter] = useState("");
-  const linked = links.filter(
+  const [branch, setBranch] = useState("");
+  const [selected, setSelected] = useState("");
+  const approved = links.filter(
     (item) => item.status === "approved" && item.classrooms,
   );
+  const shared = approved.flatMap((link) => link.classrooms ?? []);
+  const branches = new Map(shared.flatMap(room => room.branch ? [[room.branch.id,room.branch.name] as const] : []));
+  const branchId = ["performance","reports","overview"].includes(screen) ? branch : "";
+  const classroomId = screen === "performance" ? selected : "";
+  const atBranch = shared.filter(room => !branchId || room.branch?.id === branchId);
+  const linked = branchId || classroomId ? approved.map(link => ({
+    ...link,
+    classrooms: link.classrooms?.filter(room => atBranch.includes(room) && (!classroomId || room.id === classroomId)),
+  })).filter(link => link.classrooms?.length) : approved;
   const classrooms = linked.flatMap((link) => link.classrooms ?? []);
+  const capacityRooms = classrooms.filter(room => room.capacity !== undefined);
   const visible = classrooms.filter((item) =>
     (item.name + " " + item.instructorName)
       .toLowerCase()
@@ -108,7 +129,7 @@ export function CenterWorkspace({
       )
     )
       return;
-    void mutate("withdraw", { targetId: link.id });
+    void mutate("withdraw", { targetId: link.id, expected: link.updatedAt });
   }
   return (
     <div className="role-operation-page center-workspace">
@@ -127,7 +148,7 @@ export function CenterWorkspace({
                   classrooms:
                     "Propose a class or manage enrollment, schedules and attendance in approved center classes.",
                   performance:
-                    "Compare assignment and submission totals across shared classes.",
+                    "Compare released grades, participation and attendance across shared classes.",
                   calendar:
                     "Review scheduled teaching dates and events from classrooms shared with your center.",
                   reports:
@@ -154,7 +175,19 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
-          {screen === "overview" && !linked.length && accountId && (
+          {["overview","reports","performance"].includes(screen) && (!!branches.size || !!branchId) && (
+            <label className="field" style={{minWidth:0}}>
+              Filter by branch
+              <select value={branchId} onChange={event=>{setBranch(event.target.value);setSelected("");}}>
+                <option value="">All shared branches</option>
+                {[...branches].map(([id,name])=><option key={id} value={id}>{name}</option>)}
+                {branchId && !branches.has(branchId) && <option value={branchId}>No longer shared</option>}
+              </select>
+            </label>
+          )}
+          {(screen==="overview"||screen==="notifications") && !!linked.length && accountId &&
+            <CenterAlerts accountId={accountId} links={linked} overview={screen==="overview"} branch={branchId} />}
+          {screen === "overview" && !approved.length && accountId && (
             <RoleStart role="center" accountId={accountId} navigate={navigate}
               pending={links.some((link) => link.status === "pending")} />
           )}
@@ -180,6 +213,14 @@ export function CenterWorkspace({
           </div>}
           {screen === "overview" && (
             <>
+              <div className="card family-insight">
+                <h3>Upcoming classes</h3>
+                <p>{classrooms.flatMap(room=>room.events).filter(event=>Date.parse(event.endsAt ?? event.startsAt)>=Date.now()).length} scheduled events
+                  {capacityRooms.length > 0 && <> · {capacityRooms.reduce((n,room)=>n+room.students,0)} of {capacityRooms.reduce((n,room)=>n+(room.capacity ?? 0),0)} seats filled in classes with enrollment access</>}
+                </p>
+                {branchId && accountId && <BranchHorizon key={accountId+branchId} accountId={accountId} branch={branchId} events={classrooms.flatMap(room=>room.events.map(e=>Date.parse(e.startsAt)))}/>}
+                {!branchId && <p>{links.filter(link=>link.status==="pending").length} instructor invitations awaiting a response</p>}
+              </div>
               <div className="center-highlight-grid">
                 {linked.length > 0 && <button
                   className="card center-action"
@@ -240,6 +281,7 @@ export function CenterWorkspace({
           )}
           {screen === "instructors" && (
             <>
+              {accountId && <StaffVerification accountId={accountId} links={linked} />}
               <section className="card family-link-form">
                 <div>
                   <h3>Invite an instructor</h3>
@@ -464,6 +506,15 @@ export function CenterWorkspace({
           )}
           {screen === "performance" && (
             <>
+              <label className="field" style={{minWidth:0}}>
+                Filter by classroom
+                <select value={classroomId} onChange={event=>setSelected(event.target.value)}>
+                  <option value="">All shared classrooms</option>
+                  {atBranch.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}
+                  {classroomId && !classrooms.length && <option value={classroomId}>No longer shared</option>}
+                </select>
+              </label>
+              <ReleasedPerformance rooms={classrooms} />
               <div className="family-stat-grid">
                 <div className="card">
                   <small>Published assignments</small>
@@ -610,7 +661,7 @@ export function CenterWorkspace({
             </>
           )}
           {screen === "reports" && (
-            <CenterReports accountId={accountId} links={links} onToast={onToast} />
+            <CenterReports key={JSON.stringify([accountId,branchId])} branchId={branchId} accountId={accountId} links={linked} onToast={onToast} />
           )}
           {screen === "notifications" && (
             <>

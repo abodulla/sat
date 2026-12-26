@@ -592,3 +592,30 @@
   margin-top: 4px;
 }
 .role-layout-picker option { color: CanvasText; background: Canvas; }
+
+/* Magnification can leave a narrow work area beside the desktop navigation. */
+@media (min-width: 781px) {
+  .role-layout.role-student[data-page="student-assignments"] .dynamic-topbar {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  @container (max-width: 700px) {
+    .dynamic-topbar__title > span,
+    .dynamic-topbar__tools :is(.command-trigger kbd, .dynamic-topbar__switch span) {
+      display: none;
+    }
+    .dynamic-topbar__identity {
+      flex: 1 0 100%;
+    }
+    .dynamic-topbar__tools {
+      width: 100%;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .dynamic-topbar__sync {
+      margin-right: auto;
+    }
+  }
+}

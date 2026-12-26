@@ -1,6 +1,7 @@
 import "server-only";
 import {appendDecision} from "./permission-history";
 import {permissionEvent} from "../domain/permissions";
+import { placementFor } from "./center-management";
 import {canReport} from "../domain/center-management";
 import type {Classroom} from "../academy";
 import {centerRestricted} from "../domain/center-review";
@@ -78,7 +79,7 @@ async function approvedLink(
 ) {
   return Boolean(await approvedRecord(kind, targetId, actorId));
 }
-async function approvedRecord(
+export async function approvedRecord(
   kind: ConsentKind,
   targetId: string,
   actorId: string,
@@ -107,7 +108,13 @@ export async function stillShared(kind:ConsentKind,actorId:string,link:Pick<Cons
   const allowed=guardianPermissions(grant);
   if(kind==="center"){
     const rooms=await Promise.all((link.classrooms??[]).map(item=>kvGet<Classroom>("academy-room:"+item.id)));
-    return rooms.every(room=>room && room.teacherId===link.id && canReport(room,actorId));
+    return (await Promise.all(rooms.map(async (room, index) => {
+      if (!room || room.teacherId !== link.id || !canReport(room, actorId)) return false;
+      const { branch } = await placementFor(actorId, room.id);
+      // Reject stale snapshots, including changed release status and enrollment.
+      const saved = link.classrooms![index];
+      return JSON.stringify(centerRoomSummary(room, saved.instructorName, branch)) === JSON.stringify(saved);
+    }))).every(Boolean);
   }
   return guardianScopes.every(scope=>!link.permissions?.[scope] || allowed[scope]);
 }
@@ -595,7 +602,7 @@ export type ConsentView = {
   assignments?: ParentAssignmentSummary[];
 };
 /** Retain a deliberately small aggregate surface for center management. No
- * grades, student names, responses, classroom codes or files are included.
+ * individual grades, student names, responses, classroom codes or files are included.
  */
 async function visibleCenterRooms(
   teacher: Account,
@@ -609,7 +616,7 @@ async function visibleCenterRooms(
       try {
         const { room, role } = await getRoomForUser(item.id, teacher);
         if (role !== "teacher" || !canReport(room,centerId)) return null;
-        return centerRoomSummary(room, teacher.name);
+        return centerRoomSummary(room, teacher.name, (await placementFor(centerId, room.id)).branch);
       } catch (error) {
         if (
           (error instanceof ApplicationError && error.status === 403) ||
@@ -629,7 +636,7 @@ async function visibleCenterRooms(
   return details.flatMap((item) => (item ? [item] : []));
 }
 
-async function visibleParentRooms(student: Account) {
+export async function visibleParentRooms(student: Account) {
   const rooms = (await userClassrooms(student)).filter(
     (item) => item.role === "student",
   );

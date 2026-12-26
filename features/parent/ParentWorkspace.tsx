@@ -7,6 +7,9 @@ import { CaseDesk } from "@/features/help/CaseDesk";
 import { displayDateTime, displayDate } from "@/lib/client/format";
 import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
+import { FamilyBoard, FamilyGuide } from "./FamilyBoard";
+import { CenterOrientation } from "@/features/center/CenterOrientation";
+import { FamilyPasses } from "./FamilyPasses";
 import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -100,7 +103,7 @@ export function ParentWorkspace({
       }
       fileDownload("sat-studio-shared-progress.csv", report.csv, "text/csv;charset=utf-8");
     } catch (error) {
-      onToast(error instanceof Error ? error.message : "Could not export shared progress.", true);
+      if (view === selection.current) onToast(error instanceof Error ? error.message : "Could not export shared progress.", true);
     } finally {
       setExporting(false);
     }
@@ -165,7 +168,7 @@ export function ParentWorkspace({
       )}
       {screen==="children" && accountId && <section className="card family-insight">
         <h3>Privacy and corrections</h3>
-        <p>Remove a connection to end access. Purchases do not grant permission to view study records. For incorrect records, choose Academic correction below for staff review.</p>
+        <p>Remove a connection to end access. Purchases do not grant permission to view study records. For a link you do not recognize, remove it first and select Relationship dispute below. Reporting an issue does not change permissions. Choose Academic correction for incorrect study records.</p>
         <CaseDesk key={accountId} accountId={accountId} admin={false}/>
       </section>}
       {loading && <StudioLoading>Loading family connections…</StudioLoading>}
@@ -173,7 +176,8 @@ export function ParentWorkspace({
         (screen === "overview" ||
           screen === "progress" ||
           screen === "calendar" ||
-          screen === "assignments") && (
+          screen === "assignments" ||
+          screen === "notifications") && (
           <>
             {screen === "overview" && connected.length > 0 && (
               <div className="role-operation-metrics family-overview-metrics">
@@ -217,7 +221,7 @@ export function ParentWorkspace({
               <RoleStart role="parent" accountId={accountId} navigate={navigate}
                 pending={links.some((link) => link.status === "pending")} />
             )}
-            {!connected.length && screen !== "overview" && (
+            {!connected.length && screen !== "overview" && screen !== "notifications" && (
               <section className="card role-operation-empty">
                 <Users size={26} />
                 <h3>No approved learner connections yet</h3>
@@ -232,7 +236,21 @@ export function ParentWorkspace({
                 </button>
               </section>
             )}
+            {screen === "overview" && <FamilyGuide />}
+            {screen === "notifications" && accountId && child?.updatedAt && (
+              <FamilyBoard
+                key={[accountId, child.id, child.updatedAt].join(":")}
+                accountId={accountId}
+                guardian={accountId}
+                learner={child.id}
+                revision={child.updatedAt}
+              />
+            )}
+            {screen === "notifications" && accountId && child && (
+              <FamilyPasses key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id} />
+            )}
             {child?.attendance && (screen === "overview" || screen === "progress" || screen === "calendar") && <section className="card family-insight"><h3>Attendance</h3>
+              <p>Only recorded marks appear here. An unmarked date does not mean the learner was absent.</p>
               {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{displayDate(mark.date)} · {mark.roomName} · {mark.status}</p>)}
             </section>}
             {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
@@ -282,7 +300,7 @@ export function ParentWorkspace({
                     <small>Completed SAT exams</small>
                     <strong>{progress.completedExams}</strong>
                     <span>
-                      {progress.examAccuracy == null
+                      {!scores ? "Exam accuracy is private" : progress.examAccuracy == null
                         ? "No completed exam yet"
                         : progress.examAccuracy + "% overall answer accuracy"}
                     </span>
@@ -348,6 +366,21 @@ export function ParentWorkspace({
                     <span>Set by the learner</span>
                   </div>}
                 </div>
+                {scores && (
+                  <section className="card family-insight" aria-label="Recorded score history">
+                    <h3>Recorded score history</h3>
+                    <p>These totals come from the learner’s records. SAT Studio does not verify official results.</p>
+                    {progress.scoreHistory?.length ? (
+                      <ol>
+                        {progress.scoreHistory.map(({ date, score }, index) => (
+                          <li key={date + ":" + index}>
+                            <time dateTime={date}>{displayDate(date)}</time> · {score} points
+                          </li>
+                        ))}
+                      </ol>
+                    ) : <p>No recorded scores yet.</p>}
+                  </section>
+                )}
                 {scores && <section className="card family-insight">
                   <h3>Practice exam results</h3>
                   {progress.latestExam ? (
@@ -411,13 +444,19 @@ export function ParentWorkspace({
                 </section>}
               </>
             )}
+            {accountId && screen === "calendar" && child?.permissions?.calendar && (
+              <CenterOrientation key={accountId+child.id+child.updatedAt} accountId={accountId} studentId={child.id} />
+            )}
+            {screen === "calendar" && child?.permissions?.calendar && !child.permissions.assignments && (
+              <p>Assignment deadlines, family meetings and instructor contact also require assignment sharing.</p>
+            )}
             {accountId && screen === "calendar" && child?.permissions?.calendar && child.permissions.assignments &&
               <FamilyMeetings key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id}/>}
             {screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
             {child.classDates?.map((e,i)=><p key={i}>{e.room} · {e.title} · {displayDateTime(e.startsAt)}</p>)}
             {child.assignments?.filter(a=>a.dueAt).map(a=><p key={a.roomId+a.assignmentId}>{a.title} due {displayDateTime(a.dueAt!)}</p>)}
             {!child.classDates?.length && !child.assignments?.some(a => a.dueAt) && <p>No class dates or deadlines shared yet.</p>}
-            {child.permissions.attendance && <p>Only recorded marks appear in attendance. Other dates are unmarked.</p>}</section>}
+            </section>}
             {progress?.calendar && screen === "calendar" && (
               <>
                 <section className="card family-insight">
@@ -525,6 +564,13 @@ export function ParentWorkspace({
       )}
       {screen === "children" && !loading && !loadFailed && (
         <>
+          <section className="card family-insight">
+            <h3>Family passes</h3>
+            <p>Check the status of gift orders you placed. A learner’s own purchases stay private.</p>
+            <button type="button" className="btn secondary small" onClick={() => navigate("billing")}>
+              Review gift orders <ArrowRight size={15} />
+            </button>
+          </section>
           <section className="card family-link-form">
             <div>
               <h3>Connect a student</h3>

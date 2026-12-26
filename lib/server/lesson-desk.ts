@@ -19,7 +19,7 @@ import { teachingOverview } from "../domain/gradebook";
 import type { SiteCalendar } from "../domain/room-reservations";
 import {
   amend,
-  overlaps,
+  validateLearnerSlot,
   validateMakeupSchedule,
   type Input,
 } from "../domain/lesson-actions";
@@ -268,31 +268,13 @@ export async function loadDesk(actor: Account) {
   await current(actor);
   return { rooms: rooms.filter((r) => r !== null), pending };
 }
-async function checkTimetable(actor: Account, r: Classroom) {
-  const ids = (await kvGet<string[]>("academy-index:" + r.teacherId)) ?? [];
-  const others = await Promise.all(ids.filter((id) => id !== r.id).map(read));
-  for (const e of r.events ?? [])
-    if (e.endsAt && r.book?.sessions.some((s) => s.id === e.id)) {
-      if (
-        others.some(
-          (other) =>
-            other?.teacherId === r.teacherId &&
-            other.events?.some(
-              (x) =>
-                x.endsAt &&
-                overlaps(e.startsAt, e.endsAt!, x.startsAt, x.endsAt),
-            ),
-        )
-      )
-        reject("Instructor unavailable. Try a later hour or another day.", 409);
-    }
-}
 // Read commitments again immediately before each conditional classroom write.
 // Only availability leaves this check, never other groups, centers or learners.
-async function checkMakeupSchedule(
+async function checkSchedule(
   room: Classroom,
   learner: string,
   event: unknown,
+  slot?: string,
 ) {
   const ids = (await kvGet<string[]>("academy-index:" + learner)) ?? [];
   const others = (
@@ -320,7 +302,10 @@ async function checkMakeupSchedule(
           })),
       ) ?? [],
   );
-  validateMakeupSchedule(room, learner, event, others, exams);
+  if (slot) {
+    const start = Date.parse(slot);
+    validateLearnerSlot(room, learner, start, start + 3600000, others, exams);
+  } else validateMakeupSchedule(room, learner, event, others, exams);
 }
 
 async function family(id: string) {
@@ -341,6 +326,7 @@ export async function updateDesk(actor: Account, input: Input) {
     actor.role === "center" ? "center" : classroomRole(original, actor);
   const isOffer = input.action === "acceptOffer" && actor.role === "student";
   if (!role && !isOffer) return fail();
+  let transfer: { learner: string; slot: string } | undefined;
   await editClassroom(
     id,
     async (r) => {
@@ -367,20 +353,29 @@ export async function updateDesk(actor: Account, input: Input) {
           r.members.some((m) => !hasCenterEnrollmentConsent(r, m))
         )
           reject("Reconfirm center access for this roster.", 403);
+        const moving = ["move", "resolve", "reviewPlacement"].includes(String(input.action));
+        const groups = moving ? structuredClone(r.book?.groups ?? []) : [];
         amend(r, actor.id, role!, input);
-        if (input.action === "session" || input.action === "reschedule")
-          await checkTimetable(actor, r);
+        if (moving) {
+          transfer = undefined;
+          for (const group of r.book?.groups ?? []) {
+            const prior = groups.find(g => g.id === group.id);
+            const learner = group.members.find(id => !prior?.members.includes(id));
+            if (learner) transfer = { learner, slot: group.slot };
+          }
+        }
       }
       return { changed: true, result: true };
     },
     async (previous) => {
       await current(actor);
       if (input.action === "makeup" || input.action === "makeupAccept")
-        await checkMakeupSchedule(
+        await checkSchedule(
           previous,
           input.action === "makeupAccept" ? actor.id : String(input.student),
           input.event,
         );
+      if (transfer) await checkSchedule(previous, transfer.learner, null, transfer.slot);
       if (role === "center") await authorizedManagedRoom(actor, id);
       if (isOffer) {
         const managed = original.centerManagement;

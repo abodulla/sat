@@ -576,7 +576,8 @@
       & .top-right > button {width: 38px; min-width: 38px; padding: 0; justify-content: center;}
     }
     @container (max-width: 510px) {
-      & .hybrid-topbar-title {flex-basis: 100%;}
+      & .hybrid-topbar-title {flex: 1 0 100%;}
+      & .student-topbar-page h1 {white-space: normal; overflow-wrap: normal;}
       & .top-right {width: 100%; justify-content: flex-end;}
       & .hybrid-topbar-sync {margin-right: auto;}
     }

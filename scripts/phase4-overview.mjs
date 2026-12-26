@@ -86,10 +86,15 @@ export async function overview({
     assert.equal(await filters.nth(2).inputValue(), "late");
     assert.equal(await filters.nth(1).inputValue(), assignmentId);
     assert.equal(await rows.count(), 1);
-    record.submissions.pop();
+    const reviews = async () => (await call("teacher","/api/dashboard/instructor-review"))
+      .rooms.find(r => r.id === room);
+    const prior = await reviews();
+    assert.ok(prior.awaitingFeedback >= 1);
     activity.rules.decisions = { [ids.other]: "excused" };
     save();
     assert.equal((await summary()).overdue, 0);
+    assert.equal((await reviews()).awaitingFeedback, prior.awaitingFeedback - 1);
+    record.submissions.pop();
     delete activity.rules.decisions;
     activity.rules.active = { [ids.other]: true };
     save();

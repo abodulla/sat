@@ -1,8 +1,7 @@
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import {loggedInAccount} from "@/lib/cloud";
 import {getRoomForUser,userClassrooms} from "@/lib/classrooms";
-import {submissionsAwaitingFeedback} from "@/lib/domain/instructor-review";
-import {latestClassroomSubmissions} from "@/lib/domain/classroom-submission-index";
+import {buildGradebook} from "@/lib/domain/gradebook";
 import {fail,json} from "@/lib/http";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -22,10 +21,10 @@ export async function GET(){
       try{
         const {room,role}=await getRoomForUser(summary.id,user);
         if(role!=="teacher")return null;
-        const submissions=[...latestClassroomSubmissions(room).values()];
+        const submissions=buildGradebook(room).filter(row=>row.submissionId!==null);
         return {id:room.id,name:room.name,
           submissions:submissions.length,
-          awaitingFeedback:submissionsAwaitingFeedback(submissions)};
+          awaitingFeedback:submissions.filter(row=>!row.feedback).length};
       }catch{return null;}
     }))).filter((r):r is {id:string;name:string;submissions:number;awaitingFeedback:number}=>r!==null);
     rooms.sort((a,b)=>b.awaitingFeedback-a.awaitingFeedback||a.name.localeCompare(b.name));

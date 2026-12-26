@@ -120,6 +120,8 @@ export async function venueCalendar(
       b.classIds.includes(classroom.id),
     );
     const room = next.rooms.find((r) => r.id === input.roomId)!;
+    if (input.classroomBranchId !== undefined && input.classroomBranchId !== (branch?.id ?? null))
+      throw new ApplicationError("Classroom branch changed. Choose a room again.", 409);
     if (branch && !sameSite(branch.location, room.location))
       throw new ApplicationError(
         "Choose a room at this classroom’s branch.",

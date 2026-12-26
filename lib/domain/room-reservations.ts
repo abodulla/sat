@@ -16,6 +16,8 @@ export type Booking = {
   seats: number;
 };
 export type Branch = {
+  horizon?: 7 | 14 | 30;
+  preferencesRevision?: string;
   ownership?:import("./branch-review.ts").Ownership;
   id: string;
   name: string;

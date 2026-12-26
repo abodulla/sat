@@ -74,3 +74,24 @@
   border-top: 1px solid #526586;
   padding-top: 14px;
 }
+
+.view button {
+  padding: 8px 18px;
+  border: 1px solid #abcaf3;
+  border-radius: 8px;
+  font: inherit;
+  color: white;
+  background: transparent;
+  cursor: pointer;
+}
+.view button[aria-pressed="true"] {
+  color: #14294d;
+  background: white;
+}
+.view button:focus-visible {
+  outline-color: white;
+}
+.view legend {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}

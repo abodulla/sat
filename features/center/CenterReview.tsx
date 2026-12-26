@@ -1,4 +1,5 @@
 "use client";
+import { StaffVerification } from "./StaffVerification";
 import {BranchOwnership} from "./BranchOwnership";
 import {
   useCallback,
@@ -111,6 +112,7 @@ function RecordReview({ accountId, children, target, logout }: Props) {
       style={{ overflowWrap: "anywhere", marginBlock: 12 }}
     >
       <h3>Learning center verification</h3>
+      {target && allowed && <StaffVerification accountId={accountId} target={target} />}
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Updating…</p>}
       {record && (

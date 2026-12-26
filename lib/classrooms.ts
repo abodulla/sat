@@ -1,4 +1,5 @@
 import "server-only";
+import { saveWithCalendarCheck } from "./server/instructor-calendar";
 import {selection,delivery} from "./server/activity-delivery";
 import {eligible,forLearner,logMark,offerCount,checkOpen} from "./domain/teaching";
 import {recordChange,reconcilePermissions,endStaffDuties} from "./domain/permissions";
@@ -85,8 +86,11 @@ export async function editClassroom<T>(
         return { result: edit.result, ...(edit.changed ? { next: room } : {}) };
       },
       async (previous, next) => {
-        if(beforeCommit && previous)await beforeCommit(previous);
-        return kvCompareAndSet(roomKey(id), previous, next);
+        if (!previous) throw new ApplicationError("Classroom not found.", 404);
+        return saveWithCalendarCheck(previous, next, async () => {
+          if (beforeCommit) await beforeCommit(previous);
+          return kvCompareAndSet(roomKey(id), previous, next);
+        });
       },
     );
   } catch (error) {

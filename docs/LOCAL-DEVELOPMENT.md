@@ -200,3 +200,17 @@ recovery screens. CI requires that browser coverage with:
 ```bash
 npm run test:local-auth -- --require-browser
 ```
+
+## Family reminders in isolated development
+
+Use the local-file development store with fictional accounts. A guardian can save a weekly schedule and quiet hours for each connected learner under Family Notifications. To process due reminders independently of an open tab, run the following command from the same checkout with Node 22.18 or later.
+
+```sh
+node --experimental-strip-types scripts/local-family-delivery.mjs --watch
+```
+
+Omit `--watch` for one sweep. The watch process checks once a minute and retries failed boards on the next sweep. End it with Ctrl+C. Each board also checks for due reminders on a guardian refresh. Both paths share the same conditional write. This is a local in-app outbox. It never calls an email, SMS or AI service.
+
+Schedules use the guardian’s IANA time zone and Sunday-based local week. Exam reminders use the confirmed test center’s time zone and require explicit opt-in after every correction. The age of a queued message never authorizes a read. The outbox stores only category, period or event identifier, and timestamp. The board renders the current authorized summary at read time. Revoked relationships cannot reopen the previous board.
+
+The server reads `verified-sat-dates:v1` from the selected store. Without an independently reviewed registry, no new date can be selected. The Phase 5 integration suite supplies synthetic dates only to its own disposable store. Do not copy these dates into other environments.

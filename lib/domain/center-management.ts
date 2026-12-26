@@ -39,7 +39,7 @@ export type CenterJoinPreview = {
   center: { id: string; name: string; disclosureVersion: 1 } | null;
 };
 export const CENTER_ENROLLMENT_DISCLOSURE =
-  "The center can view your name, enrollment and attendance, approve enrollment requests, and manage the classroom schedule. Your answers, grades, private messages and instructor feedback stay with your instructor.";
+  "The center can view your name, enrollment and attendance, approve enrollment requests, and manage the classroom schedule. If reporting is approved, the center can see combined results for classes with at least three graded learners. Your answers, individual grades, private messages and instructor feedback stay with your instructor.";
 
 export function canManageCenterClassroom(
   room: Classroom,

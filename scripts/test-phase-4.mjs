@@ -1040,6 +1040,20 @@ async function browserChecks({ base, cookieJars, mode }) {
         });
         const { capture } = await import("./phase4-browser.mjs");
         await capture(page, [mode, role, "zoom-200"].join("-"));
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth+2
+          ? [...document.querySelectorAll("body *")].filter(n=>n.getBoundingClientRect().right>innerWidth+2)
+            .slice(0,12).map(n=>[n.tagName, n.getAttribute("class"), n.getBoundingClientRect().right])
+          : []);
+        if (overflow.length) console.error(mode, role, "zoom overflow", overflow);
+        if (role === "student") {
+          const fits = await page.locator(".topbar, .dynamic-topbar").evaluate(header => {
+            const title = header.querySelector("h1").getBoundingClientRect();
+            const controls = header.querySelector(".top-right, .dynamic-topbar__tools").getBoundingClientRect();
+            return title.width > 70 && title.height < 140 &&
+              (title.right <= controls.left + 1 || title.bottom <= controls.top + 1);
+          });
+          assert.ok(fits, mode + " assignment title must remain readable beside the controls at 200%");
+        }
         assert.ok(
           await page.evaluate(
             () =>

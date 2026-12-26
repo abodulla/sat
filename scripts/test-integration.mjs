@@ -4403,10 +4403,15 @@ try {
     await runCore();
   }
   if (["--all", "--core", "--phase-5"].includes(suite)) {
+    const phase5 = { request, registerAccount, base, cookieJars, values, storagePrefix, gate:holdFamilyDelivery, emailMessages };
+    await (await import("./phase5-center.mjs")).verifyCenter(phase5);
+    await (await import("./phase5-family.mjs")).verifyFamily(phase5);
+    await (await import("./phase5-communication.mjs")).verifyCommunication(phase5);
     const { verifyAccountSettings } = await import("./test-phase-5.mjs");
     await verifyAccountSettings({request,registerAccount,base,cookieJars,emailMessages,
       interruptWrite: () => { failNextAccountWrite = true; }});
     if (process.env.SAT_BROWSER_TESTS === "1") {
+      await (await import("./phase5-preview.mjs")).verifyPreview(base);
       const { verifyRoleOnboarding } = await import("./test-onboarding-browser.mjs");
       await verifyRoleOnboarding({ base, registerAccount, request, cookieFor: user => cookieJars.get(user) });
     }

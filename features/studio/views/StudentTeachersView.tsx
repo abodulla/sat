@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import { useCallback, useState, type FormEvent } from "react";
 import { ArrowRight, RefreshCw, School } from "lucide-react";
 import {
@@ -24,7 +25,11 @@ type Props = {
   onToast: (msg: string, error?: boolean) => void;
 };
 
-export function StudentTeachersView({ accountId, openClassroom, onToast }: Props) {
+export function StudentTeachersView({
+  accountId,
+  openClassroom,
+  onToast,
+}: Props) {
   const load = useCallback(
     (signal: AbortSignal) => loadClassrooms(signal, accountId),
     [accountId],
@@ -195,6 +200,11 @@ export function StudentTeachersView({ accountId, openClassroom, onToast }: Props
           ))}
         </>
       )}
+      <FamilyMeetings
+        key={accountId}
+        accountId={accountId}
+        learner={accountId}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type Ref } from "react";
 import type { Answer, Board, Preview } from "@/lib/domain/academic-review";
 import { request } from "@/lib/client/api";
 import {
@@ -117,7 +117,9 @@ function Consequences({ preview }: { preview: Preview }) {
 export function ReviewBoard({
   accountId,
   ai,
+  deskRef,
 }: {
+  deskRef: Ref<HTMLDetailsElement>;
   accountId: string;
   ai: boolean;
 }) {
@@ -344,6 +346,7 @@ export function ReviewBoard({
   }
   return (
     <details
+      ref={deskRef}
       className="card academic-board"
       open={initialScope ? true : undefined}
       onToggle={(e) => {
@@ -457,8 +460,9 @@ export function ReviewBoard({
             )}
             {!answer && !board.reviewer && (
               <p>
-                No eligible released answers. Practice needs a verified grading
-                receipt. Exams need a saved server result.
+                No released answers to review here. Choose another source,
+                or check again after your graded practice or exam result is saved
+                to your account.
               </p>
             )}
             {board.unavailable ? (

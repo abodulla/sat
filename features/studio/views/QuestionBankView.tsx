@@ -106,6 +106,7 @@ export function QuestionBankView({
   const [skillTotals, setSkillTotals] = useState<Record<string, number>>({});
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
+  const searchInput = useRef<HTMLInputElement>(null);
   const locationHeading = useRef<HTMLHeadingElement>(null);
   const focusLocation = useRef(false);
   const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
@@ -208,6 +209,11 @@ export function QuestionBankView({
     setSectionFilter(next);
   }
 
+  function clearSearch() {
+    setSearchQuery("");
+    searchInput.current?.focus();
+  }
+
   function resetFilters() {
     setDifficultyFilter("all");
     setSkillFilter("all");
@@ -302,9 +308,9 @@ export function QuestionBankView({
               <label htmlFor="question-bank-search">Search question bank</label>
               <span className="bank-library__search">
                 <Search size={18} aria-hidden="true"/>
-                <input id="question-bank-search" type="search" maxLength={150} placeholder="Search questions..." value={searchQuery}
+                <input ref={searchInput} id="question-bank-search" type="search" maxLength={150} placeholder="Search questions..." value={searchQuery}
                   onChange={event=>setSearchQuery(event.target.value)}/>
-                {searchQuery&&<button type="button" onClick={()=>setSearchQuery("")} aria-label="Clear search"><X size={16} aria-hidden="true"/></button>}
+                {searchQuery&&<button type="button" onClick={clearSearch} aria-label="Clear search"><X size={16} aria-hidden="true"/></button>}
               </span>
             </div>
             <div className="bank-library__field">
@@ -353,7 +359,13 @@ export function QuestionBankView({
         </div>}
         {!isLoading&&currentResults&&!error&&visibleQuestions.length===0&&<div className="card bank-library__state">
           <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>{searchQuery.trim() ? "Try fewer words or reset your filters to browse the whole topic." : "Try another skill or difficulty level."}</p>
-          {hasFilters&&<button type="button" className="btn secondary small" onClick={resetFilters}>Reset filters</button>}
+          {searchQuery.trim() && <button type="button" className="btn secondary small" onClick={clearSearch}>
+            Clear search and keep filters
+          </button>}
+          {hasFilters && <button type="button" className="btn secondary small" onClick={() => {
+            resetFilters();
+            searchInput.current?.focus();
+          }}>Reset filters</button>}
         </div>}
 
         {visibleQuestions.length>0&&<BankQuestionDrill quiet={!showStreaks(data.studyOptions)}

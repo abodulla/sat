@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { mkdir } from "node:fs/promises";
 
-// Run the extra responsive matrix in the dedicated Phase 5 worker. Use the
+// Keep a populated zoom regression in CI alongside the dedicated workers. Use the
 // populated panel in the ongoing journey, then restore the original display.
 export async function checkLayout(page, name, control) {
-  const phase6 = process.argv[2] === "--phase-6";
+  const phase6 = process.argv[2] === "--phase-6" || name === "learning-report";
   if (!phase6 && process.argv[2] !== "--phase-5") return;
   const layout = page.locator(".role-layout");
   const initial = await layout.getAttribute("data-workspace-theme");
@@ -43,7 +43,9 @@ export async function checkLayout(page, name, control) {
         await new Promise((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(resolve)),
         );
+        const heading = document.querySelector(".dynamic-topbar__title h1");
         return {
+          readableTitle: !heading || heading.offsetHeight <= 2 * parseFloat(getComputedStyle(heading).lineHeight) + 1,
           focused: document.activeElement === el,
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
           fits: document.documentElement.scrollWidth <= innerWidth + 2,
@@ -64,7 +66,7 @@ export async function checkLayout(page, name, control) {
       }
       assert.deepEqual(
         state,
-        { focused: true, reduced: true, fits: true, visible: true },
+        { readableTitle: true, focused: true, reduced: true, fits: true, visible: true },
         label + " keyboard, motion and fit",
       );
     }

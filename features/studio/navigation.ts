@@ -115,13 +115,13 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "mistakes",
         label: "Mistake-to-Mastery",
         icon: BookMarked,
-        keywords: "incorrect review recovery mastery engine",
+        keywords: "incorrect review recovery mastery engine answer dispute marked wrong key",
       },
       {
         id: "insights",
         label: "Analytics",
         icon: ChartColumn,
-        keywords: "skills accuracy performance trends analytics",
+        keywords: "skills accuracy performance trends analytics weekly practice recap estimate confidence",
       },
       {
         id: "history",
@@ -203,7 +203,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "student-parent-access",
         label: "Parent Connections",
         icon: HeartHandshake,
-        keywords: "privacy student consent approval revoke parents assignment sharing guardian expiry",
+        keywords: "privacy student consent approval revoke parents assignment sharing guardian expiry monthly report approve",
       },
       {
         id: "billing",
@@ -313,7 +313,7 @@ export function navigationForRole(
             id: "dashboard",
             label: "Overview",
             icon: LayoutDashboard,
-            keywords: "admin overview health",
+            keywords: "admin overview health daily owner briefing overdue queue",
           },
           {
             id: "admin-users",
@@ -355,7 +355,7 @@ export function navigationForRole(
             id: "admin-security",
             label: "Security Center",
             icon: LockKeyhole,
-            keywords: "services privacy status encryption",
+            keywords: "services privacy status encryption grade revision disputed answer key preview",
           },
           {
             id: "admin-activity",
@@ -379,7 +379,7 @@ export function navigationForRole(
             id: "admin-analytics",
             label: "Platform Analytics",
             icon: BarChart3,
-            keywords: "platform metrics analytics usage events daily activity",
+            keywords: "platform metrics analytics usage events daily activity learning outcomes cohort",
           },
           {
             id: "admin-integrations",
@@ -468,13 +468,13 @@ export function navigationForRole(
             id: "instructor-feedback",
             label: "Feedback",
             icon: FileCheck2,
-            keywords: "feedback reviews rubrics comments",
+            keywords: "feedback reviews rubrics comments classroom answer dispute",
           },
           {
             id: "instructor-analytics",
             label: "Class Analytics",
             icon: BarChart3,
-            keywords: "performance learning metrics insights",
+            keywords: "performance learning metrics insights reteaching outcomes corrective lesson independent checks",
           },
         ],
       },
@@ -534,7 +534,7 @@ export function navigationForRole(
             id: "parent-progress",
             label: "Child Progress",
             icon: ChartPie,
-            keywords: "practice tests accuracy progress download report",
+            keywords: "practice tests accuracy progress download report monthly reports inbox milestones",
           },
           {
             id: "parent-calendar",
@@ -619,7 +619,7 @@ export function navigationForRole(
             id: "center-reports",
             label: "Reports",
             icon: FileSpreadsheet,
-            keywords: "attendance export csv compliance reports classroom branch totals seats",
+            keywords: "attendance export csv compliance reports classroom branch totals seats academic follow up compare periods demand forecast anonymous course feedback review meetings",
           },
           {
             id: "center-notifications",

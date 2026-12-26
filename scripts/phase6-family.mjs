@@ -382,6 +382,11 @@ export async function runFamily({
           assert.ok((await selected.innerText()).includes(name));
           const filter = page.getByRole("combobox", { name: "Practice section", exact: true });
           await filter.selectOption("math");
+          const method = page.locator("summary", { hasText: "Which answers count?" });
+          await method.press("Enter");
+          await page.getByText(/eight fresh, independent answers/).waitFor();
+          await method.press("Space");
+          assert.equal(await filter.inputValue(), "math");
           await page.getByText(/standard mastery verified/).waitFor();
           await checkLayout(page, "family-academic", filter);
           await page

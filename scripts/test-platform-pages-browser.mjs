@@ -201,6 +201,17 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       .click();
     assert.equal(new URL(page.url()).hash, "#classrooms");
     await page.waitForFunction(() => document.activeElement?.id === "classrooms");
+    await page.locator("#classrooms").getByRole("button", { name: "Back to search" }).press("Enter");
+    assert.ok(await input.evaluate(node => node === document.activeElement));
+    await input.fill("monthly report approval");
+    await input.press("Enter");
+    await page.keyboard.press("Space");
+    const monthly = page.locator("#progress-reports details[open]");
+    await monthly.getByText(/Approval does not send email/).waitFor();
+    await monthly.locator("summary").press("Enter");
+    await page.locator("#progress-reports").getByRole("button", { name: "Back to search" }).click();
+    assert.equal(await input.inputValue(), "monthly report approval");
+    await input.press("Escape");
     // Clear the in-page fragment so subsequent actions exercise the actual workspace.
     await page.evaluate(() =>
       history.replaceState(null, "", location.pathname + location.search),
@@ -989,7 +1000,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 20, instructor: 5, parent: 10, center: 5, admin: 5 };
+      const expectedLinks = { student: 23, instructor: 7, parent: 11, center: 6, admin: 8 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1001,6 +1012,35 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         admin: ["directory", "Learning Centers"],
       }[role];
       const guideSearch = main.getByRole("searchbox", { name: "Search guides" });
+      const reviews = main.getByRole("button", { name: "Answer disputes", exact: true });
+      if (["student", "instructor", "admin"].includes(role)) {
+        await reviews.press("Enter");
+        const board = main.locator(".academic-board");
+        assert.ok(await board.evaluate(node => node.open && node.querySelector("summary") === document.activeElement));
+        await board.getByRole("button", { name: "Refresh reviews" }).waitFor();
+        await checkWidth(page, role + " answer reviews");
+        await board.locator(":scope > summary").press("Space");
+      } else {
+        assert.equal(await reviews.count(), 0);
+        assert.equal(await main.locator(".academic-board").count(), 0);
+      }
+      const [academicQuery, academicTitle] = {
+        student: ["weekly practice recap", "Analytics"],
+        instructor: ["reteaching outcomes", "Class Analytics"],
+        parent: ["monthly report inbox", "Child Progress"],
+        center: ["compare academic periods", "Reports"],
+        admin: ["learning outcomes", "Platform Analytics"],
+      }[role];
+      await guideSearch.fill(academicQuery);
+      await guideSearch.press("Enter");
+      await page.keyboard.press("Space");
+      const academicAction = main.getByRole("button", { name: "Go to " + academicTitle, exact: true });
+      await academicAction.waitFor();
+      await checkWidth(page, role + " academic guide");
+      await capture(page, role + "-academic-guide");
+      await academicAction.press("Enter");
+      await heading(academicTitle).waitFor();
+      await helpButton.click();
       const filter = main.getByRole("checkbox", { name: "Only guides with links to my pages" });
       await filter.press("Space");
       assert.equal(await main.locator(".help-center summary").count(), links.length);
@@ -1087,6 +1127,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       await search.press("ArrowUp");
       await selected.getByText("Overview", {exact:true}).waitFor();
       if (role === "student") await capture(page, "student-page-search-dark");
+      await search.fill(academicQuery);
+      await selected.getByText(academicTitle, { exact: true }).waitFor();
       await search.fill("help & guides");
       await search.press("Enter");
       await main
@@ -1162,6 +1204,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.getByRole("heading", { name: "No questions found" }).waitFor();
         assert.equal(await main.locator("[data-question-id]").count(), 0);
         await main.getByText(/Try fewer words/).waitFor();
+        await main.getByRole("button", { name: "Clear search and keep filters" }).press("Enter");
+        assert.equal(await bankSearch.inputValue(), "");
+        assert.ok(await bankSearch.evaluate(node => node === document.activeElement));
+        assert.equal(await main.getByLabel("Difficulty").inputValue(), "hard");
+        assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
+        await main.locator("[data-question-id]").first().waitFor();
         await bankSearch.fill("exactly one is square");
         await main.getByText(/What is the probability exactly one is square/).waitFor();
         await main.getByRole("heading",{name:"1 question",exact:true}).waitFor();

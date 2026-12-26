@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import type { classLearningReport } from "@/lib/domain/class-learning-report";
 import { percent, type Counts } from "@/lib/domain/student-analytics";
@@ -40,6 +40,9 @@ function LearningReport({
   const [details, setDetails] = useState(false);
   const [error, setError] = useState("");
   const [student, setStudent] = useState("");
+  const rosterSearch = useRef<HTMLInputElement>(null);
+  const [rosterQuery, setRosterQuery] = useState("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   useEffect(() => {
     let generation = 0;
     const refresh = async () => {
@@ -102,6 +105,15 @@ function LearningReport({
     return <p role="status">Checking current classroom access…</p>;
   const report = result.report;
   const insights = report.overview;
+  const selected = insights.students.find((member) => member.id === student);
+  const missingStudent = Boolean(student && !selected);
+  const attempts = missingStudent ? [] : report.attempts.filter(
+    (attempt) => !student || attempt.studentId === student,
+  );
+  const query = rosterQuery.trim().toLowerCase();
+  const roster = insights.students.filter((member) =>
+    (!overdueOnly || member.overdue > 0) && member.name.toLowerCase().includes(query),
+  );
   const suggestions = classroomSupportSuggestions(insights.students);
   return (
     <section
@@ -204,6 +216,7 @@ function LearningReport({
                 onChange={(e) => setStudent(e.target.value)}
               >
                 <option value="">All enrolled learners</option>
+                {missingStudent && <option value={student} disabled>Learner unavailable</option>}
                 {insights.students.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -211,13 +224,11 @@ function LearningReport({
                 ))}
               </select>
             </label>
-            {student && <p role="status" style={{overflowWrap:"anywhere"}}>{insights.students.find(m=>m.id===student)?.name}</p>}
-            {!report.attempts.some(
-              (s) => !student || s.studentId === student,
-            ) && <p>No released attempts for this selection.</p>}
-            {report.attempts
-              .filter((s) => !student || s.studentId === student)
-              .map((s) => (
+            {selected && <p role="status" style={{overflowWrap:"anywhere"}}>{selected.name}</p>}
+            {missingStudent ? (
+              <p role="status">This learner is no longer in the report. Select another learner or All enrolled learners.</p>
+            ) : !attempts.length && <p>No released attempts for this selection.</p>}
+            {attempts.map((s) => (
                 <details key={s.id}>
                   <summary>
                     {s.name} · {s.title} · {rate(s)} ·{" "}
@@ -279,47 +290,73 @@ function LearningReport({
           Approve students to begin tracking classroom learning.
         </p>
       ) : (
-        <div
-          className="teaching-results-table class-results-roster"
-          tabIndex={0}
-          role="region"
-          aria-label="Student support overview"
-        >
-          <table aria-label="Student results">
-            <thead>
-              <tr>
-                <th scope="col">Student</th>
-                <th scope="col">Submitted</th>
-                <th scope="col">Accuracy</th>
-                <th scope="col">Due work</th>
-                <th scope="col">Review focus</th>
-              </tr>
-            </thead>
-            <tbody>
-              {insights.students.map((s) => (
-                <tr key={s.id}>
-                  <th scope="row">{s.name}</th>
-                  <td>
-                    <span aria-hidden="true">Submitted</span>
-                    {s.submitted}/{s.assigned}
-                  </td>
-                  <td>
-                    <span aria-hidden="true">Accuracy</span>
-                    {s.accuracy === null ? "No answers yet" : s.accuracy + "%"}
-                  </td>
-                  <td>
-                    <span aria-hidden="true">Due work</span>
-                    {s.overdue ? s.overdue + " overdue" : "None overdue"}
-                  </td>
-                  <td>
-                    <span aria-hidden="true">Review focus</span>
-                    {s.weakestSkill ?? (s.needsAttention ? "Check in" : "—")}
-                  </td>
+        <>
+          <div className="class-roster-filters" role="group" aria-label="Filter student support overview">
+            <label className="field">
+              Find a student in the overview
+              <input ref={rosterSearch} type="search" value={rosterQuery} onChange={(event) => setRosterQuery(event.target.value)} />
+            </label>
+            <label>
+              <input type="checkbox" checked={overdueOnly} onChange={(event) => setOverdueOnly(event.target.checked)} />
+              Overdue work only
+            </label>
+            <button type="button" className="btn ghost small"
+              disabled={!rosterQuery && !overdueOnly}
+              onClick={() => {
+                setRosterQuery("");
+                setOverdueOnly(false);
+                rosterSearch.current?.focus();
+              }}>
+              Reset overview
+            </button>
+          </div>
+          <p role="status" className="muted">
+            {roster.length
+              ? `Showing ${roster.length} of ${insights.students.length} ${insights.students.length === 1 ? "student" : "students"}`
+              : "No students match these filters. Try another name or reset the overview."}
+          </p>
+          {roster.length > 0 && <div
+            className="teaching-results-table class-results-roster"
+            tabIndex={0}
+            role="region"
+            aria-label="Student support overview"
+          >
+            <table aria-label="Student results">
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Accuracy</th>
+                  <th scope="col">Due work</th>
+                  <th scope="col">Review focus</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {roster.map((s) => (
+                  <tr key={s.id}>
+                    <th scope="row">{s.name}</th>
+                    <td>
+                      <span aria-hidden="true">Submitted</span>
+                      {s.submitted}/{s.assigned}
+                    </td>
+                    <td>
+                      <span aria-hidden="true">Accuracy</span>
+                      {s.accuracy === null ? "No answers yet" : s.accuracy + "%"}
+                    </td>
+                    <td>
+                      <span aria-hidden="true">Due work</span>
+                      {s.overdue ? s.overdue + " overdue" : "None overdue"}
+                    </td>
+                    <td>
+                      <span aria-hidden="true">Review focus</span>
+                      {s.weakestSkill ?? (s.needsAttention ? "Check in" : "—")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>}
+        </>
       )}
       {suggestions.length > 0 && (
         <details>

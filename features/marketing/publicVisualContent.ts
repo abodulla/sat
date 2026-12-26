@@ -70,5 +70,6 @@ export const RESOURCE_ICONS: readonly LucideIcon[] = [FileCheck2, Calculator, La
 export const POLICY_ICONS: readonly LucideIcon[] = [KeyRound, ShieldCheck, FileText, Mail];
 export const HELP_ICONS: Record<string, LucideIcon> = {
   accounts: KeyRound, practice: Clock3, "saved-work": History, classrooms: Users,
+  "answer-reviews": ClipboardCheck, "progress-reports": ChartNoAxesCombined,
   billing: CreditCard, tools: LibraryBig,
 };

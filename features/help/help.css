@@ -90,7 +90,8 @@
   margin: 0;
   accent-color: var(--help-accent);
 }
-.role-layout .support-desk {
+.role-layout .support-desk,
+.role-layout[data-page="help"] .academic-board {
   width: min(100%, 54rem);
   margin: 16px auto;
   scroll-margin-top: 8rem;
@@ -153,6 +154,17 @@
   display: inline-block;
   margin-inline-end: 16px;
 }
+.help-center__topic-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 6px;
+}
+.help-center section .help-center__topic-heading > * { margin: 0; }
+.help-center__topic-heading .help-center__jump { font-size: .875rem; }
+.help-center__search input { scroll-margin-block-start: 10rem; }
 .help-center__contact p {
   margin-block: 0 8px;
   line-height: 1.65;

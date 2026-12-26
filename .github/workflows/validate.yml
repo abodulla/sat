@@ -159,7 +159,8 @@ jobs:
     needs: quick
     if: needs.quick.outputs.full == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The production build and full Chromium run can exceed 20 minutes.
+    timeout-minutes: 35
     steps:
       - *checkout
       - *setup-node

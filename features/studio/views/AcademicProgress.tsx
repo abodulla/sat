@@ -156,7 +156,7 @@ export function WeeklyRecap({
               : "A quiet week provides no evidence about a change in skill. Work through questions before comparing results."}
           </p>
           <p>
-            These calculations work offline from the AI provider. For a guided
+            This recap uses your recorded answers. For a guided
             explanation, choose “Explain my weekly recap” in the Study Agent.
           </p>
           <button
@@ -228,9 +228,9 @@ export function PracticeEvidence({
           <h3>Practice estimate</h3>
           <p>
             Estimated accuracy on similar questions, based on at least eight
-            fresh answers per section. The 95% Wilson range reflects sample
-            size. Question choice and difficulty also matter. This is not a
-            scaled SAT score.
+            fresh answers per section. A wider range means more uncertainty.
+            Difficulty and question choice affect accuracy. These percentages
+            do not predict SAT scores.
           </p>
           <div className="evidence-grid">
             {estimates.map(({ section, interval, ...counts }) => (

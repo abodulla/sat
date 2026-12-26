@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { displayDateTime, fmt } from "@/lib/client/format";
 import type { LearningReport, Metric } from "@/lib/domain/learning-analytics";
 import { useScopedResource } from "@/features/connections/useScopedResource";
@@ -48,6 +48,7 @@ function MetricBar({
 }
 
 export function LearningAnalytics({ accountId }: { accountId: string }) {
+  const period = useRef<HTMLSelectElement>(null);
   const [days, setDays] = useState("30");
   const [cohort, setCohort] = useState("all");
   const { value, error, update } = useScopedResource<LearningReport>(
@@ -69,7 +70,7 @@ export function LearningAnalytics({ accountId }: { accountId: string }) {
       <div className={styles.filters}>
         <label className="field">
           Reporting period
-          <select value={days} onChange={(e) => setDays(e.target.value)}>
+          <select ref={period} value={days} onChange={(e) => setDays(e.target.value)}>
             {[7, 30, 90].map((n) => (
               <option key={n} value={n}>
                 Last {n} days
@@ -85,6 +86,15 @@ export function LearningAnalytics({ accountId }: { accountId: string }) {
             <option value="assessment">Quizzes and exams</option>
           </select>
         </label>
+        <button type="button" className="btn ghost small"
+          disabled={days === "30" && cohort === "all"}
+          onClick={() => {
+            setDays("30");
+            setCohort("all");
+            period.current?.focus();
+          }}>
+          Reset outcomes filters
+        </button>
       </div>
       {error ? (
         <p role="alert">{error}</p>
@@ -93,10 +103,10 @@ export function LearningAnalytics({ accountId }: { accountId: string }) {
       ) : (
         <>
           <p>
-            Current from {displayDateTime(value.current.from)} through{" "}
-            {displayDateTime(value.generatedAt)}. Previous from{" "}
-            {displayDateTime(value.previous.from)} until the current window
-            began.
+            Each learner counts once per activity stage in each period.
+            Correct responses count answers. Compare the current period
+            ({displayDateTime(value.current.from)} to {displayDateTime(value.generatedAt)})
+            with the previous period starting {displayDateTime(value.previous.from)}.
           </p>
           {value.current.eligible === 0 && (
             <p role="status">No eligible classroom work in this period.</p>

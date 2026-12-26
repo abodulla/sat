@@ -445,6 +445,10 @@ export async function runCenter({
             name: "Academic classroom report",
           });
           await panel.getByText("Group demand forecast").waitFor();
+          const method = panel.locator("summary", { hasText: "How to read these results" });
+          await method.press("Enter");
+          await panel.getByText(/Missing marks are never absences/).waitFor();
+          await method.press("Space");
           await panel
             .locator("summary")
             .filter({ hasText: "Academic review meetings" })

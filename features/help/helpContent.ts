@@ -273,6 +273,89 @@ export const HELP_TOPICS: readonly {
     ],
   },
   {
+    id: "answer-reviews",
+    title: "Answer reviews",
+    guides: [
+      {
+        destination: "mistakes",
+        question: "How do I dispute a marked answer?",
+        keywords: "answer dispute wrong key grading challenge",
+        answer:
+          "Open Answer disputes and corrections in Mistake-to-Mastery or Help. Choose a review source, then Report a disputed answer. Select the released response and explain what needs review. Check the outcome here. Submitting a dispute leaves your grade unchanged.",
+      },
+      {
+        destination: "instructor-feedback",
+        question: "Where do I review a classroom answer dispute?",
+        keywords: "review dispute grading decision",
+        answer:
+          "Open Feedback and expand Answer disputes and corrections. Choose the classroom under Review source. Compare the released response with the question version used for that attempt. Check the saved decision before discussing a grade change with the learner.",
+      },
+      {
+        destination: "admin-security",
+        question: "How do I check a grade revision before approval?",
+        keywords: "grade revision disputed answer key preview",
+        answer:
+          "For personal practice and exam disputes, the primary administrator opens Answer disputes and corrections in Security Center. Check the question version, proposed key and affected results. A preview changes no grades. If the underlying work changes, review a fresh preview before approving.",
+      },
+      {
+        destination: "instructor-analytics",
+        question: "How do I check whether reteaching helped?",
+        keywords: "reteaching outcomes corrective lesson independent checks",
+        answer:
+          "In Class Analytics, choose the class and open Reteaching, distractors & calibration. Compare results for learners with both checks. A fresh independent response and a delayed check can show mastery without changing the original homework grade.",
+      },
+    ],
+  },
+  {
+    id: "progress-reports",
+    title: "Progress reports",
+    guides: [
+      {
+        destination: "insights",
+        question: "Where is my weekly practice recap?",
+        keywords: "practice estimate confidence",
+        answer:
+          "In Analytics, compare this week with the previous week. Use the suggested skill to plan more practice. Check Skill evidence for independent attempts. Use your practice estimate to plan study time. Only College Board issues official SAT scores.",
+      },
+      {
+        destination: "student-parent-access",
+        question: "How do I approve a monthly report for a parent?",
+        keywords: "monthly report approval guardian",
+        answer:
+          "In Parent Connections, check the guardian and the sharing permissions. Open Monthly reports, choose the month and read the exact text before approving or rejecting it. Changes to permissions, results or the recipient require a new review. Approval does not send email.",
+      },
+      {
+        destination: "parent-progress",
+        question: "Why is my child’s monthly report missing?",
+        keywords: "monthly report inbox",
+        answer:
+          "In Child Progress, select the learner and open Monthly reports. Check the month and year in UTC. A report needs the student’s approval for you and current sharing permission. Delivery is limited to a local test inbox. You can still check shared results on this page.",
+      },
+      {
+        destination: "center-reports",
+        question: "How do I compare academic periods for a class?",
+        keywords: "academic follow-up demand forecast anonymous course feedback review meetings",
+        answer:
+          "In Reports, choose one classroom with reporting approval. Under Academic follow-up, enter the UTC dates and choose Compare periods. Results for small groups are withheld. An unavailable result is different from a zero. Expand Anonymous course feedback or Academic review meetings for that class.",
+      },
+      {
+        destination: "admin-analytics",
+        question: "What do learning outcomes count?",
+        keywords: "learning outcomes activity cohort",
+        answer:
+          "In Platform Analytics, find Learning outcomes. Choose a reporting period and activity cohort to compare distinct learners across two periods. Event totals can be higher because one person may take several actions.",
+      },
+      {
+        destination: "dashboard",
+        role: "admin",
+        question: "Where do I find the daily owner briefing?",
+        keywords: "owner briefing overdue queue",
+        answer:
+          "Open Overview and refresh the Daily owner briefing. Filter the queue and open the record to act on it. The briefing only shows items you can review. Refresh after a decision to check what remains.",
+      },
+    ],
+  },
+  {
     id: "billing",
     title: "Plans and payments",
     guides: [

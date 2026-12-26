@@ -120,7 +120,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Lessons and mistakes",
-            body: "Use Lessons to review a concept and your mistake notebook to revisit questions you missed.",
+            body: "Revisit a question in Mistake-to-Mastery. Use your weekly recap in Analytics to choose a skill to review in Lessons.",
           },
         ],
       },
@@ -187,11 +187,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Grade submissions",
-            body: "Review completed work and provide feedback to your enrolled students.",
+            body: "Review submitted work, release feedback and check disputed answers against the question each learner saw.",
           },
           {
             title: "Use classroom analytics",
-            body: "Use Class Analytics to compare submission counts and accuracy by topic. Missing work stays separate from incorrect answers.",
+            body: "Use Class Analytics to compare submissions and accuracy by topic. Check follow-up lessons separately from original grades.",
           },
         ],
       },
@@ -245,6 +245,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         question: "Can a student limit how long a parent has access?",
         answer:
           "Yes. In Parent Connections, students can set an end time for each sharing category, switch it off immediately or revoke one guardian’s access without affecting others.",
+      },
+      {
+        question: "Are monthly reports sent automatically?",
+        answer:
+          "No. The student reviews the report for a specific parent and month. Approval does not send email. Parents can check shared results in Child Progress while access is active.",
       },
       {
         question: "Can a parent see private answers or notes?",

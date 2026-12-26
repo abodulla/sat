@@ -413,3 +413,34 @@ test("reporting, meeting, booking and permission guides lead to the right role's
     }
   }
 });
+
+test("academic guides and page search agree for each authorized workspace", () => {
+  const cases = [
+    ["student", "answer dispute", "mistakes"],
+    ["student", "weekly practice recap", "insights"],
+    ["student", "monthly report approval", "student-parent-access"],
+    ["instructor", "classroom answer dispute", "instructor-feedback"],
+    ["instructor", "reteaching outcomes", "instructor-analytics"],
+    ["parent", "monthly report inbox", "parent-progress"],
+    ["center", "compare academic periods", "center-reports"],
+    ["admin", "grade revision", "admin-security"],
+    ["admin", "learning outcomes", "admin-analytics"],
+    ["admin", "owner briefing", "dashboard"],
+  ] as const;
+  for (const [role, query, destination] of cases) {
+    const pages = new Map(navigationForRole(role).flatMap(group =>
+      group.items.map(item => [item.id, item.label] as const)));
+    const guides = searchHelpTopics(query, guide => Boolean(guideDestination(guide, role, pages)))
+      .flatMap(topic => topic.guides);
+    assert.equal(guides[0]?.destination, destination, query);
+    assert.equal(searchNavigation(query, role)[0]?.id, destination, query);
+    assert.equal(guideDestination(guides[0], null, pages), undefined);
+    assert.equal(guideDestination(guides[0], role, new Map()), undefined);
+    if (destination === "dashboard") {
+      for (const other of ["student", "instructor", "parent", "center"] as const) {
+        assert.equal(guideDestination(guides[0], other, pages), undefined);
+        assert.deepEqual(searchNavigation(query, other), []);
+      }
+    }
+  }
+});

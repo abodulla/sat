@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { ArrowRight, CircleHelp, LifeBuoy, Mail, Search } from "lucide-react";
+import { ArrowRight, CircleHelp, ClipboardCheck, LifeBuoy, Mail, Search } from "lucide-react";
 import styles from "@/components/molecules/PublicVisual.module.css";
 import { HELP_ICONS } from "@/features/marketing/publicVisualContent";
 import { navigationForRole } from "@/features/studio/navigation";
@@ -14,11 +14,13 @@ export function HelpCenter({
   onNavigate,
   supportEmail,
   onOpenSupport,
+  onOpenReviews,
 }: {
   role?: AccountRole | null;
   onNavigate?: (page: Page) => void;
   supportEmail?: string | null;
   onOpenSupport?: () => void;
+  onOpenReviews?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [linkedOnly, setLinkedOnly] = useState(false);
@@ -138,6 +140,12 @@ export function HelpCenter({
                 />
                 Only guides with links to my pages
               </label>
+              {onOpenReviews && (
+                <button type="button" onClick={onOpenReviews}>
+                  <ClipboardCheck size={17} aria-hidden="true" />
+                  Answer disputes
+                </button>
+              )}
               {onOpenSupport && (
                 <button type="button" onClick={onOpenSupport}>
                   <LifeBuoy size={17} aria-hidden="true" />
@@ -237,7 +245,12 @@ export function HelpCenter({
           key={id}
           data-platinum-surface={isWorkspace ? undefined : "card"}
         >
-          <TopicTitle>{title}</TopicTitle>
+          <div className="help-center__topic-heading">
+            <TopicTitle>{title}</TopicTitle>
+            <button type="button" className="help-center__jump" onClick={() => search.current?.focus()}>
+              Back to search
+            </button>
+          </div>
           {guides.map(
             (
               guide,

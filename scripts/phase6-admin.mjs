@@ -330,6 +330,13 @@ export async function runAdmin({
             await chart
               .getByText("Correct responses", { exact: true })
               .waitFor();
+            const reset = chart.getByRole("button", { name: "Reset outcomes filters" });
+            await reset.press("Enter");
+            assert.equal(await period.inputValue(), "30");
+            assert.equal(await chart.getByLabel("Activity cohort").inputValue(), "all");
+            assert.ok(await reset.isDisabled());
+            assert.ok(await period.evaluate(node => document.activeElement === node));
+            await chart.getByText("Reached lesson mastery").waitFor();
           },
         );
       }

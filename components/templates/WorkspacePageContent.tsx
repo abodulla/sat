@@ -100,8 +100,13 @@ export function WorkspacePageContent({
     recoverLatestCloud,
   } = controller;
   const supportDesk = useRef<HTMLDetailsElement>(null);
-  function openSupport() {
-    const desk = supportDesk.current;
+  const reviewDesk = useRef<HTMLDetailsElement>(null);
+  const canReviewHere = accountId && (
+    (accountRole === "student" && (page === "mistakes" || page === "help")) ||
+    (accountRole === "instructor" && (page === "instructor-feedback" || page === "help")) ||
+    (accountRole === "admin" && (page === "admin-security" || page === "help"))
+  );
+  function openDesk(desk: HTMLDetailsElement | null) {
     if (!desk) return;
     desk.open = true;
     desk.querySelector("summary")?.focus({ preventScroll: true });
@@ -176,7 +181,8 @@ export function WorkspacePageContent({
       {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={"quality-drafts:"+accountId} accountId={accountId} kind="quality"/>}
       {page === "help" && (
         <HelpCenter role={accountRole} onNavigate={controller.openDestination}
-          onOpenSupport={accountId ? openSupport : undefined} />
+          onOpenSupport={accountId ? () => openDesk(supportDesk.current) : undefined}
+          onOpenReviews={canReviewHere ? () => openDesk(reviewDesk.current) : undefined} />
       )}
       {accountId && (page === "help" || (accountRole === "admin" && page === "admin-security")) && (
         <CaseDesk key={"cases:" + accountId} accountId={accountId}
@@ -533,11 +539,10 @@ export function WorkspacePageContent({
         (accountRole === "instructor" && page === "instructor-lessons")) && (
         <CourseStudio accountId={accountId} role={accountRole} />
       )}
-      {accountId && (
-        (accountRole === "student" && ["mistakes", "help"].includes(page)) ||
-        (accountRole === "instructor" && ["instructor-feedback", "help"].includes(page)) ||
-        (accountRole === "admin" && ["admin-security", "help"].includes(page))
-      ) && <ReviewBoard key={accountId} accountId={accountId} ai={controller.workspaceExperience === "ai"} />}
+      {accountId && canReviewHere && (
+        <ReviewBoard key={accountId} accountId={accountId} deskRef={reviewDesk}
+          ai={controller.workspaceExperience === "ai"} />
+      )}
       </DynamicPage>
     </main>
   );

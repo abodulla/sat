@@ -39,7 +39,7 @@ function Results({
       <dl>
         {Object.entries({
           Assignments: r.assignments,
-          "Submitted pairs": r.submissions,
+          "Submitted assignments": r.submissions,
           Participation: ratio(r.participants, r.population),
           Completion: ratio(r.completed, r.assigned),
           "Released points": ratio(p?.earned, p?.possible),
@@ -48,7 +48,7 @@ function Results({
           "Present / late": a.present + " / " + a.late,
           "Absent / excused": a.absent + " / " + a.excused,
           "Corrective lessons completed": ratio(f?.completed, f?.assigned),
-          "Corrected to right": f?.corrected ?? "Unavailable",
+          "Original answers now correct": f?.corrected ?? "Unavailable",
           "Fresh independent checks": ratio(
             f?.checks?.correct,
             f?.checks?.total,
@@ -180,22 +180,24 @@ export function AcademicReportPanel({
               {v.report.current.students} currently enrolled
             </h4>
             <p>
-              Compare the current results of assignments published in each
-              period. Participation counts learners who started or submitted
-              work. Completion counts finished assignments per eligible learner.
-              Attendance uses the date marked. Missing marks are never absences.
+              Each period includes assignments published in that window.
+              A submission counts once per learner and assignment. Groups
+              with fewer than three learners have limited results.
             </p>
             <div className={styles.periods}>
               <Results title="Selected period" r={v.report.current} />
               <Results title="Previous period" r={v.report.previous} />
             </div>
-            <p>
-              Results need three learners per group. Unavailable means
-              insufficient shared evidence. Responses count released submissions
-              with feedback or a rubric. Mastery measures verified lessons,
-              separate from homework grades. Guesses and assisted checks do not
-              count. Delayed checks require at least 48 hours.
-            </p>
+            <details>
+              <summary>How to read these results</summary>
+              <p>Participation counts learners who started or submitted work.
+                Completion counts finished assignments per eligible learner.
+                Attendance uses the date marked. Missing marks are never absences.</p>
+              <p>Unavailable means there is too little shared evidence.
+                Responses count released submissions with feedback or a rubric.
+                Mastery measures verified lessons separately from homework grades.
+                Guesses and assisted checks do not count. Delayed checks require at least 48 hours.</p>
+            </details>
             <button className="btn secondary" type="button" onClick={download}>
               Download academic CSV
             </button>

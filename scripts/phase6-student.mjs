@@ -236,6 +236,18 @@ export async function runStudent(context) {
         assert.equal(detail.overview.totalSubmissions, 1);
       },
     });
+    async function reverseAndRemoveLearner() {
+      await reverse();
+      const joinedAt = (await call(owner, path)).room.members.find(
+        (m) => m.id === ids[learner],
+      ).joinedAt;
+      await call(owner, path + "/members", {
+        action: "remove",
+        studentId: ids[learner],
+        joinedAt,
+      });
+      assert.deepEqual((await call(owner, report + "?attempts=1")).attempts, []);
+    }
     if (process.env.SAT_BROWSER_TESTS === "1") {
       const { exercise } = await import("./phase4-browser.mjs");
       const { checkOffline } = await import("./phase3-offline.mjs");
@@ -284,6 +296,22 @@ export async function runStudent(context) {
           const details = results.getByRole("region", {
             name: "Supporting attempts",
           });
+          const find = results.getByRole("searchbox", { name: "Find a student in the overview" });
+          const rows = results.locator(".class-results-roster tbody tr");
+          await details.waitFor();
+          assert.equal(await rows.count(), 2);
+          await find.fill("PEER");
+          assert.equal(await rows.count(), 1);
+          assert.match(await rows.innerText(), /peer/);
+          await find.fill("missing student");
+          await results.getByText(/No students match these filters/).waitFor();
+          await results.getByLabel("Overdue work only").check();
+          await results.getByRole("button", { name: "Reset overview" }).press("Enter");
+          assert.equal(await rows.count(), 2);
+          assert.equal(await find.inputValue(), "");
+          assert.ok(await find.evaluate(node => document.activeElement === node));
+          assert.ok(!(await results.getByLabel("Overdue work only").isChecked()));
+          await details.getByLabel("Filter attempts by learner").selectOption(ids[learner]);
           await details.locator("summary").first().press("Enter");
           await details.getByText("Attempt " + submission.id).waitFor();
           await checkLayout(
@@ -291,19 +319,18 @@ export async function runStudent(context) {
             "learning-report",
             details.getByLabel("Filter attempts by learner"),
           );
+          await reverseAndRemoveLearner();
+          await results.getByRole("button", { name: "Refresh results" }).press("Enter");
+          await details.getByText(/no longer in the report/).waitFor();
+          assert.equal(await details.getByText("Attempt " + submission.id).count(), 0);
+          assert.equal(await rows.count(), 1);
+          const learnerFilter = details.getByLabel("Filter attempts by learner");
+          assert.equal(await learnerFilter.locator("option:checked").innerText(), "Learner unavailable");
+          await learnerFilter.selectOption("");
+          await details.getByText("No released attempts for this selection.").waitFor();
         },
       );
-    }
-    await reverse();
-    const joinedAt = (await call(owner, path)).room.members.find(
-      (m) => m.id === ids[learner],
-    ).joinedAt;
-    await call(owner, path + "/members", {
-      action: "remove",
-      studentId: ids[learner],
-      joinedAt,
-    });
-    assert.deepEqual((await call(owner, report + "?attempts=1")).attempts, []);
+    } else await reverseAndRemoveLearner();
     console.log(
       "PASS",
       mode,

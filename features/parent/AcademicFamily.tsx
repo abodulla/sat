@@ -120,11 +120,16 @@ export function FamilyResultsPanel({ accountId, link }: Props) {
             <>
               <h4>Practice estimates</h4>
               <p>
-                Each range is a 95% Wilson interval for accuracy on fresh,
-                independent practice answers. Repeated, assisted, guessed and
-                flagged answers are excluded. A wider range means greater
-                uncertainty. These percentages do not predict SAT scores.
+                Each range estimates accuracy on similar practice questions.
+                A wider range means more uncertainty. These percentages do not
+                predict SAT scores.
               </p>
+              <details>
+                <summary>Which answers count?</summary>
+                <p>Each section needs at least eight fresh, independent answers.
+                  Repeats, hints, guesses and flagged answers are excluded.
+                  The range is a 95% Wilson confidence interval.</p>
+              </details>
               <label className="field">
                 Practice section
                 <select
@@ -390,7 +395,8 @@ function Monthly({
       ) : !value ? (
         <p role="status">Preparing report…</p>
       ) : value.status === "unavailable" ? (
-        <p>No approved report delivered for this month.</p>
+        <p role="status">No approved report delivered for this month. Check the month and learner.
+          Reports require the student’s approval for this recipient. Delivery is limited to local testing.</p>
       ) : (
         <>
           <p role="status">Report status · {value.status}</p>

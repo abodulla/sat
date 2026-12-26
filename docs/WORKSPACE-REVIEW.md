@@ -2,6 +2,40 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
+## Academic Help and workspace review
+
+This batch starts from `0d6abce` on `dev-compined-workspaces`. That revision already had the twelve public routes, Help in both workspace designs, role-specific navigation, recovery confirmations, planner disclosures and exam history. Question Bank already carried section, topic, difficulty, skill and limit into Practice. My Teachers already used learner-specific opaque groups for instructors with matching names. Keep these contracts and the current consent checks.
+
+Use the existing `/help` page and workspace Help. The two new topics are Answer reviews (`/help#answer-reviews`) and Progress reports (`/help#progress-reports`). The public pages explain the workflows without opening private records. Search inside Help or use page search for the tasks below. Available actions follow the signed-in role. Opening an action never grants additional permissions.
+
+| Role | Search examples | What to check |
+| --- | --- | --- |
+| Student | weekly practice recap, monthly report approval, answer dispute | Compare practice in Analytics, review the exact report for a guardian in Parent Connections or dispute a released answer. In Question Bank, clear an unsuccessful text search and keep the selected filters. |
+| Instructor | classroom answer dispute, reteaching outcomes | Open Feedback or Class Analytics. Filter the support overview by name and overdue work without changing class totals or the separate supporting-attempt selection. When a selected learner leaves, refreshing identifies the unavailable selection and clears their attempts. |
+| Parent | monthly report inbox | Select the learner in Child Progress. Check sharing and the UTC month. Expand the calculation details for practice estimates. Approving a monthly report does not send email. Delivery is restricted to isolated local testing. |
+| Learning center | compare academic periods | Select a classroom with reporting access. Compare published assignments by period and expand the explanation of participation, attendance and mastery. Small groups remain protected. |
+| Administrator | owner briefing, learning outcomes, grade revision | Check the current queue in Overview. Reset outcomes to 30 days and all classroom work without changing the separate activity chart. Personal answer reviews require the primary administrator. |
+
+Help has 23 student, 7 instructor, 11 parent, 6 center and 8 administrator contextual links. Use Back to search to return to the same query. On the student, instructor and administrator Help pages, Answer disputes opens the review panel and moves focus to its summary. Support requests remain a separate action for all five roles.
+
+### Responsive and keyboard checks
+
+A 1366 px window at 200% magnification left very little title space next to the expanded Dynamic sidebar. The old header could wrap Class Analytics and Help & guides one character per line while passing the page-width test. The Dynamic header now measures its available width in every non-exam workspace and places the tools on a second line when needed. The classroom browser check also measures title height. It keeps the class report open across theme changes and tests a refresh after an actual learner removal in the fixture.
+
+### Local evidence
+
+- Node 24.22.3 and Playwright 1.56.1. TypeScript and 837 unit tests passed. The production dependency audit reported no vulnerabilities. The source audit lists 11 advisory candidates for manual inspection. The content register covers 2,046 records, including 144 legacy records missing rights declarations.
+- Local authentication passed the 53 mail policy cases and Chromium registration, verification, reset, earlier-session invalidation, interrupted sign-up, phone and desktop journeys. The full API-only integration run passed before the final header CSS adjustment. It exercised scoped classroom and guardian access, recovery, exam persistence, prepaid order retries, simulated provider callbacks, refunds and gifts.
+- The final production build passed without CSS warnings. The scan checked 159 browser JavaScript assets against 1,539 protected explanations. The dedicated academic Chromium run passed both designs and produced 88 screenshots. An early roster test read the table before the report loaded. It now waits for the supporting-attempt panel before asserting the full roster and repeats those checks after reset and removal.
+- The full student matrix covered 1,024 viewports. All twelve public routes, internal links, fragment targets, five role menus, Help actions and Question Bank filters passed. Screenshot review included 320 and 390 px phones, 820 px tablets, 1440 px desktop and 200% zoom. Both the compact exam and the 98-question simulation passed in Chromium, including the break, numeric Math, submission and results. Recovery tests included preview, explicit replacement, JSON import and reload.
+- Both Chromium workers (`--core` and `--phase-2`) passed. The build and browser run took about 25 minutes locally, so the browser job now has a 35-minute ceiling. No triggers, checks or permissions changed. Check the GitHub run for the exact pushed revision before signing off.
+
+### Page and release decisions
+
+The existing routes cover this work. Keep the public policy and pricing pages and configured support options. No separate contact, reporting or dispute page is needed. Registration stays invitation-only. Checkout and community access stay closed. No changes to account storage, backend permissions, exam questions, timing or scoring are part of this batch.
+
+Before any release, confirm official SAT links and dates, complete editorial and rights review, and confirm the owner's pricing, pass benefits, refund terms and public contact information. Check hosted email, Paymob confirmation and reconciliation, AI access, backups and operational readiness separately. A local inbox or a simulated payment cannot verify provider delivery. College Board's [SAT structure page](https://satsuite.collegeboard.org/sat/whats-on-the-test/structure) returned HTTP 403 from this environment. The timing and counts here describe the SAT Studio simulation.
+
 ## Reporting and filtered practice
 
 Base revision `7fce62b` on `dev-compined-workspaces` already included all 12 public routes, both workspace layouts and Help. Use the existing pages for reports. The role filter in Help and page search now lead to the same authorized destinations.

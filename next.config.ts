@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
           value: "max-age=31536000",
         }] : []),
       ],
+    }, {
+      // Studio switches views in place on the root document. Keep all other
+      // routes denied and require browser permission for same-origin audio.
+      source: "/",
+      headers: [{ key: "Permissions-Policy",
+        value: "camera=(), microphone=(self), geolocation=(), payment=()" }],
     }];
   },
 };

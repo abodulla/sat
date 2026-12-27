@@ -56,9 +56,25 @@ export async function testStudentPhase7Browser({ base, cookies }) {
     const review = page.getByLabel("Review transcription");
     const root = page.locator(".role-layout.role-student");
     const pages = [page, peer];
+    const help = await page.request.get("/help");
+    assert.equal(help.status(), 200);
+    assert.match(help.headers()["permissions-policy"], /microphone=\(\)/);
+    let voiceUploads = 0;
+    page.on("request", (req) => {
+      if (
+        req.method() === "POST" &&
+        req.url() === base + "/api/student/transcribe" &&
+        req.postDataJSON().kind === "voice"
+      )
+        voiceUploads++;
+    });
     for (const mode of ["ai", "dynamic"]) {
       await page.setViewportSize({ width: 1440, height: 900 });
+      // Deny device access at the browser permission prompt, independently
+      // of the server policy, including after the previous mode granted it.
       await page.context().clearPermissions();
+      await page.context().grantPermissions([], { origin: base });
+      const beforeVoice = voiceUploads;
       if (mode === "dynamic") await page.goto("/?view=tutor");
       await switchStudentWorkspace(page, mode);
       await page
@@ -101,6 +117,11 @@ export async function testStudentPhase7Browser({ base, cookies }) {
       await consent.check();
       await click(page, "Start recording");
       await page.getByText(/Microphone access was denied/).waitFor();
+      assert.equal(voiceUploads, beforeVoice);
+      assert.equal(await consent.isChecked(), false);
+      await draft.fill("Can I ask by typing?");
+      assert.equal(await draft.inputValue(), "Can I ask by typing?");
+      await draft.clear();
       const image = await page.locator(".tutor-input summary").screenshot();
       const upload = () =>
         page.locator('input[accept="image/jpeg,image/png"]').setInputFiles({
@@ -121,34 +142,29 @@ export async function testStudentPhase7Browser({ base, cookies }) {
         .getByText(/temporarily unavailable.*built-in guidance/)
         .waitFor();
       console.log(mode, "handwriting, permission denial and outage passed");
-      // Exercise a successful microphone path independently of the deployed header.
       await page.context().grantPermissions(["microphone"], { origin: base });
-      await page.route(
-        "**/?view=tutor",
-        async (route) => {
-          const response = await route.fetch();
-          await route.fulfill({
-            response,
-            headers: {
-              ...response.headers(),
-              "permissions-policy": "microphone=(self)",
-            },
-          });
-        },
-        { times: 1 },
+      const workspace = await page.reload();
+      assert.equal(
+        workspace.headers()["permissions-policy"],
+        "camera=(), microphone=(self), geolocation=(), payment=()",
       );
-      await page.reload();
       await open(page, media);
       await consent.check();
       await click(page, "Start recording");
       await click(page, "Discard recording");
+      assert.ok(await button(page, "Start recording").isDisabled());
+      assert.equal(voiceUploads, beforeVoice);
       await consent.check();
       await click(page, "Start recording");
       await button(page, "Stop and transcribe").waitFor();
       await page.waitForTimeout(750);
       await click(page, "Stop and transcribe");
       await review.waitFor();
+      assert.equal(voiceUploads, beforeVoice + 1);
+      assert.ok((await review.inputValue()).trim());
       await click(page, "Delete transcription");
+      assert.equal(await draft.inputValue(), "");
+      assert.ok(await button(page, "Start recording").isDisabled());
       console.log(mode, "voice passed");
       await Promise.all(
         pages.map(async (p) => {

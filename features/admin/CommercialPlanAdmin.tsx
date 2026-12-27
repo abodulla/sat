@@ -11,7 +11,14 @@ import {
   type PlanBenefits,
   type PlanDefinition,
   type PlanRole,
+  type PlanTier,
 } from "@/lib/domain/entitlements";
+import {
+  defaultFreeEntitlements,
+  studentFeatures,
+  studentFeatureNames,
+  type StudentEntitlements,
+} from "@/lib/domain/student-entitlements";
 import { request } from "@/lib/client/api";
 import {
   dashboardJson,
@@ -33,6 +40,8 @@ type Catalog = {
   standardFeatures: FeatureId[];
 };
 type Draft = {
+  tier?: PlanTier;
+  allowances?: StudentEntitlements;
   planId: string;
   name: string;
   description: string;
@@ -241,7 +250,8 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
             <summary>Platform feature availability</summary>
             <form onSubmit={(event) => void savePlatformAvailability(event)}>
               <p>
-                Disabling a feature suspends access across plans and manual grants.
+                Disabling a feature suspends access across plans and manual
+                grants.
               </p>
               <label className="field">
                 <span>Platform feature</span>
@@ -299,6 +309,8 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
                           className="btn ghost small"
                           onClick={() => begin(id)}
                         >
+                          {plan.versions.at(-1)?.tier &&
+                            plan.versions.at(-1)?.tier + " · "}
                           {plan.versions.at(-1)?.name} ·{" "}
                           {plan.active ? "Active" : "Inactive"}
                         </button>
@@ -345,6 +357,65 @@ export function CommercialPlanAdmin({ accountId }: { accountId: string }) {
               <fieldset disabled={busy} style={{ minWidth: 0 }}>
                 {!baseline && (
                   <>
+                    <label className="field">
+                      <span>Plan tier</span>
+                      <select
+                        value={draft.tier ?? ""}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            tier: (e.target.value || undefined) as
+                              PlanTier | undefined,
+                            allowances: e.target.value
+                              ? { ...defaultFreeEntitlements }
+                              : undefined,
+                          })
+                        }
+                      >
+                        <option value="">Custom</option>
+                        <option>Free</option>
+                        <option>Plus</option>
+                        <option>Pro</option>
+                      </select>
+                    </label>
+                    {draft.tier && (
+                      <fieldset style={{ minWidth: 0 }}>
+                        <legend>Student allowances per hour</legend>
+                        <p>
+                          Personal, family and sponsored allowances use the
+                          highest value for each tool. Feature restrictions
+                          below still apply.
+                        </p>
+                        {studentFeatures.map((feature) => (
+                          <label key={feature} className="field">
+                            <span>{studentFeatureNames[feature]}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={120}
+                              required
+                              readOnly={draft.tier === "Free"}
+                              value={draft.allowances?.[feature] ?? 0}
+                              onChange={(e) =>
+                                setDraft({
+                                  ...draft,
+                                  allowances: {
+                                    ...defaultFreeEntitlements,
+                                    ...draft.allowances,
+                                    [feature]: Number(e.target.value),
+                                  },
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
+                      </fieldset>
+                    )}
+                    <p>
+                      Free is the default student baseline. Configure benefits
+                      below for each version. Tiers never grant staff
+                      permissions or change accessibility accommodations.
+                    </p>
                     <label className="field">
                       <span>Plan ID</span>
                       <input

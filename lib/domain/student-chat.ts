@@ -13,6 +13,7 @@ type Post = {
   author: string;
   text: string;
   at: string;
+  privateReport?: boolean;
   clientId?: string;
   replyTo?: string;
   alias?: string;
@@ -30,7 +31,7 @@ export type ChatState = {
   blocks: [string, string][];
   suspended: string[];
   changedBy?: string;
-  coverage?: { moderator: string; until: number };
+  coverage?: { moderator: string; until: number; privateReview?: boolean };
   audit?: { actor: string; action: string; at: string; postId?: string }[];
 };
 export const emptyChat = (): ChatState => ({
@@ -51,7 +52,7 @@ export function chatEligible(actor: ChatActor) {
 export function retainChat(state: ChatState, now: number, days: number) {
   if (!Number.isInteger(days) || days < 1 || days > 30)
     throw new ApplicationError("Invalid retention period.", 503);
-  if (!state.coverage || state.coverage.until <= now) state.paused = true;
+  if (!state.coverage || state.coverage.until <= now || state.coverage.privateReview) state.paused = true;
   if (state.audit)
     state.audit = state.audit.filter(
       (e) => Date.parse(e.at) > now - 90 * 86400000,
@@ -79,8 +80,14 @@ export function retainChat(state: ChatState, now: number, days: number) {
   });
   return state;
 }
+// Older private interactions used a SHA-256 reference instead of a public
+// message UUID. Both the marker and that legacy shape permanently exclude them.
+function privateCase(post: Post) {
+  return post.privateReport === true || /^[a-f0-9]{64}$/i.test(post.id);
+}
 function visible(state: ChatState, user: string, post: Post) {
   return (
+    !privateCase(post) &&
     post.status === "approved" &&
     !state.suspended.includes(post.author) &&
     !state.blocks.some(
@@ -117,11 +124,12 @@ export function chatView(state: ChatState, actor: ChatActor) {
       .filter(
         (p) =>
           p.status === "removed" &&
-          (admin ? p.appeal === "pending" : p.author === actor.id),
+          (admin ? p.appeal === "pending" : p.author === actor.id && !!p.sanction),
       )
       .map((p) => ({
         id: p.id,
         at: p.decisionAt ?? p.at,
+        ...(privateCase(p) ? {privateReport:true} : {}),
         sanction: p.sanction,
         appeal: p.appeal,
         ...(admin
@@ -143,7 +151,7 @@ export function chatView(state: ChatState, actor: ChatActor) {
       at: p.at,
       mine: p.author === actor.id,
       ...(admin
-        ? { status: p.status, reasons: p.reports.map((r) => r.reason) }
+        ? { status: p.status, ...(privateCase(p) ? {privateReport:true} : {}), reasons: p.reports.map((r) => r.reason) }
         : {}),
     })),
   };
@@ -154,8 +162,11 @@ export function changeChat(
   input: Record<string, unknown>,
   id: string,
   at: string,
+  closed = false,
+  // Only trusted private-moderation callers supply this argument, never HTTP data.
+  authorizedPrivatePost?: string,
 ): ChatState {
-  const result = applyChange(state, actor, input, id, at);
+  const result = applyChange(state, actor, input, id, at, closed, authorizedPrivatePost);
   const action = String(input.action);
   if (action !== "send" || result.posts.some((p) => p.id === id)) {
     result.audit = [
@@ -181,8 +192,12 @@ function applyChange(
   input: Record<string, unknown>,
   id: string,
   at: string,
+  closed: boolean,
+  authorizedPrivatePost?: string,
 ): ChatState {
   const { action } = input;
+  if(closed && !(actor.role==="admin" ? ["review","pause","suspend","remove","uphold","grant","dismiss"].some(a=>a===action) : action==="appeal"))
+    throw new ApplicationError("Community access is closed.",403);
   const post = state.posts.find((p) => p.id === input.postId);
   const now = Date.parse(at);
   if (!Number.isFinite(now)) throw new ApplicationError("Invalid time.", 400);
@@ -195,7 +210,7 @@ function applyChange(
         changedBy: actor.id,
         coverage: undefined,
       };
-    if (action === "resume") {
+    if (action === "resume" || (closed && action==="review")) {
       if (covered && state.coverage?.moderator !== actor.id)
         throw new ApplicationError(
           "Another moderator is on duty. Pause before handover.",
@@ -203,9 +218,9 @@ function applyChange(
         );
       return {
         ...state,
-        paused: false,
+        paused: closed,
         changedBy: actor.id,
-        coverage: { moderator: actor.id, until: now + 3600000 },
+        coverage: { moderator: actor.id, until: now + 3600000, ...(closed?{privateReview:true}:{}) },
       };
     }
     if (!post || !covered || state.coverage?.moderator !== actor.id)
@@ -213,6 +228,19 @@ function applyChange(
         "Only the assigned moderator may review this item.",
         403,
       );
+    if (action === "dismiss") {
+      if (!privateCase(post) || post.status === "removed")
+        throw new ApplicationError("Choose an open private report.", 409);
+      post.status = "removed";
+      post.reviewedBy = actor.id;
+      post.decisionAt = at;
+      post.reports = [];
+      post.text = "";
+      delete post.sanction;
+      return state;
+    }
+    if (privateCase(post) && (action === "approve" || action === "remove"))
+      throw new ApplicationError("Private reports cannot be published or removed as messages.", 403);
     if (action === "uphold" || action === "grant") {
       if (post.appeal !== "pending" || post.status !== "removed")
         throw new ApplicationError("Choose a pending appeal.", 409);
@@ -230,7 +258,8 @@ function applyChange(
           state.suspended = state.suspended.filter(
             (user) => user !== post.author,
           );
-        if (post.text) post.status = "pending";
+        if (privateCase(post)) post.text = "";
+        else if (post.text) post.status = "pending";
         post.reports = [];
       } else post.text = "";
       post.decisionAt = at;
@@ -337,6 +366,9 @@ function applyChange(
     post.author === actor.id ||
     (action !== "report" && action !== "block") ||
     !(
+      (authorizedPrivatePost===post.id && post.privateReport && post.status==="approved" &&
+        !state.suspended.includes(post.author) &&
+        !state.blocks.some(pair=>pair.includes(actor.id) && pair.includes(post.author))) ||
       visible(state, actor.id, post) ||
       post.reports.some((r) => r.by === actor.id)
     )

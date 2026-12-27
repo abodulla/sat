@@ -1,4 +1,4 @@
-import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
+import { observeGeneration, claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
@@ -33,6 +33,10 @@ const key=(userId:string,id:string)=>
 const SESSION_ID=/^[a-f0-9-]{36}$/i;
 
 export async function POST(req:NextRequest) {
+  return observeGeneration("coach",generate(req));
+}
+
+async function generate(req:NextRequest) {
   if(!sameOrigin(req))return fail("Request verification failed.",403);
   const user=await loggedInAccount();
   if(!user)return fail("Sign in to start a private AI teaching session.",401);

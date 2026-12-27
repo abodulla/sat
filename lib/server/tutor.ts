@@ -44,10 +44,11 @@ export async function createTutorReply(
       const payload = (await response.json()) as {
         choices?: { message?: { content?: string } }[];
       };
-      await recordUsage("tutor",provider.model,payload);
       const content = payload.choices?.[0]?.message?.content;
-      if (usableModelText(content))
+      if (usableModelText(content)) {
+        await recordUsage("tutor",provider.model,payload);
         return { mode: "ai", message: content.trim().slice(0, 6000) };
+      }
     }
   } catch {
     // Network/provider details and credentials never appear in a learner response.

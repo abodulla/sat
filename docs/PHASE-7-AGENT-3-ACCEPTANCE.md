@@ -1,0 +1,47 @@
+# Phase 7 Administrator · Agent 3
+
+The Administrator batch started from `022729c` on `abodulla/sat`, branch `dev-compined-workspaces`. The batch incorporates the concurrent Student and Instructor changes from `a5e71fd`, including the classroom draft context and private peer report adapter. Evidence is local. All accounts, callbacks, model responses, mail and recovery records used disposable fixtures. Public registration remains invitation-only. Public community and live checkout stay closed.
+
+## Acceptance evidence
+
+**Dynamic 13/13 · Studio AI 13/13** across the assigned Administrator scope.
+
+| ID | Administrator journey and assertions | Dynamic | Studio AI |
+| --- | --- | --- | --- |
+| AD14 | Billing & Plans shows immutable Free, Plus and Pro assignments. Overlapping family and center coverage uses the highest applicable allowance. Check expiry, assignment history, practice accommodations and unchanged coursework. | PASS | PASS |
+| AD15 | Reconcile a failed attempt followed by concurrent paid callbacks, a delayed pending event and a partial refund. Check one pass, matching receipt amounts and inactive test benefits. | PASS | PASS |
+| X11 | Compare two private family offers with overlapping expiry dates. Verify that public pricing stays unchanged. | PASS | PASS |
+| X12 | Save and replace a monthly estimate, race two revisions, reject an invalid center and check the untouched seat ledger. | PASS | PASS |
+| AD07 | Security Center handles text-only reports, assignment, redacted downloads, private peer reports, dismissal and appeals. Suspending chat leaves a saved exam unchanged. | PASS | PASS |
+| AD16 | Platform Analytics shows flagged cases, UTC usage outcomes and costs. Verify quota denial, failed provider response, retry and concurrent duplicate. | PASS | PASS |
+| X13 | Strip identifying text, require independent approval and enforce per-case staff review of a reusable response. | PASS | PASS |
+| X15 | Compare English explanations with different versions, correctness, safety and estimated cost. Record a failed sample with a reason and zero cost. | PASS | PASS |
+| AD18 | Integrations tracks storage, email and AI checks, affected tasks, fallbacks, previous success and incident ownership. | PASS | PASS |
+| AD19 | Backup & Recovery verifies a snapshot, merges saves in disposable storage, preserves a later revocation, rolls back and rejects stale rollback. | PASS | PASS |
+| AD20 | Preview an English notice, reject external delivery and self-approval, enforce the signed-in audience and read approved notices manually in Help. | PASS | PASS |
+| X14 | Preview a private incident, approve the sanitized update and publish recovery only after testing. Retry Help after denied access. | PASS | PASS |
+| X16 | Record an owner, deadline and corrective action. Reject premature closure, unauthorized changes and missing evidence. | PASS | PASS |
+
+## Shared interfaces
+
+Send the session cookie and `X-SAT-Account` for the displayed account. Use `X-SAT-Request: 1` and same-origin requests for writes and protected case reads. Administrative handlers resolve the current role on the server. Discard stale data on account change, reload on revision conflict and never infer authority from a plan. Protected responses use `Cache-Control: no-store`.
+
+- **Licensing.** Existing plan versions and assignments accept optional `tier` and hourly `allowances` for tutor, agent and coach. Free uses the baseline. Plus and Pro use operator-entered limits. Keep feature denials and quotas in force. Read effective access from `/api/account/study-access` and the student projection `study` on `/api/admin/commercial/account`. Orders may include a verified `receipt` with reference, issue time, gross, refunded and net amounts in piastres. A missing receipt is not proof of payment.
+- **Planning.** GET or PUT `/api/admin/commercial/licensing` with `expectedRevision`, reason and action for writes. Use `compare` with a UTC start, existing member expiry dates (exclusive) and two offers in piastres. Use `estimate` with center ID, YYYY-MM period and total seats. Each center and period has one replacement total. `commercial:v1:planning` is private. Purchasing and allocation remain separate manual decisions.
+- **Support.** Existing `/api/cases` accepts text and adds administrator release, flag and reviewed template actions. Only administrators receive the redacted report. During closure, `/api/student-chat` permits a rostered moderator's private review and a sanctioned learner's own appeal. No student feed or posting is enabled. The exam gate remains independent. Private peer reports use the shared moderation queue. Use `moderatePrivate` only after checking an actual private interaction. New markers and legacy hashed references both prevent publication, including after an appeal. Dismissal creates no sanction.
+- **AI quality.** GET or POST `/api/admin/quality` uses a revision and UUID for proposals, decisions and comparisons. Only approved reusable sentences survive library submission. Staff must review the selected response again before use. Comparisons are staff-entered, anonymized evaluations with manual English verification and estimates. They never call a model. Keep the same request UUID on generation retries. Duplicate claims return 409 for 24 hours. Hourly abuse throttles are separate from successful commercial usage. The UTC outcome ledger stores aggregate counts separately from provider token estimates. Transcription retry events share the tutor category. Valid intermediate agent tool calls can incur estimated provider costs even if a later step fails. An unusable response adds no cost.
+- **Operations.** GET or POST `/api/admin/operations` uses a revision and actor-bound operation ID. Reuse the same body and ID after an uncertain response. The reporting administrator owns the incident until another administrator claims it. Staff enter evidence for recovery checks. Storage reachability and passive email and AI observations supplement those checks. Rehearsals use generated records in temporary file stores with no delivery adapter or caller-supplied destination. Only check results enter the operations ledger.
+- **Help.** GET `/api/service-status` returns approved `updates[]` with service, message and UTC timestamp `at`, plus role-filtered `notices[]` with message and timestamp. No identifiers or private evidence are returned. Administrator Help consumes this projection. Other workspace owners can use the same endpoint in their Help views. No email, chat or push delivery is implied.
+
+## Verification
+
+Run from the repository root on Node 22.18+ with the locked dependencies and Playwright 1.56.1 plus Chromium available for browser checks.
+
+- `npm run typecheck -- --incremental false`, `npm run build` and `npm run verify:exam-bank-client` passed on the synchronized tree. The client scan checked 166 browser assets against 1,539 private explanations.
+- `npm test` passed 859 tests with no failures or skips. `npm run audit:source` identified 11 advisory candidates outside the changed files. `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities.
+- `npm run test:local-auth -- --require-browser` and `npm run test:integration -- --core` passed on the initial integration build. Coverage includes verified sign-in, invalidated sessions, closed chat defaults, moderated fixture chat, approved gifts, refunds, commercial quotas and callback replay. These commands used isolated accounts, provider fixtures and the private outbox.
+- `node --experimental-strip-types scripts/phase7-admin.mjs` passed both modes on the synchronized tree. The runner launches a loopback Next server per design. It checks guest and student denial, invalid origin, stale account headers, admin revocation before and during writes, storage failure and recovery. It restarts Next against the same disposable Redis fixture and rechecks the saved revisions. In this runner the only email tests target a loopback mailbox, once accepting and once rejecting a request. Approvals and rehearsals leave the delivery count unchanged.
+- `npm run test:integration -- --phase-6` passed on the synchronized build, including administrator corrections, independent approval, briefing and analytics regressions in both designs.
+- For Chromium, set `SAT_BROWSER_TESTS=1` and optionally point `SAT_TEST_ARTIFACT_DIR` at an empty private directory when running the same command. Append `billing`, `support` or `operations` to isolate a suite. The browser opens the persisted workspace variant and switches themes using the keyboard. Each layout check measures focus, control bounds, page overflow and reduced-motion preference at 320, 375, 390, 768, 1366 and 1920 CSS pixels plus 200% CSS zoom at 1366. No browser-native zoom or independent assistive-technology audit is claimed.
+
+The combined Chromium run passed all 12 panel checks per mode, covering 336 panel, mode, theme and viewport combinations. The disposable run captured 96 narrow and zoom screenshots. Representative screenshots from both designs were reviewed. The initial runs exposed locale-dependent date fields, an overflowing narrow receipt table and duplicate Help panels after reconciliation. The changes use explicit calendar formats, a keyboard-scrollable transaction region and distinct component keys. No hosted recovery, live delivery, payment, deployment or GitHub validation was performed.

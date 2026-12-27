@@ -10,6 +10,7 @@ const quietHours = Array.from({ length: 24 }, (_, hour) =>
 
 type View = ReturnType<typeof chatView> & {
   disabled?: boolean;
+  closed?:boolean;
   activity?: ReturnType<typeof import("@/lib/domain/chat-preferences").chatActivity>;
   retentionDays?: number;
 };
@@ -102,6 +103,7 @@ export function StudentChat({
       </summary>
       {admin ? (
         <>
+          {view.closed&&<p>Community access is closed. Private moderation only. A suspension restricts chat and leaves exams and coursework untouched.</p>}
           <p>
             {view.coverage
               ? (view.assigned
@@ -111,7 +113,7 @@ export function StudentChat({
                 new Date(view.coverage.until).toLocaleTimeString("en-US")
               : "Take a one-hour shift only while actively reviewing the queue. Chat pauses when coverage expires."}
           </p>
-          {view.assigned && (
+          {view.assigned && !view.closed && (
             <button
               className="btn secondary"
               disabled={busy}
@@ -123,10 +125,11 @@ export function StudentChat({
           <button
             disabled={busy}
             className="btn secondary"
-            onClick={() => void act(view.paused ? "resume" : "pause")}
+            onClick={() => void act(view.closed ? (view.assigned?"pause":"review") : view.paused ? "resume" : "pause")}
           >
-            {view.paused ? "Take shift and open chat" : "Emergency pause"}
+            {view.closed ? (view.assigned?"End private shift":"Take private shift") : view.paused ? "Take shift and open chat" : "Emergency pause"}
           </button>
+          {!view.cases.length&&!view.posts.length&&<p>No messages or appeals to review.</p>}
           <details>
             <summary>Moderation audit</summary>
             {view.audit?.map((entry, i) => (
@@ -167,7 +170,7 @@ export function StudentChat({
                 disabled={busy || !view.assigned}
                 onClick={() => void act("grant", item.id)}
               >
-                {item.text ? "Grant appeal and return to review" : "Lift suspension"}
+                {item.privateReport ? "Grant private appeal" : item.text ? "Grant appeal and return to review" : "Lift suspension"}
               </button>
               <button
                 className="btn secondary"
@@ -239,7 +242,7 @@ export function StudentChat({
               {post.reasons?.length ? (
                 <p>Reports · {post.reasons.join(", ")}</p>
               ) : null}
-              {(post.status === "approved"
+              {(post.privateReport ? ["dismiss","suspend"] : view.closed ? ["remove","suspend"] : post.status === "approved"
                 ? ["escalate", "remove", "suspend"]
                 : post.status === "escalated"
                   ? ["approve", "remove", "suspend"]
@@ -251,7 +254,7 @@ export function StudentChat({
                   key={action}
                   onClick={() => void act(action, post.id)}
                 >
-                  {action}
+                  {action==="dismiss" ? "Dismiss private report" : action}
                 </button>
               ))}
             </>

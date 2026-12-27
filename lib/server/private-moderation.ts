@@ -57,12 +57,13 @@ export async function moderatePrivate(
       state.posts.push({
         id: postId,
         author: target,
+        privateReport: true,
         text: "Private " + kind + " interaction",
         at,
         status: "approved",
         reports: [],
       });
-      const next = changeChat(state, user, { action, postId, reason }, id, at);
+      const next = changeChat(state, user, { action, postId, reason }, id, at, false, postId);
       if (action === "block")
         next.posts = next.posts.filter((p) => p.id !== postId);
       return { next, result: undefined };

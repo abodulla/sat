@@ -1,5 +1,5 @@
 import { miniHolds } from "@/lib/server/active-mini-exams";
-import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
+import { observeGeneration, claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import {
   entitlementFailure,
   requireFeature,
@@ -39,7 +39,11 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const localLimiter = new TutorMemoryLimiter();
 
-export async function POST(req: NextRequest) {
+export async function POST(req:NextRequest) {
+  return observeGeneration("tutor",generate(req));
+}
+
+async function generate(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   let input: TutorInput;
   let requestId:unknown;

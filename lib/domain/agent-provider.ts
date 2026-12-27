@@ -1,4 +1,4 @@
-import type { ChatCompletionProvider } from "./ai-provider.ts";
+import { usableModelText, type ChatCompletionProvider } from "./ai-provider.ts";
 import type {
   AgentModelCall,
   AgentModelResponse,
@@ -44,11 +44,16 @@ export function createAgentModelCall(
         };
       }[];
     };
-    await observe?.(payload);
     const message = payload.choices?.[0]?.message;
-    if (!message || (typeof message.content !== "string" &&
-        !Array.isArray(message.tool_calls)))
+    const calls = message?.tool_calls;
+    if (!message || (calls !== undefined && !Array.isArray(calls)) ||
+        (calls?.length
+          ? toolChoice === "none" || calls.length > 4 || calls.some(call =>
+            !call?.id || call.type !== "function" || !call.function?.name ||
+            typeof call.function.arguments !== "string")
+          : toolChoice === "required" || !usableModelText(message.content)))
       throw Error("The AI model returned no usable response.");
+    await observe?.(payload);
     return {
       content: typeof message.content === "string" ? message.content : null,
       ...(Array.isArray(message.tool_calls) ? {

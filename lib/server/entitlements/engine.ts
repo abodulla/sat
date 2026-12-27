@@ -1,3 +1,7 @@
+import {
+  defaultFreeEntitlements,
+  parseStudentEntitlements,
+} from "../../domain/student-entitlements.ts";
 import { appearancePreferencePatch } from "../../domain/appearance-preferences.ts";
 import {
   defaultWorkspaceAppearance,
@@ -521,7 +525,31 @@ export function createEntitlementService(
             ? record.plans[id]
             : undefined;
           const versions = existing?.versions ?? [];
+          const tier = input.tier;
+          if (
+            tier !== undefined &&
+            tier !== "Free" &&
+            tier !== "Plus" &&
+            tier !== "Pro"
+          )
+            return invalid("Choose Free, Plus or Pro.");
+          let allowances;
+          if (tier) {
+            if (!roles.includes("student"))
+              return invalid("Select the student role for a tier.");
+            try {
+              allowances =
+                tier === "Free"
+                  ? defaultFreeEntitlements
+                  : parseStudentEntitlements(input.allowances);
+            } catch {
+              return invalid(
+                "Set whole-number hourly allowances from 0 to 120.",
+              );
+            }
+          }
           const version: PlanVersion = {
+            ...(tier && { tier, allowances }),
             planId: id,
             version: versions.length + 1,
             name: text(input.name, "a plan name", 80),
@@ -616,6 +644,11 @@ export function createEntitlementService(
             if (source !== "manual" && source !== "promotion")
               return invalid("Choose a manual or promotional assignment.");
             const assignment: PlanAssignment = {
+              ...(version.tier &&
+                target.role === "student" && {
+                  tier: version.tier,
+                  allowances: version.allowances,
+                }),
               id: randomUUID(),
               planId: plan,
               planVersion: version.version,

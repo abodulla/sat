@@ -5,7 +5,8 @@ import { kvCompareAndSet } from "@/lib/server/storage";
 import { ApplicationError } from "@/lib/server/errors";
 import { retryAtomicUpdate } from "@/lib/domain/atomic-update";
 import {prioritizeCases} from "@/lib/server/administrative-duties";
-import { visibleCases, updateCases, type Cases } from "@/lib/domain/cases";
+import { readQuality } from "@/lib/server/admin-quality";
+import { caseReport, visibleCases, updateCases, type Cases } from "@/lib/domain/cases";
 const key = "beta-cases:v1";
 async function handle(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
@@ -21,24 +22,28 @@ async function handle(req: NextRequest) {
     const all = input
       ? await retryAtomicUpdate<Cases, Cases>(
           read,
-          (old) => {
+          async (old) => {
             const next = updateCases(
               old ?? [],
               actor,
               input,
               new Date().toISOString(),
+              input.action==="respond" && actor.role==="admin" ? await readQuality()??undefined : undefined,
             );
             return { next, result: next };
           },
-          (old, next) =>
-            old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next),
+          async (old, next) => {
+            const current=await loggedInAccount();
+            if(current?.id!==actor.id || current.role!==actor.role) throw new ApplicationError("Account changed.",403);
+            return old ? kvCompareAndSet(key, old, next) : kvSetNX(key, next);
+          },
         )
       : ((await read()) ?? []);
     const queue=actor.role==="admin"?await prioritizeCases(all):all;
     const current = await loggedInAccount();
     if (current?.id !== actor.id || current.role !== actor.role)
       return fail("Account changed.", 403);
-    return json({ cases: visibleCases(queue, current) });
+    return json({ cases: visibleCases(queue, current), ...(current.role==="admin"?{report:caseReport(queue)}:{}) });
   } catch (e) {
     return e instanceof ApplicationError
       ? fail(e.message, e.status)

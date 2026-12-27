@@ -1,4 +1,4 @@
-import { claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
+import { observeGeneration, claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
 import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
@@ -33,7 +33,11 @@ export async function GET(req: NextRequest) {
   });
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req:NextRequest) {
+  return observeGeneration("agent",generate(req));
+}
+
+async function generate(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   try {
     const user = await loggedInAccount();

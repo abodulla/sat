@@ -7,9 +7,14 @@ import {
   type FormEvent,
 } from "react";
 import { Plus, RefreshCw, Save } from "lucide-react";
+import { LicensePlanning } from "./LicensePlanning";
 import { CommercialPlanAdmin } from "./CommercialPlanAdmin";
 import { SectionHeading } from "@/components/ui/StudioUI";
-import { studentFeatureNames, studentFeatures, type StudentFeature } from "@/lib/domain/student-entitlements";
+import {
+  studentFeatureNames,
+  studentFeatures,
+  type StudentFeature,
+} from "@/lib/domain/student-entitlements";
 import { ApiError, request } from "@/lib/client/api";
 import type {
   BillingMode,
@@ -169,7 +174,9 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
             amountCents,
             durationDays,
             active: draft.active,
-            entitlements: Object.fromEntries(studentFeatures.map(key => [key, Number(draft.limits[key])])),
+            entitlements: Object.fromEntries(
+              studentFeatures.map((key) => [key, Number(draft.limits[key])]),
+            ),
             features: draft.features
               .split("\n")
               .map((line) => line.trim())
@@ -249,6 +256,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
         title="Billing & plans"
         description="Manage EGP learning passes and review payment records."
       />
+      <LicensePlanning key={"planning" + accountId} accountId={accountId} />
       <CommercialPlanAdmin key={accountId} accountId={accountId} />
       <div className="section-head" style={{ marginBottom: 0 }}>
         <p className="muted">Paymob · One-time passes · No automatic renewal</p>
@@ -350,7 +358,8 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
               ))
             ) : (
               <p className="muted">
-                No prices have been published. Create a plan using the approved selling price and benefits.
+                No prices have been published. Create a plan using the approved
+                selling price and benefits.
               </p>
             )}
           </section>
@@ -382,7 +391,8 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       }
                     />
                     <p className="hint">
-                      Lowercase letters, numbers and hyphens. Permanent after creation.
+                      Lowercase letters, numbers and hyphens. Permanent after
+                      creation.
                     </p>
                   </div>
                   <div className="field">
@@ -469,20 +479,37 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       }
                     />
                     <p className="hint">
-                      Up to 12 benefits, each at most 120 characters. Publish only benefits SAT Studio can deliver.
+                      Up to 12 benefits, each at most 120 characters. Publish
+                      only benefits SAT Studio can deliver.
                     </p>
                   </div>
                   <fieldset className="field full">
                     <legend>Study feature allowances</legend>
-                    <p className="hint">Requests per hour across both designs. Zero adds no paid allowance. Existing passes keep the limits they were purchased with.</p>
-                    {studentFeatures.map(feature => (
+                    <p className="hint">
+                      Requests per hour across both designs. Zero adds no paid
+                      allowance. Existing passes keep the limits they were
+                      purchased with.
+                    </p>
+                    {studentFeatures.map((feature) => (
                       <label key={feature}>
                         {studentFeatureNames[feature]}
-                        <input type="number" value={draft.limits[feature]} min={0} max={120} step={1} required
-                          onChange={event => setDraft(previous => ({
-                            ...previous,
-                            limits: { ...previous.limits, [feature]: event.target.value },
-                          }))} />
+                        <input
+                          type="number"
+                          value={draft.limits[feature]}
+                          min={0}
+                          max={120}
+                          step={1}
+                          required
+                          onChange={(event) =>
+                            setDraft((previous) => ({
+                              ...previous,
+                              limits: {
+                                ...previous.limits,
+                                [feature]: event.target.value,
+                              },
+                            }))
+                          }
+                        />
                       </label>
                     ))}
                   </fieldset>
@@ -508,7 +535,9 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
               {conflict && (
                 <div className="notice" style={{ marginTop: 18 }}>
                   <p>
-                    Another administrator changed the catalog. Your draft is preserved. Compare it with the refreshed catalog before saving.
+                    Another administrator changed the catalog. Your draft is
+                    preserved. Compare it with the refreshed catalog before
+                    saving.
                   </p>
                   <button
                     type="button"
@@ -538,10 +567,16 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
         </div>
       )}
       {overview && (
-        <section className="card" aria-label="Platform payment orders">
+        <section
+          className="card"
+          aria-label="Platform payment orders"
+          style={{ minWidth: 0 }}
+        >
           <h3>Recent payment orders</h3>
           <p className="muted" style={{ margin: "8px 0 20px" }}>
-            Payment status comes from verified provider records. Refunds are issued through the Paymob merchant account; incoming updates reconcile the pass here.
+            Payment status comes from verified provider records. Refunds are
+            issued through the Paymob merchant account; incoming updates
+            reconcile the pass here.
           </p>
           <form
             onSubmit={(event) => {
@@ -564,7 +599,8 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                 placeholder="sat_…"
               />
               <p className="hint">
-                The recent list contains up to 200 orders. Older records remain available by reference.
+                The recent list contains up to 200 orders. Older records remain
+                available by reference.
               </p>
             </div>
             <div style={{ alignSelf: "start", paddingTop: 23 }}>
@@ -580,11 +616,19 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
             </div>
           </form>
           {overview.orders.length ? (
-            <div className="cards-spaced">
+            <div
+              className="cards-spaced"
+              style={{ gridTemplateColumns: "minmax(0, 1fr)" }}
+            >
               {overview.orders.map((order) => (
                 <details
                   key={order.id}
-                  style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}
+                  style={{
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
+                    borderTop: "1px solid var(--line)",
+                    paddingTop: 14,
+                  }}
                 >
                   <summary
                     style={{ cursor: "pointer", overflowWrap: "anywhere" }}
@@ -609,6 +653,42 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                     <br />
                     Created: {new Date(order.createdAt).toLocaleString("en-US")}
                   </p>
+                  {order.receipt ? (
+                    <p style={{ overflowWrap: "anywhere" }}>
+                      <strong>
+                        {order.mode === "test"
+                          ? "Test receipt"
+                          : "Verified receipt"}
+                      </strong>{" "}
+                      · {order.receipt.reference}
+                      <br />
+                      Gross {formatEgp(order.receipt.grossCents)} · Refunded{" "}
+                      {formatEgp(order.receipt.refundedCents)} · Net{" "}
+                      {formatEgp(order.receipt.netCents)}
+                      <br />
+                      Issued{" "}
+                      {new Date(order.receipt.issuedAt).toLocaleString("en-US")}
+                    </p>
+                  ) : (
+                    <p>
+                      No matched receipt. Check transaction status before
+                      confirming payment.
+                    </p>
+                  )}
+                  {order.pass && (
+                    <p>
+                      Pass ·{" "}
+                      {order.pass.active
+                        ? "Active"
+                        : order.mode === "test"
+                          ? "Test only"
+                          : order.pass.state === "active"
+                            ? "Expired"
+                            : order.pass.state}{" "}
+                      · Ends{" "}
+                      {new Date(order.pass.endsAt).toLocaleString("en-US")}
+                    </p>
+                  )}
                   <button
                     type="button"
                     className="btn secondary small"
@@ -621,7 +701,17 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                       : "Refresh latest payment"}
                   </button>
                   {order.transactions.length ? (
-                    <div className="table-wrap" style={{ marginTop: 12 }}>
+                    <div
+                      className="table-wrap"
+                      role="region"
+                      aria-label="Payment transaction history"
+                      tabIndex={0}
+                      style={{
+                        marginTop: 12,
+                        overflowX: "auto",
+                        overflowWrap: "normal",
+                      }}
+                    >
                       <table className="data-table">
                         <caption className="tiny" style={{ textAlign: "left" }}>
                           Confirmed transaction observations

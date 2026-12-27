@@ -1,10 +1,12 @@
 "use client";
 import { focusBriefingTarget, openCases } from "@/features/admin/briefing-target";
 import { useTabDraft } from "@/features/studio/useTabDraft";
+import { ResponseLibrary, ResponseForm } from "@/features/admin/AdminQuality";
+import { flags, type ReviewData } from "@/lib/domain/admin-quality";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useState, type Ref } from "react";
 import type { visibleCases } from "@/lib/domain/cases";
-import { request } from "@/lib/client/api";
+import { ApiError, request } from "@/lib/client/api";
 type Rows = ReturnType<typeof visibleCases>;
 export function CaseDesk({
   accountId,
@@ -17,6 +19,8 @@ export function CaseDesk({
 }) {
   const [fromBriefing] = useState(() => admin && openCases(accountId));
   const [rows, setRows] = useState<Rows>();
+  const [report,setReport]=useState("");
+  const [templates,setTemplates]=useState<ReviewData["templates"]>([]);
   const [operation, setOperation] = useState<"loading" | "saving" | null>(null);
   const busy = operation !== null;
   const [error, setError] = useState("");
@@ -30,15 +34,23 @@ export function CaseDesk({
     setOperation(input ? "saving" : "loading");
     setError("");
     try {
-      const result = await request<{ cases: Rows }>(
+      const result = await request<{ cases: Rows; report?:string }>(
         "/api/cases",
         input ? "POST" : "GET",
         input,
         { accountId, timeoutMs: 15000 },
       );
+      if(admin && result.report===undefined) throw new ApiError("Administrator access changed.",403);
       setRows(result.cases);
+      setReport(result.report??"");
       return true;
     } catch (e) {
+      if(e instanceof ApiError && [401,403,409].includes(e.status)){
+        setRows(undefined);
+        setReport("");
+        setTemplates([]);
+        setReasons({});
+      }
       setError((e as Error).message);
     } finally {
       setOperation(null);
@@ -131,6 +143,15 @@ export function CaseDesk({
       {submitted && <p role="status">Report received. Check its status below.</p>}
       {busy && <p role="status">Updating requests…</p>}
       {error && <p role="alert">{error}</p>}
+      {admin&&rows&&<>
+        <details>
+          <summary>Redacted text report</summary>
+          <p>Only categories, decisions and counts are included. Private messages, names and identifiers are excluded.</p>
+          <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{report||"No reports yet."}</p>
+          {report&&<a download="support-summary.txt" href={"data:text/plain;charset=utf-8,"+encodeURIComponent(report)}>Download text report</a>}
+        </details>
+        <ResponseLibrary accountId={accountId} change={setTemplates}/>
+      </>}
       {!busy && !error && rows?.length === 0 && <p>No requests yet.</p>}
       {rows?.map((c) => {
         const action = (action: string, response?: string) => {
@@ -165,6 +186,7 @@ export function CaseDesk({
                 ))}
               </details>
             )}
+            {admin&&c.aiFlag&&<p>AI review · {c.aiFlag}</p>}
             {admin && !c.own && (c.status === "open" || (c.status === "review" && !c.assignedToMe)) &&
               <label className="field">Reason for decision (4–400 characters)
                 <input id={"case-reason-"+c.id} value={reasons[c.id] ?? ""} maxLength={400} disabled={busy}
@@ -188,33 +210,29 @@ export function CaseDesk({
               />
             )}
             {admin && c.assignedToMe && c.status === "assigned" && (
-              <form
-                className="field"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void action(
-                    "respond",
-                    String(new FormData(e.currentTarget).get("response")),
-                  );
-                }}
-              >
-                <label>
-                  Response
-                  <textarea
-                    required
-                    minLength={8}
-                    maxLength={800}
-                    name="response"
-                    defaultValue={c.response}
-                  />
-                </label>
-                <button disabled={busy} className="btn secondary">
-                  {c.kind === "support"
-                    ? "Send and close"
-                    : "Request independent review"}
-                </button>
-              </form>
+              <ResponseForm key={c.id+":"+c.revision} initial={c.response} busy={busy} templates={templates}
+                review={c.kind!=="support"||!!c.aiFlag}
+                send={payload=>void run({action:"respond",id:c.id,revision:c.revision,...payload})} />
             )}
+            {admin && c.assignedToMe && c.status==="assigned" && !c.aiFlag&&
+              <form className="field" onSubmit={e=>{
+                e.preventDefault();
+                void run({action:"flag",id:c.id,revision:c.revision,reason:new FormData(e.currentTarget).get("flag")});
+              }}>
+                <label>AI answer concern<select name="flag">{flags.map(f=><option key={f}>{f}</option>)}</select></label>
+                <button disabled={busy} className="btn secondary small">Flag AI answer</button>
+              </form>}
+            {admin && !c.own && c.status==="assigned"&&
+              <details>
+                <summary>Reassign request</summary>
+                <form className="field" onSubmit={e=>{
+                  e.preventDefault();
+                  void run({action:"release",id:c.id,revision:c.revision,reason:new FormData(e.currentTarget).get("release")});
+                }}>
+                  <label>Reason for reassignment<input name="release" required minLength={4} maxLength={400}/></label>
+                  <button disabled={busy} className="btn secondary small">Return to unassigned queue</button>
+                </form>
+              </details>}
             {admin && !c.own && !c.assignedToMe && c.status === "review" && (
               <div className="role-actions">
                 <button

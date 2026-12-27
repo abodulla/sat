@@ -29,6 +29,7 @@ import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
 import { InstructorDashboard } from "@/features/dashboard/InstructorDashboard";
 import { StudentDashboard } from "@/features/dashboard/StudentDashboard";
 import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
+import { ServiceBulletin } from "@/features/admin/ServiceBulletin";
 import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
 import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
 import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
@@ -179,6 +180,9 @@ export function WorkspacePageContent({
       {/* DASHBOARDS */}
       {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={"teaching-drafts:"+accountId} accountId={accountId} kind="lesson"/>}
       {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={"quality-drafts:"+accountId} accountId={accountId} kind="quality"/>}
+      {accountRole === "admin" && accountId && page === "help" && (
+        <ServiceBulletin key={"service-status:" + accountId} accountId={accountId} />
+      )}
       {page === "help" && (
         <HelpCenter role={accountRole} onNavigate={controller.openDestination}
           onOpenSupport={accountId ? () => openDesk(supportDesk.current) : undefined}
@@ -240,7 +244,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="database" accountId={controller.accountId} />
       )}
       {accountRole === "admin" && page === "admin-backups" && (
-        <AdminOperationsPage screen="backups" />
+        <AdminOperationsPage screen="backups" accountId={accountId} />
       )}
       {accountRole === "admin" && page === "admin-analytics" && (
         <AdminOperationsPage screen="analytics" accountId={accountId} />

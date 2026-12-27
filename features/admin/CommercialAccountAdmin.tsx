@@ -10,7 +10,12 @@ import {
   type PlanAssignment,
   type PlanVersion,
 } from "@/lib/domain/entitlements";
-import { request } from "@/lib/client/api";
+import {
+  studentFeatureNames,
+  studentFeatures,
+  type StudentPlanAccess,
+} from "@/lib/domain/student-entitlements";
+import { ApiError, request } from "@/lib/client/api";
 
 export type CommercialAudit = {
   id: string;
@@ -21,6 +26,7 @@ export type CommercialAudit = {
   reason: string;
 };
 type AccountView = {
+  study?: StudentPlanAccess;
   accountId: string;
   access: Omit<EntitlementSnapshot, "preferences">;
   history: {
@@ -103,6 +109,8 @@ export function CommercialAccountAdmin({
       setReason("");
       setNotice(message);
     } catch (error) {
+      if (error instanceof ApiError && [401, 403].includes(error.status))
+        setAccount(null);
       setFailure(
         error instanceof Error
           ? error.message
@@ -160,7 +168,11 @@ export function CommercialAccountAdmin({
   const stale = openedRevision !== catalogRevision;
   const plan = account?.plans.find((item) => item.planId === planId);
   return (
-    <section className="cards-spaced" aria-label="Account plan assignments">
+    <section
+      className="cards-spaced"
+      aria-label="Account plan assignments"
+      style={{ overflowWrap: "anywhere", minWidth: 0 }}
+    >
       <h4>Account plan assignments</h4>
       <form
         onSubmit={open}
@@ -196,9 +208,65 @@ export function CommercialAccountAdmin({
           <p>
             <strong>{account.accountId}</strong> · {account.access.role}
           </p>
+          {account.study && (
+            <section
+              aria-label="Current study coverage"
+              style={{ overflowWrap: "anywhere" }}
+            >
+              <h5>
+                Current study coverage ·{" "}
+                {account.access.activePlan
+                  ? (account.access.activePlan.tier ?? "Custom")
+                  : "Free"}
+              </h5>
+              <p>
+                Hourly limits after plan checks ·{" "}
+                {studentFeatures
+                  .map(
+                    (feature) =>
+                      studentFeatureNames[feature] +
+                      " " +
+                      account.study!.features[feature],
+                  )
+                  .join(" · ")}
+              </p>
+              {account.study.coverage?.length ? (
+                <>
+                  <p>
+                    Overlapping passes use the highest allowance per feature.
+                    Commercial restrictions and usage caps still apply.
+                  </p>
+                  <ul>
+                    {account.study.coverage.map((pass, i) => (
+                      <li key={i}>
+                        {pass.source} · {pass.name} · expires{" "}
+                        {formatDate(pass.endsAt)}
+                        {pass.allowances &&
+                          " · " +
+                            studentFeatures
+                              .map(
+                                (feature) =>
+                                  feature + " " + pass.allowances![feature],
+                              )
+                              .join(" / ")}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>No active personal, family or sponsored passes.</p>
+              )}
+              <p>
+                Plan changes preserve extended time, study history and
+                coursework. Expired assignments revert to standard access with
+                remaining eligible coverage.
+              </p>
+            </section>
+          )}
           {stale && (
             <p className="notice" role="status">
-              The catalog changed. Open the account again to refresh eligible plans.
+              The catalog changed. Open the account again to refresh eligible
+              plans.
             </p>
           )}
           <fieldset disabled={pending || stale} style={{ minWidth: 0 }}>
@@ -299,6 +367,7 @@ export function CommercialAccountAdmin({
               <ul>
                 {account.history.map(({ assignment, version, status }) => (
                   <li key={assignment.id}>
+                    {assignment.tier && assignment.tier + " · "}
                     {version?.name ?? assignment.planId} · v
                     {assignment.planVersion} · {status} ·{" "}
                     {formatDate(assignment.startsAt)} to{" "}

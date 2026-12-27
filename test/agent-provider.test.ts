@@ -97,3 +97,19 @@ test("AI transport fails closed for provider errors and malformed replies",async
   await assert.rejects(malformed([{role:"user",content:"help"}],"required"),
     /no usable response/);
 });
+
+test("usage counts valid tool rounds and English responses but excludes unusable provider replies",async()=>{
+  let observed=0;
+  const run=(message:unknown, choice:"auto"|"required"|"none"="auto")=>
+    createAgentModelCall(provider,[],async()=>Response.json({choices:[{message}],usage:{prompt_tokens:100,completion_tokens:20}}),
+      async()=>{observed++})([{role:"user",content:"Help"}],choice);
+  for(const invalid of [undefined,{}, {content:null},{content:" "},{content:"شرح"},
+      {content:null,tool_calls:[]},{tool_calls:[{}]}])
+    await assert.rejects(run(invalid),/no usable response/);
+  await assert.rejects(run({content:"No tool call."},"required"),/no usable response/);
+  assert.equal(observed,0);
+  await run({content:null,tool_calls:[{id:"step",type:"function",
+    function:{name:"get_progress_snapshot",arguments:"{}"}}]},"required");
+  await run({content:"Start with linear equations."},"none");
+  assert.equal(observed,2);
+});

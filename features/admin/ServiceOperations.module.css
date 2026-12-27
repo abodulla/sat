@@ -1,0 +1,109 @@
+.panel,
+.panel fieldset,
+.stack,
+.panel form,
+.panel aside,
+.panel label {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.panel {
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  max-width: 100%;
+}
+.panel * {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel :is(h3, h4, p, fieldset) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.panel :is(button, summary, select) {
+  cursor: pointer;
+  white-space: normal;
+  height: auto;
+  min-height: 2.75rem;
+}
+.panel button {
+  justify-self: start;
+}
+.panel :is(input:not([type="checkbox"]), select, textarea) {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-border);
+  padding: 0.6rem;
+  border-radius: var(--studio-radius-control);
+}
+.panel :is(article, section) {
+  border-top: 1px solid var(--studio-border);
+  padding-block: 1rem;
+}
+.panel :is(small, label) {
+  font-size: 0.9rem;
+  color: var(--studio-muted);
+}
+.panel label {
+  gap: 0.3rem;
+}
+.panel .check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.panel input[type="checkbox"] {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.panel summary {
+  font-weight: 600;
+  color: var(--studio-accent);
+  padding-block: 0.5rem;
+}
+.panel form {
+  padding-block: 0.7rem;
+}
+.panel :focus-visible {
+  outline: 3px solid var(--studio-focus);
+  outline-offset: 2px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.7rem;
+}
+.metrics button,
+.panel aside {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  border: 1px solid var(--studio-border);
+  background: var(--studio-subtle);
+  border-radius: var(--studio-radius-control);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0.8rem;
+}
+.metrics button[aria-pressed="true"] {
+  border-color: var(--studio-accent);
+  background: var(--studio-selection);
+}
+.panel :global(.btn) {
+  white-space: normal;
+  height: auto;
+}

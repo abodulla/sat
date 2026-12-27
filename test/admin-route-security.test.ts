@@ -18,7 +18,7 @@ async function collectRoutes(directory: string): Promise<string[]> {
 
 test("every admin API handler authenticates and enforces the admin role", async () => {
   const routes = (await collectRoutes(adminApiRoot)).sort();
-  assert.equal(routes.length, 23, "Review this test when admin API routes are added or removed.");
+  assert.equal(routes.length, 26, "Review this test when admin API routes are added or removed.");
 
   for (const path of routes) {
     const source = await readFile(path, "utf8");
@@ -77,4 +77,21 @@ test("commercial admin adapter verifies current account, role, context and mutat
   assert.match(source, /options\.admin && account\.role !== "admin"/);
   assert.match(source, /options\.write && !sameOrigin\(request\)/);
   assert.match(source, /expected !== account\.id/);
+});
+
+test("Administrator tools are searchable only in the Administrator workspace",async()=>{
+  const {searchNavigation}=await import("../features/studio/navigation.ts");
+  for(const [query,id] of [
+    ["response library","admin-security"],
+    ["compare explanations","admin-analytics"],
+    ["demand forecast","admin-billing"],
+    ["family pricing","admin-billing"],
+    ["rollback rehearsal","admin-backups"],
+    ["corrective actions","admin-integrations"],
+    ["service status","admin-integrations"],
+  ]){
+    assert.equal(searchNavigation(query,"admin")[0]?.id,id);
+    for(const role of ["student","instructor","center","parent"] as const)
+      assert.ok(!searchNavigation(query,role).some(item=>item.id===id));
+  }
 });

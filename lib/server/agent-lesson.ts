@@ -73,9 +73,9 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
   const payload=await response.json() as {
     choices?:{message?:{content?:unknown}}[];
   };
-  await recordUsage("coach",provider.model,payload);
   const message=payload.choices?.[0]?.message?.content;
   if(!usableModelText(message))
     throw Error("The AI teaching model returned no explanation.");
+  await recordUsage("coach",provider.model,payload);
   return message.trim().slice(0,1500);
 }

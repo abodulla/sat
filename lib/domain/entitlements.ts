@@ -1,3 +1,4 @@
+import type { StudentEntitlements } from "./student-entitlements.ts";
 import type { AccountRole } from "../roles.ts";
 import type { WorkspaceExperience } from "./workspace-experience.ts";
 
@@ -98,7 +99,11 @@ export type FeatureBenefit = {
 
 export type PlanBenefits = Partial<Record<FeatureId, FeatureBenefit>>;
 
+export type PlanTier = "Free" | "Plus" | "Pro";
+
 export type PlanVersion = {
+  tier?: PlanTier;
+  allowances?: StudentEntitlements;
   planId: string;
   version: number;
   name: string;
@@ -115,6 +120,8 @@ export type PlanDefinition = {
 };
 
 export type PlanAssignment = {
+  tier?: PlanTier;
+  allowances?: StudentEntitlements;
   id: string;
   planId: string;
   planVersion: number;

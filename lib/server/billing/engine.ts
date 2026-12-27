@@ -293,6 +293,7 @@ export function createBillingService(dependencies: BillingDependencies) {
   async function recordTransaction(
     orderId: string,
     transaction: BillingTransaction,
+    failedPaidInquiry = false,
   ) {
     // A transaction ID can never credit two internal orders, including concurrent callbacks.
     await bindIndex(transactionIndex(transaction.id), orderId);
@@ -303,6 +304,12 @@ export function createBillingService(dependencies: BillingDependencies) {
           "The payment amount does not match this order.",
           409,
         );
+      // A concurrent duplicate inquiry can time out after another request
+      // verified this charge. Never suspend it solely for that stale timeout.
+      // Refund observations still require independent confirmation.
+      if (failedPaidInquiry && old.transactions.some(t =>
+        t.id === transaction.id && t.source === "inquiry" && ["paid","partially_refunded"].includes(t.status)
+      )) return { result: old };
       const next = applyBillingTransaction(old, transaction, now());
       return { result: next, ...(next === old ? {} : { next }) };
     });
@@ -666,7 +673,7 @@ export function createBillingService(dependencies: BillingDependencies) {
           ...signed,
           status: "review_required",
           refundedAmountCents: null,
-        });
+        }, signed.status === "paid");
         throw error;
       }
     },

@@ -1,5 +1,10 @@
 import "server-only";
 import {
+  addOutcome,
+  type Outcome,
+  type Outcomes,
+} from "../domain/admin-quality.ts";
+import {
   addUsage,
   reportedCost,
   services,
@@ -9,7 +14,7 @@ import {
 } from "../domain/provider-cost.ts";
 import { retryAtomicUpdate } from "../domain/atomic-update.ts";
 import { kvGet, kvSetNX, kvCompareAndSet } from "./storage";
-import { logServiceWarning } from "./service-monitoring";
+import { recordHealth, logServiceWarning } from "./service-monitoring";
 const ttl = 31 * 86400;
 const day = (ago: number, now: number) =>
   new Date(now - ago * 86400000).toISOString().slice(0, 10);
@@ -69,4 +74,27 @@ export async function efficiencyFacts() {
       return [{ service, responses, reported, input, output, cached }];
     }),
   };
+}
+
+// Aggregate learner outcomes separately from provider HTTP responses. No
+// prompts, generated text, request IDs or account IDs enter this ledger.
+export async function recordOutcome(service: ModelService, outcome: Outcome) {
+  try {
+    if (outcome === "delivered" || outcome === "unavailable")
+      await recordHealth("ai", outcome === "delivered");
+    const bucket = "ai-outcomes:v1:" + day(0, Date.now());
+    await retryAtomicUpdate<Outcomes, void>(
+      () => kvGet<Outcomes>(bucket),
+      (old) => ({
+        next: addOutcome(old ?? {}, service, outcome),
+        result: undefined,
+      }),
+      (old, next) =>
+        old
+          ? kvCompareAndSet(bucket, old, next, ttl)
+          : kvSetNX(bucket, next, ttl),
+    );
+  } catch {
+    logServiceWarning("provider-count-unavailable");
+  }
 }

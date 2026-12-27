@@ -10,7 +10,18 @@ import {
   type EmailConfiguration,
   type EmailRequestContext,
 } from "./email-policy";
-export { sendConfiguredEmail } from "./email-transport";
+import { sendConfiguredEmail as transport } from "./email-transport";
+import { recordHealth } from "../service-monitoring";
+
+export async function sendConfiguredEmail(...args: Parameters<typeof transport>) {
+  try {
+    await transport(...args);
+  } catch (error) {
+    await recordHealth("email", false);
+    throw error;
+  }
+  await recordHealth("email", true);
+}
 
 export function emailDeliveryForRequest(
   context?: EmailRequestContext,

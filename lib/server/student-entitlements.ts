@@ -33,9 +33,14 @@ async function studyPolicy(account: Account) {
   const tutoring = snapshot.features["ai.tutoring"];
   const explanations = snapshot.features["ai.explanations"];
   const limits = resolveStudentEntitlements(sponsored, legacy.features).features;
+  const assigned = snapshot.activePlan?.allowances;
+  if (assigned) {
+    for (const key of ["tutor","agent","coach"] as const)
+      limits[key] = Math.max(limits[key],assigned[key]);
+  }
   // Explicit commercial access follows the existing provider safety ceilings.
   // A legacy pass with a higher hourly allowance keeps its terms.
-  if (tutoring.source === "plan" || tutoring.source === "grant") {
+  if ((!assigned && tutoring.source === "plan") || tutoring.source === "grant") {
     for (const key of ["tutor", "agent", "coach"] as const)
       limits[key] = Math.max(limits[key], instructorStudyEntitlements[key]);
   }
@@ -87,7 +92,7 @@ export async function authorizeStudyFeature(
   feature: StudentFeature,
   operation: "ai.tutoring" | "ai.explanations" = "ai.tutoring",
 ) {
-  const { limits, tutoring, explanations, sponsored } = await studyPolicy(account);
+  const { limits, tutoring, explanations } = await studyPolicy(account);
   if (operation === "ai.tutoring" && !tutoring.allowed)
     forbid(tutoring, "ai.tutoring");
   if (
@@ -103,8 +108,8 @@ export async function authorizeStudyFeature(
     );
   return {
     async confirm() {
-      if(sponsored && (await studyPolicy(account)).limits[feature]<limit)
-        throw new ApplicationError("Your sponsored allowance changed. Check My Plan.",403);
+      if((await studyPolicy(account)).limits[feature]<limit)
+        throw new ApplicationError("Your hourly allowance changed. Check My Plan.",403);
     },
     async consume() {
       if (

@@ -33,20 +33,14 @@ async function handle(req: NextRequest, write: boolean) {
       return fail("Verified student access required.", 403);
     if (req.headers.get("x-sat-account") !== actor.id)
       return fail("Reopen your account.", 409);
-    if (
-      process.env.SAT_STUDENT_CHAT_ENABLED !== "1" ||
-      process.env.SAT_CHAT_MODERATION_CONFIRMED !== "1"
-    )
-      return write
-        ? fail("Student chat is disabled.", 403)
-        : json({ disabled: true, paused: true, posts: [] });
+    const closed = process.env.SAT_STUDENT_CHAT_ENABLED !== "1" || process.env.SAT_CHAT_MODERATION_CONFIRMED !== "1";
     if(actor.role==="student"&&(await getWorkspace(actor.id)).activeExam)
       return write?fail("Finish your exam before opening student chat.",403):json({disabled:true,paused:true,posts:[]});
     const roster = (process.env.SAT_CHAT_MODERATOR_IDS ?? "")
       .split(",")
       .map((id) => id.trim())
       .filter(Boolean);
-    if (!roster.length)
+    if ((!roster.length && !closed) || (closed && actor.role==="admin" && !roster.includes(actor.id)))
       return write
         ? fail("No moderation coverage.", 403)
         : json({ disabled: true, paused: true, posts: [] });
@@ -61,22 +55,34 @@ async function handle(req: NextRequest, write: boolean) {
           ? await kvGet<Account>("user:" + id)
           : null;
         if (
-          state.paused ||
+          (state.paused && !state.coverage.privateReview) ||
+          closed!==Boolean(state.coverage.privateReview) ||
+          state.coverage.until <= Date.now() ||
           !user ||
+          user.suspended ||
+          user.deletedAt ||
+          user.emailVerificationRequired ||
           (await resolvedAccountRole(user)) !== "admin"
         ) {
           state.paused = true;
           delete state.coverage;
         }
       }
+      if(closed) state.paused=true;
       return state;
     }
     const days = Number(process.env.SAT_CHAT_RETENTION_DAYS ?? 30);
-    const persist = (previous: ChatState | null, next: ChatState) =>
-      previous ? kvCompareAndSet(key, previous, next) : kvSetNX(key, next);
+    const persist = async (previous: ChatState | null, next: ChatState) => {
+      const current=await loggedInAccount();
+      if(current?.id!==actor.id || current.role!==actor.role)
+        throw new ApplicationError("Your account changed.",403);
+      return previous ? kvCompareAndSet(key, previous, next) : kvSetNX(key, next);
+    };
     const prefKey="chat-prefs:v1:"+actor.id;
     const prefs=()=>kvGet<ChatPreferences>(prefKey);
     const input=write?await body(req,4096):null;
+    if(closed && actor.role==="student" && input && input.action!=="appeal")
+      return fail("Student chat is disabled.",403);
     const preferenceChange=actor.role==="student" && (input?.action==="preferences"||input?.action==="read");
     if (input && !preferenceChange) {
       if (
@@ -107,6 +113,7 @@ async function handle(req: NextRequest, write: boolean) {
             input,
             id,
             new Date().toISOString(),
+            closed,
           ),
           result: true,
         }),
@@ -129,7 +136,10 @@ async function handle(req: NextRequest, write: boolean) {
       },
       persist,
     );
-    if(actor.role==="admin")return json({...view,retentionDays:days});
+    const current=await loggedInAccount();
+    if(current?.id!==actor.id || current.role!==actor.role) return fail("Your account changed.",403);
+    if(actor.role==="admin")return json({...view,retentionDays:days,closed});
+    if(closed) return json(view.cases.length ? {...view, closed,retentionDays:days} : {disabled:true,paused:true,posts:[]});
     const personal=preferenceChange&&input?await retryAtomicUpdate<ChatPreferences,ChatPreferences>(prefs,
       current=>{
         const next=chatPreferences(current??defaultChatPreferences,view.posts,input);

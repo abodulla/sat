@@ -84,6 +84,13 @@ export type BillingOrder = {
   creationNonce: string;
 };
 export type PublicBillingOrder = {
+  receipt?: {
+    reference: string;
+    grossCents: number;
+    refundedCents: number;
+    netCents: number;
+    issuedAt: string;
+  } | null;
   id: string;
   beneficiaryId: string;
   beneficiaryName: string;
@@ -310,11 +317,30 @@ export function isActiveBillingPass(order: BillingOrder, now: number): boolean {
     Date.parse(order.pass.startsAt) <= now && Date.parse(order.pass.endsAt) > now;
 }
 
+/** A receipt is derived from the same immutable order and verified observation
+ * as the pass. Never issue one for unresolved or ambiguous charges. */
+function matchingReceipt(order:BillingOrder): PublicBillingOrder["receipt"] {
+  const paid=order.transactions.filter(t=>["paid","partially_refunded","refunded"].includes(t.status));
+  if(!order.pass || order.needsReview || paid.length!==1 || paid[0].status!==order.status ||
+     paid[0].source!=="inquiry" || paid[0].amountCents!==order.amountCents ||
+     order.plan.amountCents!==order.amountCents || order.plan.currency!==order.currency) return null;
+  const refundedCents=paid[0].refundedAmountCents;
+  if(refundedCents===null || refundedCents<0 || refundedCents>order.amountCents)return null;
+  return {
+    reference:order.id,
+    grossCents:order.amountCents,
+    refundedCents,
+    netCents:order.amountCents-refundedCents,
+    issuedAt:order.pass.startsAt,
+  };
+}
+
 export function publicBillingOrder(
   order: BillingOrder,
   now = Date.now(),
 ): PublicBillingOrder {
   return {
+    receipt: matchingReceipt(order),
     id: order.id,
     beneficiaryId: order.beneficiaryId,
     beneficiaryName: order.beneficiaryName,

@@ -1,4 +1,6 @@
 import "server-only";
+import { recordOutcome } from "./provider-cost";
+import type { ModelService } from "../domain/provider-cost";
 import { hashToken } from "./auth/credentials";
 import { kvSetNX } from "./storage";
 import { ApplicationError } from "./errors";
@@ -26,11 +28,15 @@ export async function claimGeneration(
     throw new ApplicationError("Invalid request identifier.");
   const key =
     "generation:" + hashToken(actor.id + ":" + action + ":" + id.toLowerCase());
-  if (!(await kvSetNX(key, true, 86400)))
+  if (!(await kvSetNX(key, true, 86400))) {
+    const service = action === "draft" ? "drafts" : action === "transcribe" ? "tutor" : action;
+    if (service === "drafts" || service === "tutor" || service === "agent" || service === "coach")
+      await recordOutcome(service, "duplicate");
     throw new ApplicationError(
       "This request has already been received. Check your conversation before sending a new message.",
       409,
     );
+  }
 }
 
 export async function confirmActor(actor: Account) {
@@ -42,4 +48,26 @@ export async function confirmActor(actor: Account) {
     );
   await checkStudyWindow(current);
   return current;
+}
+
+// Observe completed requests once. Keep provider cost estimates separate from
+// commercial allowance consumption and the hourly abuse-prevention throttle.
+export async function observeGeneration<T extends Response>(
+  service: ModelService,
+  response: Promise<T>,
+): Promise<T> {
+  const result = await response;
+  if (result.status === 429) await recordOutcome(service, "quota");
+  else if (result.status === 503) await recordOutcome(service, "unavailable");
+  else if (result.ok) {
+    if (service !== "tutor") await recordOutcome(service, "delivered");
+    else {
+      const { mode, reason } = await result.clone().json();
+      if (mode === "ai") await recordOutcome(service, "delivered");
+      else if (reason === "plan-limit") await recordOutcome(service, "quota");
+      else if (reason === "provider-unavailable" || reason === "not-configured")
+        await recordOutcome(service, "unavailable");
+    }
+  }
+  return result;
 }

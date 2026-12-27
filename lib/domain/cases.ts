@@ -1,4 +1,5 @@
 import { ApplicationError } from "../server/errors.ts";
+import { flags, choice, phrases, type Quality } from "./admin-quality.ts";
 type Actor = { id: string; role?: string };
 export type CaseKind = "support" | "correction" | "incident" | "relationship";
 type Audit = { action: string; by: string; at: string; reason?: string };
@@ -8,9 +9,11 @@ type Ticket = {
   summary: string;
   createdAt: string;
   owner: string;
-  priority?:"Normal"|"High";
+  priority?: "Normal" | "High";
   assigned?: string;
   response?: string;
+  aiFlag?: (typeof flags)[number];
+  templateId?: string;
   status: "open" | "assigned" | "review" | "closed";
   revision: number;
   history: Audit[];
@@ -30,7 +33,8 @@ export function visibleCases(all: Cases, user: Actor) {
       ...(c.status === "closed" || admin ? { response: c.response } : {}),
       ...(admin
         ? {
-            ...(c.priority?{priority:c.priority}:{}),
+            ...(c.priority ? { priority: c.priority } : {}),
+            aiFlag: c.aiFlag,
             history: c.history,
             assignedToMe: c.assigned === user.id,
             own: c.owner === user.id,
@@ -43,6 +47,7 @@ export function updateCases(
   user: Actor,
   input: Record<string, unknown>,
   at: string,
+  library?: Quality,
 ): Cases {
   const { id, action } = input;
   if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(id))
@@ -53,7 +58,20 @@ export function updateCases(
   if (action === "open") {
     const { kind, summary } = input;
     if (
-      (kind !== "support" && kind !== "incident" && kind !== "correction" && kind !== "relationship") ||
+      Object.keys(input).some(
+        (k) => !["id", "kind", "summary", "action"].includes(k),
+      ) ||
+      (typeof summary === "string" &&
+        /data:[^,]{0,100};base64,|[\x00-\x08\x0b\x0c\x0e-\x1f]/i.test(summary))
+    )
+      throw new ApplicationError(
+        "Submit a text-only report without attachments.",
+      );
+    if (
+      (kind !== "support" &&
+        kind !== "incident" &&
+        kind !== "correction" &&
+        kind !== "relationship") ||
       typeof summary !== "string" ||
       summary.trim().length < 8 ||
       summary.length > 800
@@ -100,6 +118,18 @@ export function updateCases(
   if (action === "claim" && prior.status === "open") {
     next.assigned = user.id;
     next.status = "assigned";
+  } else if (action === "release" && prior.status === "assigned") {
+    delete next.assigned;
+    delete next.response;
+    delete next.templateId;
+    next.status = "open";
+  } else if (
+    action === "flag" &&
+    prior.status === "assigned" &&
+    prior.assigned === user.id &&
+    !prior.aiFlag
+  ) {
+    next.aiFlag = choice(flags, input.reason);
   } else if (
     action === "respond" &&
     prior.status === "assigned" &&
@@ -112,7 +142,25 @@ export function updateCases(
     )
       throw new ApplicationError("Write a response of 8–800 characters.");
     next.response = input.response.trim();
-    next.status = prior.kind === "support" ? "closed" : "review";
+    if (
+      input.templateId !== undefined ||
+      phrases.some((sentence) => next.response?.includes(sentence))
+    ) {
+      const entry = library?.templates.find((t) => t.id === input.templateId);
+      if (
+        !entry ||
+        entry.decision !== "approved" ||
+        input.reviewed !== true ||
+        !next.response.includes(entry.text)
+      )
+        throw new ApplicationError(
+          "Select an approved response and confirm your review for this case.",
+          403,
+        );
+      next.templateId = entry.id;
+    } else delete next.templateId;
+    next.status =
+      prior.kind === "support" && !prior.aiFlag ? "closed" : "review";
   } else if (
     (action === "approve" || action === "return") &&
     prior.status === "review" &&
@@ -120,9 +168,28 @@ export function updateCases(
   ) {
     next.status = action === "approve" ? "closed" : "assigned";
   } else throw deny();
-  const reason = action==="respond" ? next.response :
-    typeof input.reason==="string" && input.reason.trim() ? input.reason.trim().slice(0,400) : undefined;
-  if(!reason || reason.length<4) throw new ApplicationError("Give a reason for this decision.");
+  const reason =
+    action === "respond"
+      ? next.response
+      : typeof input.reason === "string" && input.reason.trim()
+        ? input.reason.trim().slice(0, 400)
+        : undefined;
+  if (!reason || reason.length < 4)
+    throw new ApplicationError("Give a reason for this decision.");
   next.history = [...prior.history, { action, at, by: user.id, reason }];
   return cases.map((c) => (c.id === id ? next : c));
+}
+
+// Export controlled metadata only. Keep identifiers, staff names, case notes,
+// messages, attachments and timestamps out of shareable reports.
+export function caseReport(cases: Cases) {
+  const counts = new Map<string, number>();
+  for (const c of cases) {
+    const label = [c.kind, c.status, c.aiFlag ?? "No AI flag"].join(" · ");
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([label, count]) => label + " · " + count)
+    .sort()
+    .join("\n");
 }

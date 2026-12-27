@@ -15,6 +15,8 @@ import { AdminStaffRequestsPanel } from "./AdminStaffRequestsPanel";
 import { AdminCentersDirectoryPanel } from "./AdminCentersDirectoryPanel";
 import { AdminClassroomsDirectoryPanel } from "./AdminClassroomsDirectoryPanel";
 import { AdminContentGovernancePanel } from "./AdminContentGovernancePanel";
+import { AdminQuality } from "./AdminQuality";
+import { ServiceOperations } from "./ServiceOperations";
 import { AdminBackupRecoveryPanel } from "./AdminBackupRecoveryPanel";
 import { AdminPlatformAnalyticsPanel } from "./AdminPlatformAnalyticsPanel";
 import { AdminIntegrationsPanel } from "./AdminIntegrationsPanel";
@@ -141,10 +143,10 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
                             : screen === "database"
                               ? "Check storage availability and response times."
                               : screen === "backups"
-                                ? "Check workspace snapshot configuration and recovery readiness."
+                                ? "Rehearse recovery in isolation and check snapshot retention."
                                 : screen === "analytics"
-                                  ? "Review account totals, daily activity and estimated provider costs."
-                                  : "Check which services are configured."}
+                                  ? "Review AI explanations, provider costs, learning outcomes and account activity."
+                                  : "Track outages, assign follow-up work and review service announcements."}
           </p>
         </div>
         {(screen === "activity" || screen === "security") && (
@@ -325,12 +327,21 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
       {screen === "database" && <AdminDatabaseReliabilityPanel key={accountId} accountId={accountId} />}
 
       {/* Backup & Recovery */}
+      {screen === "backups" && accountId && (
+        <ServiceOperations area="recovery" key={accountId} accountId={accountId} />
+      )}
       {screen === "backups" && <AdminBackupRecoveryPanel />}
 
       {/* Platform Analytics */}
+      {screen === "analytics" && accountId && (
+        <AdminQuality key={accountId} accountId={accountId} />
+      )}
       {screen === "analytics" && <AdminPlatformAnalyticsPanel accountId={accountId} />}
 
       {/* Integrations */}
+      {screen === "integrations" && accountId && (
+        <ServiceOperations area="services" key={accountId} accountId={accountId} />
+      )}
       {screen === "integrations" && <AdminIntegrationsPanel accountId={accountId} />}
 
     </div>

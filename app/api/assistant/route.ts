@@ -2,7 +2,7 @@ import { recordUsage, efficiencyFacts } from "@/lib/server/provider-cost";
 import type { NextRequest } from "next/server";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { kvGet, loggedInAccount, rateLimited } from "@/lib/cloud";
-import { claimGeneration, confirmActor } from "@/lib/server/ai-requests";
+import { observeGeneration, claimGeneration, confirmActor } from "@/lib/server/ai-requests";
 import { ApplicationError } from "@/lib/server/errors";
 import type { Account } from "@/lib/server/auth/accounts";
 import {
@@ -120,7 +120,11 @@ async function context(
   return { facts: { topic } };
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req:NextRequest) {
+  return observeGeneration("drafts",generate(req));
+}
+
+async function generate(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Request verification failed.", 403);
   try {
     const user = await loggedInAccount();
@@ -169,7 +173,6 @@ export async function POST(req: NextRequest) {
       }),
     });
     const payload = response.ok ? await response.json() : null;
-    if (response.ok) await recordUsage("drafts",provider.model,payload);
     const reply = payload?.choices?.[0]?.message?.content;
     if (
       !usableModelText(reply) ||
@@ -180,6 +183,7 @@ export async function POST(req: NextRequest) {
         "No usable draft was returned. Please continue manually.",
         503,
       );
+    await recordUsage("drafts",provider.model,payload);
     const current = await confirmActor(user);
     if (
       JSON.stringify(before) !==

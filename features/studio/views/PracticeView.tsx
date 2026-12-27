@@ -1,4 +1,5 @@
 "use client";
+import { usedPracticeAid } from "@/lib/domain/practice-reflection";
 import { OfflineSets } from "./OfflineSets";
 import { PracticeReflection } from "../PracticeReflection";
 import { PracticeCalculator } from "@/features/academy/GraphPanel";
@@ -52,6 +53,7 @@ export function PracticeView({
   | "changeData"
   | "showToast"
 > & { onOpenPlan?: () => void }) {
+  const usedAid = usedPracticeAid(practice.reflections?.[practice.questions?.[practice.index]?.id ?? ""]);
   const expired=!!practice.questions && practice.timerMinutes>0 &&
     (elapsed>=practice.timerMinutes*60 || Date.now()>=practice.start+practice.timerMinutes*60000);
   const edit:typeof setPractice = update=>{
@@ -166,9 +168,9 @@ export function PracticeView({
             }}/> I guessed · include in mistake review
         </label>
         <label className="checkline">
-          <input type="checkbox" disabled={practiceBusy || expired || !!practice.reflections?.[practice.questions[practice.index].id]?.hint}
+          <input type="checkbox" disabled={practiceBusy || expired || usedAid}
             checked={Boolean(practice.assisted?.includes(practice.questions[practice.index].id)
-              || practice.reflections?.[practice.questions[practice.index].id]?.hint
+              || usedAid
               || practice.reflections?.[practice.questions[practice.index].id]?.selfHelp)}
             onChange={event=>{
               const checked = event.target.checked;

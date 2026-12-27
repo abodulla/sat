@@ -20,7 +20,7 @@ export async function matchesDraw(
     return false;
   // A competing classroom draw can win between reserving a session and its items.
   if (kind === "mastery")
-    for (const item of ids.filter((q) => q.startsWith("mastery-"))) {
+    for (const item of ids) {
       const claim = await kvGet<string>(exposureKey(userId, item));
       if (claim && claim !== "personal:" + id) return false;
     }

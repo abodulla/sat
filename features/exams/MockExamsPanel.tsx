@@ -123,6 +123,7 @@ export function MockExamsPanel(props: Props) {
   const moduleKey=module?`${exam?.id}:${exam?.moduleIndex}`:null;
   const finalFive=Boolean(module && remaining>0 && remaining<=300);
   const questionId=question?.id ?? "";
+  const answeredAt = module?.answeredAt?.[questionId];
   const showingSubmitReview=moduleKey!==null &&
     submissionReviewKey===moduleKey && remaining>0;
   const annotations=useExamAnnotations(moduleKey,questionId,
@@ -339,7 +340,7 @@ export function MockExamsPanel(props: Props) {
           saveIndicator={module&&<div className="exam-compact-save" data-state={saveState.failed>0?"failed":saveState.pending>0?"pending":"ready"}
             role="status" aria-label="Exam answer save status" aria-live="polite">
             {recovery?<CloudAlert size={16} aria-hidden="true"/>:saveState.failed>0?<CloudAlert size={16} aria-hidden="true"/>:saveState.pending>0?<LoaderCircle size={16} className="exam-save-status__spinner" aria-hidden="true"/>:<Cloud size={16} aria-hidden="true"/>}
-            <span title={saveState.failed>0?"Some answer changes are not confirmed by the server.":saveState.pending>0?"Keep this tab open until saving finishes.":saveState.lastConfirmedAt!==null?"Latest answers saved to exam server":"Answers save automatically."}>
+            <span title={saveState.failed>0?"Some answer changes are not confirmed by the server.":saveState.pending>0?"Keep this tab open until saving finishes.":answeredAt ? "Answer saved at " + new Date(answeredAt).toLocaleTimeString("en-US") : "Answers save automatically."}>
               {recovery?"Review changes":saveState.failed>0?"Save failed":saveState.pending>0?"Saving…":saveState.lastConfirmedAt!==null||answeredCount>0?"Saved":"Autosave on"}
             </span>
             {saveState.failed>0&&remaining>0&&!busy&&!recovery&&<button type="button" className="exam-header-tool" onClick={controller.retryUnsavedAnswers}>Retry unsaved answers</button>}

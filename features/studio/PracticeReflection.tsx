@@ -56,7 +56,7 @@ export function PracticeReflection({
         options={question.options}
         selected={practice.answers[id]}
         compare={detail?.compare}
-        onCompare={(compare) => update({ compare })}
+        onCompare={(compare) => update({ compare, compared: true })}
       />
       <label>
         Explain your step or compare two choices

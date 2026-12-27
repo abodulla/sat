@@ -5,6 +5,7 @@ import {
   betaInventory,
   betaContentTargets,
 } from "../lib/domain/beta-content.ts";
+import { duplicateAudit } from "../lib/domain/duplicate-audit.ts";
 import { academicWords } from "../lib/content/academic-words.ts";
 import { contextPractice } from "../lib/content/context-practice.ts";
 import { workshops } from "../lib/content/workshops.ts";
@@ -117,6 +118,33 @@ test("inventory excludes archive, checks actual materials and reports shortages"
     assert.equal(modules.length, 2);
     assert.ok(modules.every((m) => m.section === section));
   }
+});
+
+test("current pools include numeric drills and have no normalized overlap", () => {
+  const pools = {
+    practice: [...practice, ...read<MathInputQuestion>("sat-numeric")],
+    diagnostic,
+    mastery,
+    protected: [...exam, ...numeric],
+  };
+  const items = Object.values(pools).flat();
+  assert.equal(new Set(items.map(q => q.id)).size, items.length);
+  assert.deepEqual(duplicateAudit(pools), {
+    exact: 0, numericVariants: 0, reusedDiagrams: 0, protectedOverlap: 0,
+  });
+});
+
+test("incomplete numeric keys and untraceable choices cannot count toward beta", () => {
+  const incomplete = numeric.map(q =>
+    forms[0].questionSets.flat().includes(q.id) ? { ...q, explanation: " " } : q,
+  );
+  const report = betaInventory(
+    [{ ...practice[0], source: "" }, { ...practice[1], options: ["A","B","C"," "] }],
+    diagnostic, exam, incomplete, forms, new Set(), SECTION_PAIRS,
+  );
+  assert.equal(report[0].actual, 0);
+  assert.equal(report[1].actual, 1);
+  assert.equal(report[3].actual, 4);
 });
 
 test("each fixed module spans all four domains and three difficulty levels", () => {

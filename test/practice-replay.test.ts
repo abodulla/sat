@@ -71,8 +71,18 @@ test("hints and reported help override contradictory independent answers during 
   assert.equal(isAssisted({ assisted: false }, { hint: 2 }), true);
   assert.equal(
     isAssisted({}, { compare: [0, 2], note: "My reasoning" }),
-    false,
+    true,
   );
+});
+
+test("clearing a choice comparison preserves assistance through draft recovery and grading", () => {
+  const original = { id: "draft", reflections: { [first.id]: { compare: [0, 2] as [number, number] } } };
+  const cleared = readReflections({ [first.id]: { compared: true } }, [first.id]);
+  assert.equal(retainsPracticeHints(original, { id: "draft" }), false);
+  assert.equal(retainsPracticeHints(original, { id: "draft", reflections: cleared }), true);
+  const result = gradePractice([first], [{ id: first.id, answer: first.correct }], cleared);
+  assert.equal(result.review[0].assisted, true);
+  assert.equal(isAssisted({}, { note: "My own reasoning" }), false);
 });
 
 test("practice replay preserves question order, feedback, guesses, help and timing without changing history", () => {

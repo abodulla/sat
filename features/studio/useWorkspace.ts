@@ -17,6 +17,7 @@ import type { AccountSetup, SetupInput } from "@/lib/domain/account-setup";
 import { silenceOtherPlayers } from "@/lib/client/focus-sound";
 import { setOfflineOwner } from "@/lib/client/offline-shell";
 import { clearOfflinePractice } from "@/lib/client/offline-practice";
+import { replacePrivateEntry } from "./onboarding/authHistory";
 import { clearDraft } from "./onboarding/registrationDraft";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { FormEvent } from "react";
@@ -208,6 +209,7 @@ export function useWorkspace({
         setEmailDelivery(result.emailDelivery??"unavailable");
         const entry = new URLSearchParams(window.location.search).get("entry");
         if (result.user && result.data && entry !== "reset" && entry !== "verify") {
+          if (entry === "register") replacePrivateEntry("/");
           setCloudEnabled(true);
           setAccountRole(result.user.role);
           setAccountName(result.user.name);

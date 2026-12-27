@@ -19,6 +19,7 @@ const key = "sat-registration-v1";
 const ttl = 30 * 60 * 1000;
 let expiry: ReturnType<typeof setTimeout> | undefined;
 export type RegistrationDraft = {
+  invitationTag: string;
   role: AccountSetup["role"];
   step: number;
   profile?: SignupProfile;
@@ -44,7 +45,7 @@ export type RegistrationDraft = {
 };
 
 const draftFields = new Set<string>([
-  "role", "step", "profile", "name", "email", "academicProfile", "target", "date",
+  "invitationTag", "role", "step", "profile", "name", "email", "academicProfile", "target", "date",
   "days", "minutes", "baseline", "workspace", "reading", "math", "method",
   "explanation", "organization", "specialty", "preference", "qualification",
   "coordinator", "documentation",
@@ -52,6 +53,8 @@ const draftFields = new Set<string>([
 
 function knownFields(draft: RegistrationDraft) {
   return Object.keys(draft).every(k => draftFields.has(k)) &&
+    // Legacy drafts cannot prove which invitation owned the saved profile.
+    typeof draft.invitationTag === "string" && /^v1:[a-f0-9]{64}$/.test(draft.invitationTag) &&
     (draft.profile === undefined || validSignupProfile(draft.profile, draft.role)) &&
     draft.academicProfile &&
     typeof draft.academicProfile === "object" &&
@@ -60,6 +63,15 @@ function knownFields(draft: RegistrationDraft) {
     (draft.baseline === undefined || (
       draft.baseline && Object.keys(draft.baseline).every(k => ["source", "rw", "math", "date"].includes(k))
     ));
+}
+
+// A non-redeemable, domain-separated digest binds an opt-in draft to the
+// invitation that opened it. Only the server can authorize a registration.
+export async function invitationTag(token: string) {
+  if (!/^[a-f0-9]{64}$/.test(token)) return undefined;
+  const bytes = new TextEncoder().encode("sat-registration-draft:" + token);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "v1:" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export function clearDraft() {

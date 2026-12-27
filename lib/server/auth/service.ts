@@ -201,7 +201,7 @@ export async function authenticate(
 }
 
 export async function signInAccount(account: Account, authenticator?: unknown) {
-  if(account.suspended) return reject("Account suspended. Contact your administrator.",403);
+  if(account.suspended || account.deletedAt) return reject("Account suspended. Contact your administrator.",403);
   const authenticatedVersion = account.sessionVersion ?? 0;
   const upgraded = await ensureAccountRole(account);
   let staffRequestSubmitted = false;
@@ -226,7 +226,7 @@ export async function signInAccount(account: Account, authenticator?: unknown) {
   }
   const workspace = await getWorkspaceVersioned(upgraded.id);
   const latest = await kvGet<Account>(`user:${upgraded.id}`);
-  if (!latest || (latest.sessionVersion ?? 0) !== authenticatedVersion)
+  if (!latest || latest.deletedAt || latest.suspended || latest.email !== account.email || (latest.sessionVersion ?? 0) !== authenticatedVersion)
     return reject("Your password changed while signing in. Try again.", 401);
   const user = publicSessionAccount(latest, await resolvedAccountRole(latest));
   const factor = user.role === "admin" ? adminFactor(latest.id, latest.adminGrantNonce) : null;

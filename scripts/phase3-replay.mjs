@@ -1,3 +1,4 @@
+import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import assert from "node:assert/strict";
 
 export async function checkReplay({ page, go, mode, theme }) {
@@ -7,11 +8,43 @@ export async function checkReplay({ page, go, mode, theme }) {
       if (!response.ok) throw Error("Could not read saved practice");
       return (await response.json()).data.practices;
     });
-  await go("practice");
-  const before = await records();
-  const builder = page.locator(".practice-builder");
   const button = (root, name) =>
     root.getByRole("button", { name, exact: true });
+  const { data, revision } = await (await page.request.get("/api/workspace")).json();
+  const before = data.practices;
+  // The initial fixture is a graded set without optional reflections.
+  // It must be just as immutable as a grade with notes.
+  assert.equal(before[0].reflections, undefined);
+  const changed = structuredClone(data);
+  changed.practices[0].answers[before[0].questionIds[0]] = 1;
+  const rejected = await page.request.put("/api/workspace", {
+    headers: { "X-SAT-Request": "1" },
+    data: { expectedRevision: revision, data: changed },
+  });
+  assert.equal(rejected.status(), 409);
+  assert.match((await rejected.json()).error, /confirmed grade/);
+  await go("question-bank");
+  await page.locator('.bank-library__subject[data-subject="math"]').click();
+  await page.locator(".bank-library__domain").first().click();
+  const drill = page.locator(".bank-drill");
+  await button(drill, "Reveal answer").click();
+  const bankId = await drill.getAttribute("data-question-id");
+  assert.ok(before.every(row => !row.questionIds.includes(bankId)));
+  const savedBank = page.waitForResponse(response => {
+    const request = response.request();
+    return new URL(response.url()).pathname === "/api/workspace" &&
+      request.method() === "PUT" && response.ok() &&
+      request.postDataJSON().data.bookmarks?.some(b => b.question.id === bankId);
+  });
+  await button(drill, "Save question").click();
+  await savedBank;
+  assert.deepEqual(await records(), before);
+  await go("mistakes");
+  await page.locator("#mastery-section").selectOption("math");
+  await page.getByText("No matching mistakes", { exact: true }).waitFor();
+  await page.locator("#mastery-section").selectOption("all");
+  await go("practice");
+  const builder = page.locator(".practice-builder");
   await button(builder, "Math").click();
   await builder.locator("#practice-topic").selectOption("all");
   await builder.locator("#practice-skill").selectOption("all");
@@ -52,6 +85,10 @@ export async function checkReplay({ page, go, mode, theme }) {
     await session.getByLabel(/I guessed/).check();
     await session.getByLabel(/Review this question/).check();
     await button(session, "Compare two choices").click();
+    assert.ok(await session.getByLabel(/I used help/).isDisabled());
+    await button(session, "Clear comparison").click();
+    assert.ok(await session.getByLabel(/I used help/).isChecked());
+    await button(session, "Compare two choices").click();
     await session.getByLabel("Second choice").selectOption("2");
     await session.getByLabel(/Explain your step/).fill(note);
     await button(session, "Show first hint").click();
@@ -70,6 +107,17 @@ export async function checkReplay({ page, go, mode, theme }) {
     const draft = (await checkpoint).request().postDataJSON().data.activePractice;
     assert.equal(draft.timerMinutes, timed ? 15 : 0);
     await synced();
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1366, height: 900 });
+    for (const target of [mode === "ai" ? "dynamic" : "ai", mode]) {
+      await switchStudentWorkspace(page, target);
+      assert.equal(await button(session, "Question 5, unanswered").getAttribute("aria-current"), "step");
+      const state = await (await page.request.get("/api/workspace")).json();
+      assert.deepEqual(state.data.activePractice.answers, draft.answers);
+      assert.deepEqual(state.data.activePractice.guesses, [questions[0].id]);
+      assert.equal(state.data.activePractice.start, draft.start);
+    }
+    await page.setViewportSize(viewport);
     await go("practice");
     const resumed = page.waitForResponse((response) => {
       const url = new URL(response.url());
@@ -84,6 +132,29 @@ export async function checkReplay({ page, go, mode, theme }) {
     await page.getByRole("timer", { name: timed ? "Time remaining" : "Time elapsed" }).waitFor();
     await button(session, "Question 1, answered").waitFor();
     assert.equal(await button(session, "Question 5, unanswered").getAttribute("aria-current"), "step");
+    const answers = questions.map(q => ({
+      id: q.id, answer: draft.answers[q.id] ?? -1, guessed: draft.guesses.includes(q.id),
+    }));
+    const stale = async (data, status) => {
+      const response = await page.request.post("/api/practice/grade", {
+        headers: { "X-SAT-Request": "1" },
+        data: { sessionId: draft.id, answers, reflections: draft.reflections, ...data },
+      });
+      assert.equal(response.status(), status, "Stale drafts cannot reserve the grade");
+    };
+    await stale({ offline: "false" }, 400);
+    await stale({ reflections: undefined }, 409);
+    await stale({ answers: answers.map(row => ({ ...row, guessed: false })) }, 409);
+    await stale({ answers: answers.slice(0, -1) }, 409);
+    let lost;
+    await page.route("**/api/practice/grade", async route => {
+      lost = await (await route.fetch()).json();
+      await route.fulfill({ status: 503, json: { error: "Interrupted grade response" } });
+    }, { times: 1 });
+    page.once("dialog", dialog);
+    await button(session, "Submit answers").click();
+    await page.getByText("Interrupted grade response", { exact: true }).first().waitFor();
+    assert.deepEqual(await records(), before);
     const grading = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/practice/grade" &&
       response.request().method() === "POST",
@@ -101,6 +172,7 @@ export async function checkReplay({ page, go, mode, theme }) {
     await saved;
     await synced();
     const receipt = await grading;
+    assert.deepEqual(await receipt.json(), lost, "Retry returns the original receipt");
     assert.equal(receipt.request().postDataJSON().sessionId, draft.id);
     const retry = await page.request.fetch(receipt.request());
     assert.ok(retry.ok(), "Retry the original submission");
@@ -116,6 +188,8 @@ export async function checkReplay({ page, go, mode, theme }) {
       result.questionIds,
       questions.map((q) => q.id),
     );
+    assert.equal(result.seconds, Math.floor((lost.submittedAt - draft.start) / 1000));
+    assert.equal(result.review.length, questions.length);
     const first = result.review[0];
     assert.deepEqual(
       [first.guessed, first.assisted, first.reviewRequested, first.selected],
@@ -133,6 +207,7 @@ export async function checkReplay({ page, go, mode, theme }) {
       .first();
     await compare.locator("summary").click();
     assert.ok((await compare.innerText()).includes(first.explanation));
+    console.log("PASS:", mode, "switch, focus, timing, interrupted grade, one result and independent bookmark");
     await go("history");
     await page
       .getByRole("region", { name: "Practice and exam results" })

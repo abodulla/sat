@@ -186,6 +186,9 @@ export function usePracticeSession({ changeData, showToast, data, studentId, syn
         ...new Set(response.review.map((q) => q.category)),
       ];
       const sections = [...new Set(response.review.map((q) => q.section))];
+      // The original receipt time survives a lost response and a later retry.
+      // Queued offline attempts ended on the device, before upload.
+      const finishedAt = practice.offline ? submittedAt : response.submittedAt ?? submittedAt;
       const session: PracticeRecord = {
         ...(practice.kind ? { kind: practice.kind } : {}),
         id: practice.id,
@@ -194,7 +197,7 @@ export function usePracticeSession({ changeData, showToast, data, studentId, syn
         category: categories.length === 1 ? categories[0] : "Mixed",
         correct: response.correct,
         total: response.total,
-        seconds: Math.max(0, Math.floor((practiceEnd(practice,submittedAt) - practice.start) / 1000)),
+        seconds: Math.max(0, Math.floor((practiceEnd(practice,finishedAt) - practice.start) / 1000)),
         categoryStats: response.categoryStats,
         answers: practice.answers,
         questionIds: practice.questions.map((q) => q.id),

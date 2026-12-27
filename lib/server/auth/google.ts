@@ -134,6 +134,8 @@ export function googleAccountMatches(
 ): account is Account {
   if (
     !account?.emailVerifiedAt ||
+    account.deletedAt ||
+    account.suspended ||
     account.emailVerificationRequired ||
     account.email !== identity.email
   )

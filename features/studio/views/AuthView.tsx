@@ -1,7 +1,7 @@
 "use client";
 
 import { DateInput } from "@/components/molecules/DateInput";
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, Eye, EyeOff,
   GraduationCap, Presentation, Mail, ShieldCheck, Users, Sigma, Target,
@@ -26,7 +26,8 @@ import { readProfilePhoto } from "../profilePhoto";
 import { SetupProgress } from "../onboarding/SetupProgress";
 import { StudentProfileFields } from "../onboarding/StudentProfileFields";
 import { GoogleAccess } from "../onboarding/GoogleAccess";
-import { clearDraft, readDraft, saveDraft } from "../onboarding/registrationDraft";
+import { replacePrivateEntry } from "../onboarding/authHistory";
+import { clearDraft, invitationTag, readDraft, saveDraft } from "../onboarding/registrationDraft";
 import { WorkspaceExperiencePicker, WorkspaceEligibility } from "../WorkspaceExperiencePicker";
 import type { StudioViewProps } from "../useStudioController";
 
@@ -66,20 +67,56 @@ function LocalMailInstructions() {
   </div>;
 }
 
-export function AuthView({
+export function AuthView(props: AuthProps) {
+  const [generation, setGeneration] = useState(0);
+  const { authMode, setAuthInput, setOnboardingRole } = props;
+  function startOver(email = "") {
+    setAuthInput({ name: "", email, password: "" });
+    setOnboardingRole("student");
+    setGeneration(value => value + 1);
+  }
+  // Opening a second invitation can be a same-document navigation. Never
+  // attach the existing form or credentials to the new fragment.
+  useEffect(() => {
+    if (authMode !== "register") return;
+    function onFragment() {
+      if (new URLSearchParams(location.hash.slice(1)).has("invite")) startOver();
+    }
+    window.addEventListener("hashchange", onFragment);
+    return () => window.removeEventListener("hashchange", onFragment);
+  }, [authMode, setAuthInput, setOnboardingRole]);
+  return <AccountForm key={generation} {...props} startOver={startOver} />;
+}
+
+function AccountForm({
+  startOver,
   authMode,setAuthMode,onboardingRole,setOnboardingRole,signin,
   authInput,setAuthInput,authBusy,googleEnabled,cloudEnabled,storageProvider,emailDelivery,toastMessage,
   onBackToHome,
-}:AuthProps) {
+}:AuthProps & {startOver:(email?:string)=>void}) {
   const [flow,setFlow]=useState<RecoveryFlow>("standard");
   const [signupStep,setSignupStep]=useState(0);
   const [invitation,setInvitation]=useState("");
+  const [binding,setBinding]=useState<string>();
+  const [awaitingInvite,setAwaitingInvite]=useState(false);
+  const historyId=useRef("");
+  useEffect(()=>{
+    setBinding(undefined);
+    if(!invitation)return;
+    let active=true;
+    void invitationTag(invitation).then(tag=>{
+      if(active)setBinding(tag);
+    }).catch(()=>{
+      if(active)setError("Use a secure connection to resume a registration.");
+    });
+    return ()=>{active=false;};
+  },[invitation]);
   useEffect(()=>{
     if(authMode==="register") {
       const token=new URLSearchParams(location.hash.slice(1)).get("invite");
       if(token){
         setInvitation(token);
-        history.replaceState(null,"","/?entry=register");
+        replacePrivateEntry("/?entry=register");
       }
     }
     else setInvitation("");
@@ -155,9 +192,10 @@ export function AuthView({
   },[authMode,onboardingRole,flow,cloudEnabled,attempt]);
 
   useEffect(()=>{
-    if (!remember || authMode!=="register" || flow!=="standard" || authBusy) return;
+    if (!remember || !binding || authMode!=="register" || flow!=="standard" || authBusy) return;
     const student=onboardingRole==="student";
     const saved=saveDraft({
+      invitationTag:binding,
       profile:student&&!studentProfile.focus?.length ? {...studentProfile,focus:undefined} : profile,
       role:onboardingRole,step:signupStep===0?resumeStep:signupStep,name:authInput.name,email:authInput.email,
       academicProfile:student?{graduationYear:academicProfile.graduationYear,satExperience:academicProfile.satExperience}:{},
@@ -170,12 +208,26 @@ export function AuthView({
       specialty:onboardingRole==="instructor"?specialty:"",
     });
     if (!saved) {setRemember(false);setError("Tab storage is unavailable. You can continue without saving a draft.");}
-  },[remember,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,roleDetails,profile,studentProfile,resumeStep]);
+  },[remember,binding,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,roleDetails,profile,studentProfile,resumeStep]);
+
+  useEffect(()=>{
+    if(awaitingInvite && binding) resume();
+  },[awaitingInvite,binding]);
 
   function resume() {
     const draft=readDraft();
+    if(!draft){setSavedDraft(false);setError("The draft expired. Start a new registration.");return;}
+    if(!binding){
+      setAwaitingInvite(true);
+      setError("Paste the original private invitation link to resume.");
+      return;
+    }
+    setAwaitingInvite(false);
+    if(draft.invitationTag!==binding){
+      setError("This draft belongs to a different invitation. Reopen the original link or discard the draft.");
+      return;
+    }
     setSavedDraft(false);
-    if(!draft){setError("The draft expired. Start a new registration.");return;}
     setRemember(true);
     setError("");
     setAuthInput({name:draft.name,email:draft.email,password:""});
@@ -245,11 +297,11 @@ export function AuthView({
       setResetToken(fragment.get("token")||params.get("token")||"");
       setFlow("reset");
       // One-time tokens should not linger in browser history or referrers.
-      window.history.replaceState(null,"","/");
+      replacePrivateEntry("/");
     } else if(params.get("entry")==="verify") {
       const fragment = new URLSearchParams(window.location.hash.replace(/^#/,""));
       const token=fragment.get("token")||params.get("token")||"";
-      window.history.replaceState(null,"","/");
+      replacePrivateEntry("/");
       setFlow("verification-sent");
       setBusy(true);
       if(!token) {
@@ -338,9 +390,34 @@ export function AuthView({
     const result=await signin(event,undefined,undefined,undefined,undefined,String(new FormData(event.currentTarget).get("authenticator") || ""));
     if(result?.error)setError(result.error);
   }
-  function previousStep(target=signupStep-1){
+  // History contains only a step number and an ephemeral form identifier.
+  // A reload, invitation change or new form cannot replay the old steps.
+  useEffect(()=>{
+    if(authMode!=="register" || flow!=="standard")return;
+    historyId.current=String(performance.timeOrigin+performance.now());
+    history.replaceState({signup:historyId.current,step:0},"");
+  },[authMode,flow]);
+
+  useEffect(()=>{
+    if(authMode!=="register" || flow!=="standard")return;
+    function navigate(event:PopStateEvent){
+      if(authBusy||busy)return;
+      const target=event.state?.signup===historyId.current ? event.state.step : 0;
+      if(!Number.isInteger(target)||target<0||target>3)return;
+      if(target<signupStep)previousStep(target,false);
+      else if(target>signupStep && signupStep>0 && target===signupStep+1){
+        if(signupStep===2 && !validAccountName(authInput.name))return;
+        setStepDirection("forward");setSignupStep(target);setError("");
+      }
+    }
+    window.addEventListener("popstate",navigate);
+    return ()=>window.removeEventListener("popstate",navigate);
+  },[authMode,flow,signupStep,authBusy,busy,authInput.name]);
+
+  function previousStep(target=signupStep-1,updateHistory=true){
     if(authBusy||busy||target<0||target>=signupStep)return;
 
+    if(updateHistory)history.replaceState({signup:historyId.current,step:target},"");
     if(target===0){
       setRoleReviewed(false);
       setResumeStep(1);
@@ -368,7 +445,9 @@ export function AuthView({
     if(signupStep>=2&&!validAccountName(authInput.name)){setError("Enter a name with 2–60 characters.");return;}
     if(signupStep<3){
       setStepDirection("forward");setShowPassword(false);
-      setSignupStep(signupStep===0?resumeStep:signupStep+1);
+      const next=signupStep===0?resumeStep:signupStep+1;
+      history.pushState({signup:historyId.current,step:next},"");
+      setSignupStep(next);
       setResumeStep(1);
       return;
     }
@@ -431,7 +510,14 @@ export function AuthView({
     <div className="field"><label htmlFor="auth-email">Email</label>
       <input id="auth-email" aria-label="Email address" name="username" type="email" autoComplete="username" required maxLength={180}
         placeholder="Enter your email" value={authInput.email}
-        onChange={e=>setAuthInput(a=>({...a,email:e.target.value}))}/></div>
+        onChange={e=>{
+          const email=e.target.value;
+          if(isSignup && (resumeStep>1 || authInput.name)){
+            clearDraft();startOver(email);return;
+          }
+          setConfirmPassword("");setShowPassword(false);
+          setAuthInput(a=>({...a,email,password:""}));
+        }}/></div>
     <div className="field"><label htmlFor="auth-password">Password</label>
       <div className="hybrid-auth-password">
         <input id="auth-password" name="password" type={showPassword?"text":"password"}
@@ -585,12 +671,12 @@ export function AuthView({
                 {savedDraft?<div className="hybrid-auth-info">
                   <p>There’s an unfinished registration in this tab.</p>
                   <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
-                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(false);}}>Discard draft</button>
+                  <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(false);setAwaitingInvite(false);setError("");}}>Discard draft</button>
                 </div>:null}
 
                 <p>Registration is by invitation only. Use the invited email and role.</p>
                 {/^[0-9a-f]{64}$/.test(invitation)
-                  ? <button type="button" className="hybrid-auth-text-link" onClick={()=>setInvitation("")}>Use a different invitation</button>
+                  ? <button type="button" className="hybrid-auth-text-link" onClick={()=>{if(!savedDraft)clearDraft();startOver();}}>Use a different invitation</button>
                   : <label className="field">Private invitation link
                   <input type="password" autoComplete="off" placeholder="Paste your invitation link"
                     onChange={e=>setInvitation(new URLSearchParams(e.target.value.trim().split("#")[1]??"").get("invite")??"")}/>

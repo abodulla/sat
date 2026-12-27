@@ -1,3 +1,4 @@
+import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import assert from "node:assert/strict";
 
 export async function learning(page, go, role, mode, theme) {
@@ -55,6 +56,19 @@ export async function learning(page, go, role, mode, theme) {
     .last();
   await lab.locator("summary").first().click();
   await button(lab, "Reset figure").click();
+  await button(lab, "Rectangle").press("Enter");
+  const diagram = lab.getByRole("img");
+  await diagram.scrollIntoViewIfNeeded();
+  const box = await diagram.boundingBox();
+  // Hit the second triangular half, clear of all edges and labels.
+  await page.mouse.click(box.x + box.width * 0.67, box.y + box.height * 0.33);
+  assert.equal(await button(lab, "Area").getAttribute("aria-pressed"), "true");
+  await button(lab, "Show all steps").press("Enter");
+  assert.equal(await lab.locator("ol li").last().innerText(), "A = 12 cm²");
+  await button(lab, "Diagonal").click();
+  await button(lab, "Area").press("Space");
+  await button(lab, "Show all steps").click();
+  assert.equal(await lab.locator("ol li").last().innerText(), "A = 12 cm²");
   for (const shape of [
     "Right triangle",
     "Square",
@@ -99,7 +113,47 @@ export async function learning(page, go, role, mode, theme) {
     await lab.getByRole("slider", { name: /^Rotate/ }).inputValue(),
     "33",
   );
+  const rotate = lab.getByRole("slider", { name: /^Rotate/ });
+  await diagram.scrollIntoViewIfNeeded();
+  const solid = await diagram.boundingBox();
+  const x = Math.floor(solid.x + solid.width / 2);
+  const y = Math.floor(solid.y + solid.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 10, y);
+  await page.mouse.up();
+  assert.equal(await rotate.inputValue(), "43");
+  await rotate.press("ArrowLeft");
+  assert.equal(await rotate.inputValue(), "42");
+  await lab.getByRole("spinbutton").fill("150.804");
+  await button(lab, "Check result").press("Enter");
+  await lab.getByText(/Try again. Substitute/).waitFor();
   await lab.getByRole("spinbutton").fill("150.8");
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 1366, height: 900 });
+  for (const target of [mode === "ai" ? "dynamic" : "ai", mode]) {
+    await switchStudentWorkspace(page, target);
+    assert.equal(await lab.getByRole("spinbutton").inputValue(), "150.8");
+    assert.equal(await rotate.inputValue(), "42");
+    assert.match(await lab.locator("ol li").last().innerText(), /78.54 cm³/);
+  }
+  await page.evaluate(() => {
+    document.body.style.zoom = "200%";
+  });
+  await rotate.focus();
+  assert.ok(
+    await rotate.evaluate(
+      (el) =>
+        document.activeElement === el &&
+        el.getBoundingClientRect().left >= -1 &&
+        el.getBoundingClientRect().right <= innerWidth + 1 &&
+        document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  );
+  await page.evaluate(() => {
+    document.body.style.zoom = "";
+  });
+  await page.setViewportSize(viewport);
   await button(lab, "Check result").click();
   await lab.getByText("Correct. Try another set of dimensions.").waitFor();
   assert.ok(

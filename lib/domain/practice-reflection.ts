@@ -10,6 +10,8 @@ export type Reflection = {
   hintAt?: number[];
   selfHelp?: boolean;
   compare?: [number, number];
+  /** Clearing the comparison panel does not restore independent credit. */
+  compared?: true;
   revisit?: boolean;
   seconds?: number;
 };
@@ -39,7 +41,7 @@ export function readReflections(
         Array.isArray(value)
       )
         throw TypeError("Unknown practice question.");
-      const { note, hint, revisit, seconds, hintAt, selfHelp, compare, confidence } = value;
+      const { note, hint, revisit, seconds, hintAt, selfHelp, compare, compared, confidence } = value;
       if (
         (confidence !== undefined && !["low", "medium", "high"].includes(confidence)) ||
         (note !== undefined &&
@@ -55,6 +57,7 @@ export function readReflections(
                 (i > 0 && hintAt[i - 1] > at),
             ))) ||
         (selfHelp !== undefined && typeof selfHelp !== "boolean") ||
+        (compared !== undefined && compared !== true) ||
         (compare !== undefined &&
           (!Array.isArray(compare) ||
             compare.length !== 2 ||
@@ -78,6 +81,7 @@ export function readReflections(
           ...(hintAt !== undefined ? { hintAt } : {}),
           ...(selfHelp !== undefined ? { selfHelp } : {}),
           ...(compare !== undefined ? { compare } : {}),
+          ...(compared === true ? { compared } : {}),
         },
       ];
     }),
@@ -201,11 +205,15 @@ export function practiceHints(
     : fallback;
 }
 
+export function usedPracticeAid(detail?: Reflection) {
+  return Boolean(detail?.hint || detail?.compared || detail?.compare);
+}
+
 export function isAssisted(
   item: Pick<ReviewItem, "assisted">,
   detail?: Reflection,
 ) {
-  return item.assisted === true || Boolean(detail?.hint || detail?.selfHelp);
+  return item.assisted === true || usedPracticeAid(detail) || detail?.selfHelp === true;
 }
 
 /** Replay reads only the original snapshot, including retired questions.
@@ -233,7 +241,10 @@ export function retainsPracticeHints(
 ) {
   if (!draft?.reflections || !next || draft.id !== next.id) return true;
   return Object.entries(draft.reflections).every(
-    ([id, original]) =>
-      (next.reflections?.[id]?.hint ?? 0) >= (original.hint ?? 0),
+    ([id, original]) => {
+      const saved = next.reflections?.[id];
+      return (saved?.hint ?? 0) >= (original.hint ?? 0) &&
+        (!(original.compare || original.compared) || Boolean(saved?.compare || saved?.compared));
+    },
   );
 }

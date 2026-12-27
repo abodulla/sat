@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { replacePrivateEntry } from "../features/studio/onboarding/authHistory.ts";
 import {
   clearDraft,
+  invitationTag,
   readDraft,
   saveDraft,
   type RegistrationDraft,
 } from "../features/studio/onboarding/registrationDraft.ts";
 
 const draft: RegistrationDraft = {
+  invitationTag: "v1:" + "a".repeat(64),
   role: "student",
   step: 3,
   name: "Sample Student",
@@ -52,6 +55,7 @@ test("registration drafts preserve partial answers and exclude private credentia
   clearDraft();
   for (const change of [
     { invitation: "private" },
+    { invitationTag: "private" },
     { password: "private" },
     { roleReviewed: true },
     { profile: { approved: true } },
@@ -63,6 +67,7 @@ test("registration drafts preserve partial answers and exclude private credentia
     assert.equal(stored, null);
   }
   for (const change of [
+    { invitationTag: undefined },
     { role: "admin" },
     { profile: { approved: true } },
     { academicProfile: { graduationYear: 20 } },
@@ -79,4 +84,39 @@ test("registration drafts preserve partial answers and exclude private credentia
   stored = JSON.stringify({ draft, expires: Date.now() - 1 });
   assert.equal(readDraft(), null);
   assert.equal(stored, null);
+});
+
+test("registration draft identifiers cannot redeem or substitute an invitation", async () => {
+  const token = "a".repeat(64);
+  const tag = await invitationTag(token);
+  assert.ok(tag && !tag.includes(token));
+  assert.doesNotMatch(tag, /^[a-f0-9]{64}$/);
+  assert.equal(tag, await invitationTag(token));
+  assert.notEqual(tag, await invitationTag("b".repeat(64)));
+  assert.equal(await invitationTag(""), undefined);
+});
+
+test("clearing an authentication link also clears the router's retained URL", (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "history");
+  const navigation = {
+    state: { tree: ["", { children: ["", {}, "/?entry=register#invite=private"] }] },
+    path: "",
+    replaceState(state: unknown, _title: string, path?: string) {
+      // A router carries the old route metadata forward on URL replacement.
+      if (state) this.state = state as typeof this.state;
+      if (path) this.path = path;
+    },
+  };
+  Object.defineProperty(globalThis, "history", { configurable: true, value: navigation });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "history", previous);
+    else Reflect.deleteProperty(globalThis, "history");
+  });
+  for (const entry of ["register#invite", "verify#token", "reset#token", "reset&token"]) {
+    navigation.state.tree = ["", { children: ["", {}, "/?entry=" + entry + "=private"] }];
+    const destination = entry.startsWith("register") ? "/?entry=register" : "/";
+    replacePrivateEntry(destination);
+    assert.equal(navigation.path, destination);
+    assert.deepEqual(navigation.state.tree, ["", { children: ["", {}, destination] }]);
+  }
 });

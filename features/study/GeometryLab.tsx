@@ -167,10 +167,13 @@ export function GeometryLab({
                   {(rectangle || (part === "area" && step > 0)) && (
                     <polygon
                       className={styles.copy}
+                      onClick={
+                        rectangle ? () => update({ part: "area" }) : undefined
+                      }
                       points={`0,${-h} ${w},${-h} ${w},0`}
                       stroke="currentColor"
                       fill="currentColor"
-                      opacity=".35"
+                      opacity={rectangle && part !== "area" ? 0.13 : 0.35}
                     />
                   )}
                   {step > 0 && part === "area" && rectangle && (
@@ -336,7 +339,7 @@ function ShapeCheck({ state }: { state: GeometryState }) {
         event.preventDefault();
         const value = Number(new FormData(event.currentTarget).get("estimate"));
         answer(
-          Math.abs(value - expected) < 0.005
+          value === expected
             ? "Correct. Try another set of dimensions."
             : "Try again. Substitute the new dimensions into the " +
                 part +

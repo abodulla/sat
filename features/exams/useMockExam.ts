@@ -258,13 +258,37 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
     void next.then((saved)=>{
       if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
       const draft=answerDraft.current;
-      const currentValue=draft?.examId===session.id &&
-        draft.moduleIndex===moduleIndex && draft.answers[id]===value;
+      // A late autosave response from an old module must not reset the
+      // next module's status, clock or answers.
+      if (draft?.examId !== session.id || draft.moduleIndex !== moduleIndex) return;
+      if (saved?.id === session.id && saved.moduleIndex > moduleIndex) {
+        receive(saved);
+        return;
+      }
+      const currentValue=draft.answers[id]===value;
       // The server returns HTTP 200 even for late, ignored saves.
       const confirmed=Boolean(saved && examAnswerSaveConfirmed(
         saved,session.id,moduleIndex,id,value,
       ));
-      if(confirmed && draft?.examId===session.id && draft.moduleIndex===moduleIndex) confirmedAnswers.current[id]=value;
+      if (confirmed && saved?.module) {
+        confirmedAnswers.current[id]=value;
+        // Another device can extend the active module. Keep pending local
+        // edits, but adopt its effective deadline and our acknowledgement.
+        const snapshot = saved.module;
+        setExam(previous => {
+          if (previous?.id !== session.id || previous.moduleIndex !== moduleIndex || !previous.module)
+            return previous;
+          const answeredAt = { ...previous.module.answeredAt };
+          if (snapshot.answeredAt?.[id]) answeredAt[id] = snapshot.answeredAt[id];
+          else delete answeredAt[id];
+          return { ...previous, module: {
+            ...previous.module, answeredAt,
+            ...(snapshot.extended ? {
+              extended: true, deadline: snapshot.deadline, durationSeconds: snapshot.durationSeconds,
+            } : {}),
+          }};
+        });
+      }
       if(currentValue){
         if(confirmed)failedAnswers.current.delete(id);
         else failedAnswers.current.set(id,value);
@@ -272,16 +296,17 @@ export function useMockExam({ accountId,data, onChange, onToast }: Props) {
       setSaveState(state=>({
         pending:Math.max(0,state.pending-1),
         failed:failedAnswers.current.size,
-        lastConfirmedAt:currentValue && confirmed ? Date.now() : state.lastConfirmedAt,
+        lastConfirmedAt:currentValue && confirmed && saved
+          ? Date.parse(saved.module?.answeredAt?.[id] ?? saved.serverNow)
+          : state.lastConfirmedAt,
       }));
       if(currentValue&&!confirmed)current.current.onToast(
         "This answer was not confirmed by the exam server. Retry before the module deadline.",true,
       );
     }).catch(()=>{
       if(!mounted.current||current.current.data.activeExam?.id!==session.id)return;
-      const currentValue=answerDraft.current?.examId===session.id &&
-        answerDraft.current.moduleIndex===moduleIndex &&
-        answerDraft.current.answers[id]===value;
+      if (answerDraft.current?.examId !== session.id || answerDraft.current.moduleIndex !== moduleIndex) return;
+      const currentValue=answerDraft.current.answers[id]===value;
       if(currentValue)failedAnswers.current.set(id,value);
       setSaveState(state=>({...state,
         pending:Math.max(0,state.pending-1),

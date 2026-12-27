@@ -126,9 +126,11 @@ export function betaInventory(
   const valid = (q: Question) =>
     !q.retired &&
     q.rights === "original" &&
+    q.source?.trim() &&
     q.prompt.trim() &&
     q.options.length === 4 &&
-    new Set(q.options).size === 4 &&
+    q.options.every((option) => option.trim()) &&
+    new Set(q.options.map((option) => option.trim())).size === 4 &&
     q.options[q.correct]?.trim() &&
     q.explanation.trim();
   const pool = practice.filter(valid);
@@ -142,27 +144,25 @@ export function betaInventory(
     ),
   );
   const ids = new Set<string>();
-  const full = forms.filter((f) => {
-    if (
-      !validCuratedSatForm(
-        f,
-        choices.filter(valid),
-        numeric.filter(
-          (q) => q.rights === "original" && Number.isFinite(q.answer),
-        ),
-      ) ||
-      f.questionSets.flat().some((id) => ids.has(id))
-    )
-      return false;
-    for (const id of f.questionSets.flat()) ids.add(id);
+  const eligibleChoices = choices.filter(valid);
+  const eligibleNumeric = numeric.filter(
+    (q) =>
+      q.rights === "original" &&
+      q.source?.trim() &&
+      q.prompt.trim() &&
+      q.explanation.trim() &&
+      Number.isFinite(q.answer),
+  );
+  // A section sliced from a counted full form is not independent.
+  const independent = (form: CuratedSatForm) => {
+    if (!validCuratedSatForm(form, eligibleChoices, eligibleNumeric)) return false;
+    const items = form.questionSets.flat();
+    if (items.some((id) => ids.has(id))) return false;
+    for (const id of items) ids.add(id);
     return true;
-  });
-  const separate = sectionPairs.filter(pair=>{
-    if(!validCuratedSatForm(pair,choices.filter(valid),numeric.filter(q=>q.rights==="original"&&Number.isFinite(q.answer)))||
-      pair.questionSets.flat().some(id=>ids.has(id)))return false;
-    pair.questionSets.flat().forEach(id=>ids.add(id));
-    return true;
-  });
+  };
+  const full = forms.filter(independent);
+  const separate = sectionPairs.filter(independent);
   const complete = DIAGNOSTIC_SECTIONS.every((s) =>
     s.categories.every((category) =>
       DIAGNOSTIC_DIFFICULTIES.every((d) =>

@@ -139,3 +139,34 @@
   background: transparent;
   font: inherit;
 }
+
+/* At high magnification the sidebar can leave less than half the viewport
+   for the lesson header. Keep all actions reachable alongside the lab. */
+@media (min-width: 781px) {
+  :global(.role-layout.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.topbar) {
+    container: lesson-header / inline-size;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 72px;
+    padding-block: 8px;
+    gap: 8px;
+  }
+  @container lesson-header (max-width: 755px) {
+    :global(.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.topbar .top-right) {
+      flex-wrap: wrap;
+      max-width: 100%;
+      gap: 5px;
+    }
+    :global(.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.topbar .top-right > button) {
+      min-width: 38px;
+      width: 38px;
+      padding: 0;
+      justify-content: center;
+    }
+    :global(.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.command-trigger span),
+    :global(.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.command-trigger kbd),
+    :global(.role-student[data-workspace-variant="ai"][data-page="concepts"]):has(.lab) :global(.workspace-experience-switch__label) {
+      display: none;
+    }
+  }
+}

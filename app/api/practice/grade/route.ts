@@ -9,7 +9,8 @@ import { matchesDraw } from "@/lib/server/practice-draw";
 import { hashToken } from "@/lib/server/auth/credentials";
 import { NextRequest } from "next/server";
 import { studyQuestions, legacyQuestions } from "@/lib/questions";
-import { readReflections } from "@/lib/domain/practice-reflection";
+import { getWorkspaceVersioned } from "@/lib/server/workspaces";
+import { readReflections, retainsPracticeHints } from "@/lib/domain/practice-reflection";
 import { gradePractice } from "@/lib/scoring";
 import {
   accountContextConflict,
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
     const stale = accountContextConflict(req, user.id);
     if (stale) return stale;
     const input = await body(req);
+    if (input.offline !== undefined && typeof input.offline !== "boolean")
+      return fail("Invalid practice mode.", 400);
     const held = await miniHolds.questions(user.id);
     if (Array.isArray(input.answers) && input.answers.some(item => held.has(item?.id)))
       return fail("Finish your mini exam before grading these questions.", 409);
@@ -75,6 +78,18 @@ export async function POST(req: NextRequest) {
         !/^[a-f0-9-]{36}$/i.test(input.sessionId)
       )
         return fail("Invalid session.", 400);
+      // Reject stale tabs before reserving a receipt. Otherwise the first
+      // grade can permanently conflict with the saved draft on every retry.
+      if (input.offline !== true) {
+        const draft = (await getWorkspaceVersioned(user.id)).data.activePractice;
+        if (draft && draft.id === input.sessionId &&
+          (!retainsPracticeHints(draft, { id: input.sessionId, reflections }) ||
+            draft.questionIds.length !== result.review.length ||
+            result.review.some((row, index) =>
+              row.id !== draft.questionIds[index] ||
+              (draft.guesses.includes(row.id) && !row.guessed))))
+          return fail("Saved practice changed. Reload before grading.", 409);
+      }
       const key = practiceReceiptKey(user.id, input.sessionId);
       const fingerprint = hashToken(JSON.stringify(result.review));
       // Keep the original notes and timing even if a retry happens minutes later.

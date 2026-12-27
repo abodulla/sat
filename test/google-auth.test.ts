@@ -206,6 +206,10 @@ test("matching emails never auto-link and a link requires the original verified 
       false,
     );
   const linked = { ...account, googleSubject: identity.subject };
+  for (const state of [{ suspended: true }, { deletedAt: "2026-01-03" }]) {
+    assert.equal(googleAccountMatches({ ...account, ...state }, identity, proof, proof), false);
+    assert.equal(googleAccountMatches({ ...linked, ...state }, identity, null, null), false);
+  }
   assert.equal(googleAccountMatches(linked, identity, null, null), true);
   assert.equal(googleAccountMatches(linked, identity, null, proof), false);
   assert.equal(

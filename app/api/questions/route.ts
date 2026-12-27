@@ -6,7 +6,7 @@ import { NextRequest } from "next/server";
 import {getWorkspaceVersioned,getWorkspace} from "@/lib/server/workspaces";
 import {availableRecovery, claimRecovery, matchesDraw} from "@/lib/server/practice-draw";
 import {masteryRecoveryCycles, recoveryPool} from "@/lib/domain/mastery-cycle";
-import { studyQuestions, masteryQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
+import { activeQuestions, studyQuestions, masteryQuestions,publicQuestion,listQuestions, selectDiagnosticQuestions, selectQuestions } from "@/lib/questions";
 import { RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
 import { DIAGNOSTIC_QUESTION_COUNT } from "@/lib/domain/diagnostic";
 import { satSkills } from "@/lib/domain/sat-skills";
@@ -63,6 +63,8 @@ async function questionsForAccount(req: NextRequest) {
           const sessionId=req.nextUrl.searchParams.get("sessionId")??crypto.randomUUID();
           if(!/^[a-f0-9-]{36}$/i.test(sessionId))return fail("Invalid practice session.");
           const token="personal:"+sessionId;
+          if (data.activePractice?.id !== sessionId)
+            for (const id of data.activePractice?.questionIds ?? []) used.add(id);
           const available=await availableRecovery(account.id,recoveryPool(masteryQuestions,cycle).filter(q=>!used.has(q.id)&&!holds.has("question:"+q.id)),token);
           if(cycle.newCorrect >= cycle.required && cycle.checkAfter && !delayed)
             return fail("Independent check opens 48 hours after the first correct answer.",409);
@@ -71,12 +73,19 @@ async function questionsForAccount(req: NextRequest) {
           // unseen same-skill practice over unlocking the delayed reserve early.
           const draw = available.slice(0,count).map(publicQuestion);
           if (draw.length < count) {
-            draw.push(...selectQuestions(cycle.section, cycle.category, count - draw.length,
-              "all", used, true, skill, holds));
+            // A fallback item is still a check. Use stable order for retries and
+            // honor earlier claims even if the student abandoned the last set.
+            const fallback = activeQuestions.filter(q => q.skill === skill &&
+              q.section === cycle.section && q.category === cycle.category &&
+              !used.has(q.id) && !holds.has("question:" + q.id));
+            for (let i = 0; draw.length < count && i < fallback.length; i += 8) {
+              const eligible = await availableRecovery(account.id, fallback.slice(i, i + 8), token);
+              draw.push(...eligible.slice(0, count - draw.length).map(publicQuestion));
+            }
           }
           if(draw.length && !await matchesDraw(account.id,sessionId,draw.map(q=>q.id),true))
             return fail("This practice session is already assigned. Reload it before continuing.",409);
-          for(const q of draw)if(q.id.startsWith("mastery-") && !await claimRecovery(account.id,q.id,token))
+          for(const q of draw)if(!await claimRecovery(account.id,q.id,token))
             return fail("A check opened elsewhere. Start a new practice session.",409);
           return json({sessionId,questions:draw});
         }

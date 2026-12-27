@@ -146,7 +146,9 @@ export function geometryProof({ shape, base: a, height, part }: GeometryState) {
   const sum = a * a + b * b;
   const pi = Math.PI;
   const disk = pi * a * a;
-  const angle = (Math.atan2(b, a) * 180) / pi;
+  const angle =
+    ((shape === "cone" ? Math.atan2(a, b) : Math.atan2(b, a)) * 180) / pi;
+  const diagonal = shape === "cube" ? a * Math.sqrt(3) : Math.sqrt(sum);
   const slant = Math.sqrt(sum);
   const measures = {
     triangle: [(a * b) / 2, 0],
@@ -258,7 +260,7 @@ export function geometryProof({ shape, base: a, height, part }: GeometryState) {
             "Bisect the apex angle. In the resulting right triangle the radius is opposite the half-angle.",
             "tan θ = r / h",
             "θ = arctan(" + a + " / " + b + ")",
-            result("θ", (Math.atan2(a, b) * 180) / pi, "°"),
+            result("θ", angle, "°"),
           ]
         : [
             "Measure the angle from the base to the diagonal or hypotenuse. The opposite side is b and the adjacent side is a.",
@@ -278,7 +280,7 @@ export function geometryProof({ shape, base: a, height, part }: GeometryState) {
             "A face diagonal and an edge perpendicular to that face form a right triangle through the cube.",
             "d² = (a√2)² + a²",
             "d = √" + 3 * a * a,
-            result("d", a * Math.sqrt(3)),
+            result("d", diagonal),
           ]
         : [
             "Use the Pythagorean theorem on the two perpendicular sides.",
@@ -323,7 +325,7 @@ export function geometryProof({ shape, base: a, height, part }: GeometryState) {
   return {
     a,
     b,
-    c: round(slant),
+    c: round(diagonal),
     angle: round(angle),
     area: round(area),
     volume: round(volume),

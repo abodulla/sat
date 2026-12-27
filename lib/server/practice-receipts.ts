@@ -52,15 +52,13 @@ export async function verifyPracticeChanges(
           !Array.isArray(row.review) ||
           (receipt.submittedAt !== undefined &&
             Date.parse(row.date) !== receipt.submittedAt) ||
-          (receipt.reflections !== undefined &&
-            (JSON.stringify(receipt.reflections) !==
-              JSON.stringify(row.reflections) ||
-              row.questionIds.length !== row.review.length ||
-              row.review.some(
-                (item, index) =>
-                  item.id !== row.questionIds[index] ||
-                  (row.answers[item.id] ?? -1) !== item.selected,
-              ))) ||
+          JSON.stringify(receipt.reflections) !== JSON.stringify(row.reflections) ||
+          row.questionIds.length !== row.review.length ||
+          row.review.some(
+            (item, index) =>
+              item.id !== row.questionIds[index] ||
+              (row.answers[item.id] ?? -1) !== item.selected,
+          ) ||
           receipt.fingerprint !== hashToken(JSON.stringify(row.review)) ||
           row.correct !== row.review.filter((q) => q.isCorrect).length ||
           row.total !== row.review.length

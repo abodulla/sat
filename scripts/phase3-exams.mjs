@@ -59,7 +59,7 @@ export async function checkExams({ page, go, mode }) {
   await button("Begin timed exam").click();
   const response = await started;
   assert.equal(response.status(), 201);
-  const { exam } = await response.json();
+  const { exam, accessToken } = await response.json();
   assert.equal(exam.format, "mini-rw");
   assert.equal(exam.totalModules, 1);
   assert.equal(exam.module.durationSeconds, 420);
@@ -111,6 +111,14 @@ export async function checkExams({ page, go, mode }) {
     await daily.close();
   }
   const endpoint = "/api/exams/" + exam.id;
+  const last = questions.at(-1);
+  const otherSave = await page.request.post(endpoint, {
+    headers: { "X-SAT-Request": "1", "X-Exam-Token": accessToken },
+    data: { action: "save-one", moduleIndex: 0, questionId: last.id, expectedAnswer: null, answer: 2 },
+  });
+  assert.equal(otherSave.status(), 200);
+  const { answeredAt } = (await otherSave.json()).module;
+  assert.ok(Date.parse(answeredAt[first.id]) <= Date.parse(answeredAt[last.id]));
   await page.route(
     "**" + endpoint,
     (route) =>
@@ -127,6 +135,8 @@ export async function checkExams({ page, go, mode }) {
   const resumed = await (await retry).json();
   assert.equal(resumed.module.deadline, exam.module.deadline);
   assert.equal(resumed.module.answers[first.id], 0);
+  assert.equal(resumed.module.answers[last.id], 2);
+  assert.deepEqual(resumed.module.answeredAt, answeredAt);
   await button("Remove review flag").waitFor();
   assert.equal(await option.getAttribute("aria-pressed"), "true");
   assert.ok(await guessed.isChecked());
@@ -147,16 +157,21 @@ export async function checkExams({ page, go, mode }) {
   };
   const original = await submitted();
   assert.equal(original.total, 5);
+  for (const item of [first, last]) {
+    const row = original.modules[0].review.find(q => q.id === item.id);
+    assert.equal(row.answeredAt, answeredAt[item.id]);
+    assert.equal(row.selected, resumed.module.answers[item.id]);
+  }
   const reopened = await api(explanationUrl);
   assert.equal(reopened.explanation, original.modules[0].review[0].explanation);
   assert.equal(original.modules[0].review[0].guessed, true);
   await page.getByText(/cannot predict a scaled SAT score/).waitFor();
   await button("Guessed (1)").click();
   assert.equal(await page.locator(".exam-review details").count(), 1);
-  await button("Incorrect (" + (1 - original.correct) + ")").click();
+  await button("Incorrect (" + (2 - original.correct) + ")").click();
   assert.equal(
     await page.locator(".exam-review details").count(),
-    1 - original.correct,
+    2 - original.correct,
   );
   await button("Back to exam catalog").click();
   await page.reload();
@@ -168,8 +183,8 @@ export async function checkExams({ page, go, mode }) {
   await page
     .getByText("Submission receipt · " + original.receiptId, { exact: true })
     .waitFor();
-  await button("Unanswered (4)").click();
-  assert.equal(await page.locator(".exam-review details").count(), 4);
+  await button("Unanswered (3)").click();
+  assert.equal(await page.locator(".exam-review details").count(), 3);
   const second = page.locator(".exam-review details").first();
   await second.locator("summary").click();
   assert.match(
@@ -220,6 +235,19 @@ export async function checkExams({ page, go, mode }) {
   });
   await button("End session").click();
   await discarded;
+  const seen = new Set(fresh.map(q => q.id));
+  for (let i = 0; i < 3; i++) {
+    const url = new URL(draw.url());
+    url.searchParams.set("sessionId", crypto.randomUUID());
+    url.searchParams.set("count", "1");
+    const next = await api(url.href);
+    assert.ok(next.questions.length > 0);
+    assert.deepEqual(await api(url.href), next, "Retry reopens the same check");
+    for (const item of next.questions) {
+      assert.ok(!seen.has(item.id), "Abandoned checks cannot supply fresh questions");
+      seen.add(item.id);
+    }
+  }
   assert.deepEqual(await submitted(), original);
   console.log(
     "PASS: " +

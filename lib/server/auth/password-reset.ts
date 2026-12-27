@@ -83,7 +83,7 @@ export async function requestPasswordReset(
     const account = id ? await kvGet<Account>("user:" + id) : null;
     if(administrative && (!account||id!==administrative.id||account.suspended||!account.adminAudit?.some(e=>e.id===administrative.entry)))
       throw new ApplicationError("The account changed.",409);
-    if (account && id && !account.deletedAt && account.email===email) {
+    if (account && id && !account.deletedAt && !account.suspended && account.email===email) {
       const token = randomBytes(32).toString("base64url");
       const record: ResetRecord = {
         userId: id,
@@ -149,10 +149,13 @@ export async function confirmPasswordReset(
     if (!record || record.consumed) throw invalidLink();
     const accountKey = "user:" + record.userId;
     const account = await kvGet<Account>(accountKey);
-    if (!account || (account.sessionVersion ?? 0) !== record.sessionVersion)
+    if (!account || account.deletedAt || account.suspended ||
+        (account.sessionVersion ?? 0) !== record.sessionVersion)
       throw invalidLink();
 
     passwordHash ??= await makePasswordHash(password);
+    // Hashing and retries can straddle the expiry of the storage record.
+    if (!(await kvGet<ResetRecord>(key))) throw invalidLink();
     // The account write both redeems every link from this generation and
     // invalidates its sessions. A failed write leaves the link usable.
     if (

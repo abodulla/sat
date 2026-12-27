@@ -69,15 +69,20 @@ test("all eight lab shapes calculate areas and volumes without rounding intermed
       }
     }
   }
-  assert.equal(
-    geometryProof({ ...startGeometry, shape: "cone", part: "angle" }).proof[3],
-    "θ ≈ 53.13°",
-  );
-  assert.equal(
-    geometryProof({ ...startGeometry, shape: "cube", part: "diagonal" })
-      .proof[3],
-    "d ≈ 6.93 cm",
-  );
+  const cone = geometryProof({
+    ...startGeometry,
+    shape: "cone",
+    part: "angle",
+  });
+  assert.equal(cone.angle, 53.13);
+  assert.equal(cone.proof[3], "θ ≈ 53.13°");
+  const cube = geometryProof({
+    ...startGeometry,
+    shape: "cube",
+    part: "diagonal",
+  });
+  assert.equal(cube.c, 6.93);
+  assert.equal(cube.proof[3], "d ≈ 6.93 cm");
 });
 
 test("camera, current proof and exploration progress survive backups with constrained dimensions", () => {

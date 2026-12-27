@@ -5,6 +5,7 @@
  * Only source and dependencies are reused: accounts, mail, and Next output live
  * in a disposable directory. No .env files or external credentials are copied.
  */
+import { verifyRegistrationContinuity } from "./phase8-auth.mjs";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import { LocalFileStore } from "../lib/server/storage/local-file.ts";
 import { issueInvitation } from "../lib/server/auth/invitations.ts";
@@ -584,6 +585,18 @@ async function run() {
     );
     assert.equal(reset.result.emailDelivery, "local-outbox");
     assert.equal((await allMail()).length, beforeUnknownReset);
+    // Simulate revocation after a private link was issued. Neither the
+    // old session nor an outstanding reset may bypass the suspension.
+    const fixtureStore = new LocalFileStore(join(directory, ".sat-studio-local"));
+    const userKey = "user:" + signedIn.result.user.id;
+    const active = await fixtureStore.get(userKey);
+    await fixtureStore.set(userKey, {...active, suspended:true});
+    await http("/api/auth/reset-confirm", {
+      method: "POST",status:400,
+      body: { token: recovery.token, password: newPassword },
+    });
+    assert.equal((await http("/api/auth/me",{cookie:signedIn.session})).result.user,null);
+    await fixtureStore.set(userKey, active);
     await http("/api/auth/reset-confirm", {
       method: "POST",
       body: { token: recovery.token, password: newPassword },
@@ -693,6 +706,8 @@ async function run() {
       // denial and compile them before the browser's request timers start.
       for (const path of [
         "/api/account/entitlements",
+        "/api/account/study-access",
+        "/api/study-materials",
         "/api/account/display?role=student",
         "/api/exams/history",
         "/api/account/workspace-experience",
@@ -1327,6 +1342,7 @@ async function run() {
         "Consumed verification fragments must leave the address bar.",
       );
       assert.equal(new URL(page.url()).searchParams.get("token"), null);
+      assert.ok(!await page.evaluate(token=>JSON.stringify(history.state??{}).includes(token),uiVerification.token));
       await http("/api/auth/verify-email", {
         method: "POST",
         status: 400,
@@ -1375,6 +1391,7 @@ async function run() {
       await page.getByRole("region",{name:"My Plan",exact:true}).waitFor();
       await page.getByText("Compare available plans and limits",{exact:true}).click();
       await page.getByRole("button",{name:"Switch to dark theme"}).click();
+      await finishAuthChecks(page);
       await page.setViewportSize({width:320,height:800});
       const [preferences] = await Promise.all([
         page.waitForResponse(r => r.url() === base + "/api/account/entitlements/preferences" &&
@@ -1686,6 +1703,7 @@ async function run() {
         "",
         "Reset fragments must leave the address bar before form submission.",
       );
+      assert.ok(!await recoveryPage.evaluate(token=>JSON.stringify(history.state??{}).includes(token),uiReset.token));
       await recoveryPage
         .getByLabel("New password", { exact: true })
         .fill(newPassword);
@@ -1796,6 +1814,26 @@ async function run() {
         .getByRole("heading", { name: "Welcome back", exact: true })
         .waitFor();
       await finishAuthChecks(recoveryPage);
+      // Reuse the same tab and sign in as a second, verified student.
+      assert.equal(await recoveryPage.locator("#auth-password").inputValue(),"");
+      await recoveryPage.locator("#auth-email").fill(email);
+      await recoveryPage.locator("#auth-password").fill(newPassword);
+      await recoveryPage.locator("#auth-password").press("Enter");
+      await recoveryPage.locator(".role-student").waitFor();
+      const switched = await recoveryPage.evaluate(async()=> (await (await fetch("/api/auth/me")).json()));
+      assert.equal(switched.user.id,signedIn.result.user.id);
+      assert.ok(!switched.data.tasks.some(task=>task.title===taskTitle));
+      assert.equal(switched.data.practices.length,0);
+      const unrelatedInvitation=await invite("other-owner@example.test");
+      await finishAuthChecks(recoveryPage);
+      await recoveryPage.goto("/?entry=register#invite="+unrelatedInvitation);
+      await recoveryPage.locator(".role-student").waitFor();
+      assert.equal(new URL(recoveryPage.url()).hash,"");
+      assert.ok(!await recoveryPage.evaluate(token=>JSON.stringify(history.state??{}).includes(token),unrelatedInvitation));
+      await recoveryPage.getByRole("button",{name:"Sign out",exact:true}).click();
+      await recoveryPage.getByRole("heading",{name:"Welcome back",exact:true}).waitFor();
+      await finishAuthChecks(recoveryPage);
+      console.log("PASS: changing student accounts isolates history, work and a new invitation.");
       await recoveryPage.goto("/?view=admin-users");
       await recoveryPage
         .getByRole("button", { name: "Sign in", exact: true })
@@ -1806,6 +1844,7 @@ async function run() {
         await http("/api/workspace", { cookie: secondSession.session })
       ).result;
       assert.ok(latest.data.tasks.some((task) => task.title === taskTitle));
+      await verifyRegistrationContinuity({ openPage, invite, password: oldPassword, finishAuthChecks });
       await Promise.all(responseChecks);
       assert.equal(
         browserIssues.length,
@@ -1859,7 +1898,8 @@ async function run() {
     );
   } catch (error) {
     // Never print raw assertions, CLI output, mail contents, tokens or URLs.
-    console.error("FAIL: " + safeError(error));
+    const location = error?.stack?.match(/(?:test-local-auth|phase8-auth)\.mjs:\d+:\d+/)?.[0];
+    console.error("FAIL: " + (location ? location + " " : "") + safeError(error));
     const diagnostic = appOutput
       .split("\n")
       .filter((line) => /error|failed|ready|compiled/i.test(line));

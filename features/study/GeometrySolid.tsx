@@ -157,6 +157,18 @@ export function GeometrySolid({
         (part === "area" && id === "slant") ||
         (step > 0 && part === "diagonal" && id === "face")),
   );
+  const rotation = (x: number, y: number) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = x - s.x,
+      dy = y - s.y;
+    if (Math.hypot(dx, dy) < 3) return;
+    return {
+      ...s.camera,
+      yaw: ((((Math.round(s.camera.yaw + dx) + 540) % 360) + 360) % 360) - 180,
+      pitch: Math.max(-90, Math.min(90, Math.round(s.camera.pitch + dy))),
+    };
+  };
   const change = (value: Camera) => save({ ...state, camera: value });
   const caption =
     shape === "cube"
@@ -185,22 +197,14 @@ export function GeometrySolid({
           start.current = { x: e.clientX, y: e.clientY, camera };
         }}
         onPointerMove={(e) => {
-          const s = start.current;
-          if (!s || !e.isPrimary) return;
-          const dx = e.clientX - s.x,
-            dy = e.clientY - s.y;
-          if (Math.hypot(dx, dy) < 3) return;
-          setPreview({
-            ...s.camera,
-            yaw:
-              ((((Math.round(s.camera.yaw + dx) + 540) % 360) + 360) % 360) -
-              180,
-            pitch: Math.max(-90, Math.min(90, Math.round(s.camera.pitch + dy))),
-          });
+          if (start.current && e.isPrimary)
+            setPreview(rotation(e.clientX, e.clientY));
         }}
         onPointerUp={(e) => {
           if (!e.isPrimary || !start.current) return;
-          if (preview) change(preview);
+          // The release can arrive before React has painted the final move.
+          const final = rotation(e.clientX, e.clientY);
+          if (final) change(final);
           else {
             const id = document
               .elementFromPoint(e.clientX, e.clientY)

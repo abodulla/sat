@@ -2,6 +2,7 @@
 import { CourseFeedback } from "../center/CourseFeedback";
 import { request } from "@/lib/client/api";
 import { TeachingEvidence } from "./TeachingEvidence";
+import { ClassWorkshop } from "./ClassWorkshop";
 import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 
 import { useEffect, useMemo, useState } from "react";
@@ -317,6 +318,7 @@ export function StudentClassroomDetail({
         <span className="hybrid-classroom-eyebrow">CLASSROOM FEED</span><h3>Announcements</h3>
         <p>Latest instructor announcements and class updates.</p>
       </div></div>
+      {accountId && <ClassWorkshop questions accountId={accountId} roomId={room.id}/>}
       <ClassroomAnnouncements roomId={room.id} isOwner={false}
         announcements={room.announcements??[]} onRefresh={onRefresh} onToast={onToast}/>
     </div>}

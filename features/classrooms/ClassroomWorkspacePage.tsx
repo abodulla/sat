@@ -13,6 +13,7 @@ import { TeacherGradebookPanel } from "./TeacherGradebookPanel";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomAnnouncements } from "./ClassroomAnnouncements";
 import { TeachingEvidence } from "./TeachingEvidence";
+import { ClassWorkshop } from "./ClassWorkshop";
 import { TeacherIntelligencePanel } from "./TeacherIntelligencePanel";
 import { ClassroomCalendar } from "./ClassroomCalendar";
 import { ClassroomFiles } from "./ClassroomFiles";
@@ -660,6 +661,7 @@ export function ClassroomWorkspacePage({
           )}
           {screen === "analytics" && owner && (
             <>
+              {accountId && <ClassWorkshop teacher accountId={accountId} roomId={room.id}/> }
               <TeacherIntelligencePanel room={room} accountId={accountId} />
               {accountId && <TeachingEvidence audience="teacher" roomId={room.id} accountId={accountId}/>}
             </>
@@ -674,6 +676,7 @@ export function ClassroomWorkspacePage({
           )}
           {screen === "messages" && owner && (
             <>
+              {accountId && <ClassWorkshop teacher questions accountId={accountId} roomId={room.id}/> }
               <ClassroomMessagesPanel
                 key={room.id}
                 accountId={accountId}

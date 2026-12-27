@@ -1,4 +1,6 @@
 "use client";
+import { StudentMatching } from "./StudentMatching";
+import { TutorInput } from "./TutorInput";
 import { FirstMistake } from "./FirstMistake";
 import { Head, Note } from "@/features/academy/shared";
 import type { Data } from "@/lib/core";
@@ -53,11 +55,13 @@ export function TutorPanel({
   data,
   accountId,
   accessNotice,
+  student,
   initialQuestion,initialDraft,
   initialContext = "study",
 }: {
   data: Data;
   accountId?: string | null;
+  student?: boolean;
   accessNotice?: ReactNode;
   initialDraft?:string;
   initialQuestion?: string | null;
@@ -81,6 +85,9 @@ export function TutorPanel({
         description="Ask about SAT skills, study habits or your account. AI replies depend on service availability."
       />
       {accessNotice}
+      {student && accountId && (data.activeExam
+        ? <p role="status">Finish your exam to use handwriting review, voice tutoring and matching.</p>
+        : <StudentMatching accountId={accountId} />)}
       <section className="card tutor-chat">
         <div className="card-title">
           <h3>
@@ -211,6 +218,9 @@ export function TutorPanel({
           <p className="academy-error" role="alert">
             {chat.error}
           </p>
+        )}
+        {student && accountId && !data.activeExam && chat.context==="study" && (
+          <TutorInput accountId={accountId} draft={chat.draft} setDraft={chat.setDraft} disabled={chat.busy}/>
         )}
         <form
           className="tutor-composer"

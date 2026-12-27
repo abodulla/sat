@@ -113,6 +113,8 @@ async function context(
       stamp: item.revision,
     };
   }
+  if (user.role === "instructor" && (kind === "lesson" || kind === "quiz") && raw.classroom !== undefined)
+    return (await import("@/lib/server/class-workshop")).teachingContext(user, raw);
   const topic = teachingTopics.find((t) => raw.topic === t);
   if (!topic) throw new ApplicationError("Select a teaching topic.");
   return { facts: { topic } };

@@ -166,6 +166,7 @@ export function StudyAgentPanel({
   async function run(requestedGoal?: string) {
     const prompt = (requestedGoal ?? goal).trim();
     if (!accountId || !connected || busy || prompt.length < 3 || prompt.length > 1200) return;
+    setGoal(prompt);
     setBusy(true);
     setError("");
     setPending(null);
@@ -294,6 +295,15 @@ export function StudyAgentPanel({
           </p>
         )}
 
+        {mode === "cloud" && (error || statusError || status?.modelConnected === false || access?.features.agent === 0) &&
+          <div className="study-agent-approval-actions">
+            <button className="btn secondary small" type="button"
+              onClick={() => onFocus(data.practices.at(-1)?.category ?? "all")}>
+              Practice without AI
+            </button>
+            {status?.modelConnected === false && !statusError &&
+              <button type="button" className="btn ghost small" onClick={() => setStatusCheck(n => n + 1)}>Retry connection</button>}
+          </div>}
         {accessError && <div className="notice" role="alert">{accessError}{" "}
           <button type="button" className="btn ghost small" onClick={retryAccess}>Retry study access</button>
         </div>}
@@ -441,7 +451,7 @@ export function StudyAgentPanel({
               disabled={Boolean(cloudConflict)}>
               <Check size={16}/> Approve and add tasks
             </button>
-            <button className="btn ghost" type="button" onClick={() => setPending(null)}>
+            <button className="btn ghost" type="button" onClick={() => { setPending(null); onToast("Proposal rejected. Your planner is unchanged."); }}>
               Reject proposal
             </button>
           </div>

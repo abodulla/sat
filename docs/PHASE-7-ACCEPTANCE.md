@@ -57,6 +57,12 @@ The dedicated Phase 7 browser run passed in both modes. The student checks also 
 
 Browser coverage includes both themes, reduced motion, keyboard controls, 320–1920 CSS pixels and 200% CSS zoom. The complete earlier-phase browser regression suite is reserved for CI on this revision. The local full Chromium profile could not create its singleton socket. Phase 7 and authentication used the pinned headless shell.
 
+## Recovery layout follow-up
+
+[Validation of the first integration build](https://github.com/abodulla/sat/actions/runs/52122289880) reported page overflow during Studio AI recovery in dark mode at 1366 pixels and 200% CSS zoom. The backup metrics exceeded their grid and the page title overlapped the content. The metrics now adapt to the card width, and the admin search control adapts to the space left by the sidebar. The browser test still checks full page width and also checks the title and metrics independently.
+
+The revised production build, protected-content scan and focused administrator operations suite passed locally in both modes and themes. The zoomed recovery screenshot was inspected. Use the validation run on the new revision for final status.
+
 ## Scope
 
 All accounts, media completions, charges, deliveries and recovery records are isolated fixtures. No live provider quality, production restore, public community access or checkout is certified. Registration remains invitation-only. Phase 5 F05 still requires independently reviewed SAT dates. Formal sign-off requires all four validation jobs on the exact candidate.

@@ -364,3 +364,26 @@
     height: 16px;
   }
 }
+
+/* At high zoom the admin sidebar can leave less space than the viewport
+   breakpoint suggests. Size the search control against the header itself. */
+.role-admin[data-workspace-variant="ai"] .topbar {
+  container: admin-bar / inline-size;
+}
+@media (min-width: 781px) {
+  .role-layout.role-admin[data-workspace-variant="ai"] .topbar {
+    height: auto;
+    padding-block: 8px;
+  }
+  @container admin-bar (max-width: 580px) {
+    .role-admin .topbar .command-trigger :is(span, kbd) {
+      display: none;
+    }
+    .role-admin .topbar .hybrid-topbar-title h1 {
+      font-size: 16px;
+    }
+    .role-admin .topbar .hybrid-topbar-title p {
+      overflow-wrap: anywhere;
+    }
+  }
+}

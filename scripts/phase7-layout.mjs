@@ -48,6 +48,19 @@ export async function checkLayout(page, name, control) {
           problems.push("Motion enabled");
         if (document.documentElement.scrollWidth > innerWidth + 2)
           problems.push("Page overflows");
+        const recovery = document.querySelector('[data-page="admin-backups"]');
+        if (recovery) {
+          const metrics = recovery.querySelector(".role-operation-metrics");
+          if (metrics && metrics.scrollWidth > metrics.clientWidth + 2)
+            problems.push("Backup metrics overflow their card");
+          const bar = recovery.querySelector(".topbar");
+          const title = bar?.querySelector("h1")?.getBoundingClientRect();
+          if (bar && title) {
+            const bounds = bar.getBoundingClientRect();
+            if (title.top < bounds.top - 2 || title.bottom > bounds.bottom + 2)
+              problems.push("Backup title overlaps the page");
+          }
+        }
         const rect = el.getBoundingClientRect();
         if (rect.width <= 0 || rect.left < -2 || rect.right > innerWidth + 2)
           problems.push("Control clipped: " + rect.left + " to " + rect.right);

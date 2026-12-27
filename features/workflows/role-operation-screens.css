@@ -244,3 +244,18 @@
 .role-layout .admin-classroom-metrics strong {
   font-size: 18px;
 }
+
+/* Backup labels and values must fit the card beside an expanded sidebar. */
+.role-layout[data-page="admin-backups"] .role-operation-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.role-layout[data-page="admin-backups"] .role-operation-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.role-layout[data-page="admin-backups"] .role-operation-metrics span {
+  color: var(--v2-muted);
+}

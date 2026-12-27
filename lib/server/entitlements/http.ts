@@ -57,7 +57,18 @@ export async function commercialRequest(
         },
         409,
       );
-    return json(await action(entitlementActor(account)));
+    const result = await action(entitlementActor(account));
+    // Coverage can involve several independent reads after authorization.
+    if (options.admin) {
+      const current = await loggedInAccount();
+      if (current?.id !== account.id || current.role !== "admin")
+        throw new EntitlementFailure(
+          "role_forbidden",
+          "Administrator access changed.",
+          403,
+        );
+    }
+    return json(result);
   } catch (error) {
     return (
       entitlementFailure(error) ??

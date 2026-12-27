@@ -8,6 +8,7 @@ type Item = PreviewQuestion & { id: string };
 type Note = { text: string; revision: string | null };
 export function InstructorTools({
   members = [],
+  followUpRecipients = [],
   extensions,
   dueAt,
   hold,
@@ -19,6 +20,7 @@ export function InstructorTools({
   copy,
 }: {
   members?: { id: string; name: string }[];
+  followUpRecipients?: string[];
   extensions?: Record<string, string>;
   dueAt?: string | null;
   hold?: boolean;
@@ -57,14 +59,14 @@ export function InstructorTools({
           ? "Extend the deadline only for " +
               learner.name +
               "? The quiz timer will not restart."
-          : "Extend the deadline for the whole class? Later individual extensions, timers and grades stay unchanged.",
+          : "Extend the deadline for all recipients? Later individual extensions, timers and grades stay unchanged.",
       )
     )
       return;
     if (
       action === "follow-up" &&
       !window.confirm(
-        "Publish one follow-up to this entire classroom? It will use up to five new questions on the same skills, the original time limit and no deadline.",
+        `Publish one follow-up to ${followUpRecipients.length} eligible recipient(s) of this activity? It will use up to five new questions on the same skills, keep extra time and have no deadline.`,
       )
     )
       return;
@@ -78,6 +80,7 @@ export function InstructorTools({
           action,
           assignmentId,
           submissionId,
+          ...(action === "follow-up" ? { expectedRecipients: followUpRecipients } : {}),
           ...(action === "extend"
             ? {
                 expectedDue,
@@ -135,7 +138,7 @@ export function InstructorTools({
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !followUpRecipients.length}
               className="btn ghost small"
               onClick={() => void run("follow-up")}
             >
@@ -156,7 +159,7 @@ export function InstructorTools({
                     setMessage("");
                   }}
                 >
-                  <option value="">Whole class</option>
+                  <option value="">All recipients</option>
                   {members.map((member) => (
                     <option key={member.id} value={member.id}>
                       {member.name} · {member.id.slice(-6)}

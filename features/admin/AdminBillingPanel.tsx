@@ -101,9 +101,11 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
     try {
       const [plans, orders] = await Promise.all([
         request<Catalog>("/api/admin/billing/plans", "GET", undefined, {
+          accountId,
           timeoutMs: 20_000,
         }),
         request<Overview>("/api/admin/billing", "GET", undefined, {
+          accountId,
           timeoutMs: 20_000,
         }),
       ]);
@@ -121,7 +123,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
     } finally {
       if (mounted.current) setLoading(false);
     }
-  }, []);
+  }, [accountId]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -183,7 +185,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
               .filter(Boolean),
           },
         },
-        { timeoutMs: 20_000 },
+        { accountId, timeoutMs: 20_000 },
       );
       if (!mounted.current) return;
       setDraft(emptyDraft());
@@ -218,7 +220,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
         "/api/admin/billing/reconcile",
         "POST",
         { orderId, ...(transactionId ? { transactionId } : {}) },
-        { timeoutMs: 30_000 },
+        { accountId, timeoutMs: 30_000 },
       );
       if (mounted.current) {
         setOverview(

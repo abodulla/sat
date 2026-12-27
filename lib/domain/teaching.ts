@@ -177,6 +177,26 @@ export function logMark(
 export function eligible(a: { rules?: WorkRules }, student: string) {
   return !a.rules?.recipients || a.rules.recipients.includes(student);
 }
+/** Follow-up work keeps the original audience and time accommodations.
+ * Never carry forward previous attempts, grades, forms or release state. */
+export function followUpRules(
+  room: Pick<Classroom, "members">,
+  source: Pick<ClassAssignment, "rules">,
+) {
+  const recipients = room.members
+    .map(({ id }) => id)
+    .filter((id) => eligible(source, id) && source.rules?.decisions?.[id] !== "excused")
+    .sort();
+  const extra = Object.fromEntries(
+    Object.entries(source.rules?.extra ?? {}).filter(([id]) => recipients.includes(id)),
+  );
+  return { recipients, extra };
+}
+
+export function assignedQuestionIds(a: ClassAssignment) {
+  return [...a.questionIds, ...(a.rules?.alternate ?? [])];
+}
+
 export function audience(
   room: Classroom,
   groups: string[],

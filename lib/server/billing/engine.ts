@@ -38,6 +38,7 @@ export type BillingRecipient = { id: string; name: string };
 export type BillingDependencies = {
   store: KeyValueStore;
   configuration: () => PaymobConfiguration;
+  currentAdmin?: (id: string) => Promise<boolean>;
   account: (id: string) => Promise<BillingActor | null>;
   approvedGift: (parentId: string, studentId: string) => Promise<boolean>;
   recipients: (parentId: string) => Promise<BillingRecipient[]>;
@@ -116,6 +117,12 @@ export function createBillingService(dependencies: BillingDependencies) {
     if (actor.role !== "admin")
       throw new ApplicationError("Administrator access required.", 403);
   }
+  async function confirmAdmin(actor: BillingActor) {
+    const authorized = dependencies.currentAdmin
+      ? await dependencies.currentAdmin(actor.id)
+      : (await dependencies.account(actor.id))?.role === "admin";
+    if (!authorized) throw new ApplicationError("Administrator access changed.", 403);
+  }
   async function throttled(key: string, max: number, seconds: number) {
     if (await store.isRateLimited("billing:" + key, max, seconds))
       throw new ApplicationError(
@@ -144,11 +151,15 @@ export function createBillingService(dependencies: BillingDependencies) {
   async function update<T, R>(
     key: string,
     change: (snapshot: T | null) => { next?: T; result: R },
+    beforeWrite?: () => Promise<void>,
   ): Promise<R> {
     return retryAtomicUpdate(
       () => store.get<T>(key),
       change,
-      (old, next) => conditionalWrite(key, old, next),
+      async (old, next) => {
+        if (beforeWrite) await beforeWrite();
+        return conditionalWrite(key, old, next);
+      },
     );
   }
   async function catalog(): Promise<BillingCatalog> {
@@ -366,7 +377,9 @@ export function createBillingService(dependencies: BillingDependencies) {
     },
     async adminPlans(actor: BillingActor) {
       admin(actor);
-      return { ...(await catalog()), configuration: configuration() };
+      const current = await catalog();
+      await confirmAdmin(actor);
+      return { ...current, configuration: configuration() };
     },
     async savePlan(
       actor: BillingActor,
@@ -417,6 +430,7 @@ export function createBillingService(dependencies: BillingDependencies) {
           };
           return { next: value, result: value };
         },
+        () => confirmAdmin(actor),
       );
       return { ...next, configuration: configuration() };
     },
@@ -685,8 +699,10 @@ export function createBillingService(dependencies: BillingDependencies) {
     },
     async adminOverview(actor: BillingActor) {
       admin(actor);
+      const orders = await ordersAt(ADMIN_INDEX);
+      await confirmAdmin(actor);
       return {
-        orders: (await ordersAt(ADMIN_INDEX)).map((order) =>
+        orders: orders.map((order) =>
           adminBillingOrder(order, Date.parse(now())),
         ),
         configuration: configuration(),
@@ -714,6 +730,9 @@ export function createBillingService(dependencies: BillingDependencies) {
         client(configured()),
         transactionId as string | undefined,
       );
+      // Authorized provider observations remain durable, even when the
+      // initiating administrator can no longer receive the private receipt.
+      await confirmAdmin(actor);
       return { order: adminBillingOrder(result, Date.parse(now())) };
     },
   };

@@ -1,7 +1,7 @@
 import "server-only";
 import { saveWithCalendarCheck } from "./server/instructor-calendar";
 import {selection,delivery} from "./server/activity-delivery";
-import {eligible,forLearner,logMark,offerCount,checkOpen} from "./domain/teaching";
+import {assignedQuestionIds,eligible,forLearner,logMark,offerCount,checkOpen} from "./domain/teaching";
 import {recordChange,reconcilePermissions,endStaffDuties} from "./domain/permissions";
 import {hasApprovedCenterConsent} from "./server/consent-links";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -127,7 +127,7 @@ export async function publishClassroomFollowUp(
         if (!other || other.teacherId !== owner.id) return null;
         return {
           members: other.members.map(m => m.id),
-          questions: other.assignments.flatMap(a => a.questionIds),
+          questions: other.assignments.flatMap(assignedQuestionIds),
         };
       }));
       return await editClassroom(id, current => {
@@ -135,7 +135,7 @@ export async function publishClassroomFollowUp(
         if (Date.now() - start > 60000)
           throw new ApplicationError("Classroom review timed out. Try again.", 409);
         const roster = new Set(current.members.map(m => m.id));
-        const used = new Set(current.assignments.flatMap(a => a.questionIds));
+        const used = new Set(current.assignments.flatMap(assignedQuestionIds));
         for (const other of others) {
           if (!other?.members.some(member => roster.has(member))) continue;
           for (const question of other.questions) used.add(question);

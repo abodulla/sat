@@ -54,6 +54,7 @@ export async function coachNarration(context: Opening | Answer): Promise<string>
       ].join("\n");
   const response=await fetch(provider.endpoint,{
     method:"POST",
+    redirect:"error",
     headers:{
       Authorization:"Bearer "+provider.token,
       "Content-Type":"application/json",

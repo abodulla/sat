@@ -115,7 +115,7 @@ export function CenterManagedClassrooms({
     setRoomError("");
     if (selectedId)
       void request<{ classroom: ManagedClassroomView;serverTime:number }>(
-        "/api/center/classrooms/" + selectedId,
+        "/api/center/classrooms/" + selectedId, "GET", undefined, { accountId },
       )
         .then((result) => {
           if (active) {
@@ -138,7 +138,7 @@ export function CenterManagedClassrooms({
     return () => {
       active = false;
     };
-  }, [selectedId, version, busy]);
+  }, [selectedId, version, busy, accountId]);
   const refresh = () => {
     setStale(false);
     setVersion((value) => value + 1);

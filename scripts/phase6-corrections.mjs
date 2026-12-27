@@ -493,6 +493,56 @@ export async function verifyCorrections(context) {
     await restore();
     assert.deepEqual(get().submissions[0], row);
     assert.equal(get().academic.corrections.length, 2);
+    // Instructor-originated concerns need a separate learner decision.
+    const [released] = (await call(owner, roomPath)).choices;
+    const report = await call(owner, path, {
+      scope: roomId,
+      action: "submit",
+      source: "classroom",
+      version: released.version,
+      attempt,
+      evidence: "Review the released answer.",
+      reason: "The recorded key may be incorrect.",
+    });
+    const decision = (user, action, status = 200) =>
+      call(user, path, { scope: roomId, dispute: report.id, action }, status);
+    await decision(owner, "assign", 403);
+    await decision(owner, "join", 403);
+    await decision("admin", "assign", 403);
+    const pending = (await call(learner, roomPath)).cases.at(-1);
+    assert.equal(pending.awaitingLearner, true);
+    if (process.env.SAT_BROWSER_TESTS === "1") {
+      const { exercise } = await import("./phase4-browser.mjs");
+      await exercise(
+        { ...context, mode },
+        async function learnerReview({ open }) {
+          const page = await open(learner, "help");
+          const panel = page.locator(".academic-board");
+          await panel.locator("summary").first().press("Enter");
+          const select = panel.getByLabel("Review source");
+          await select.selectOption(roomId);
+          const join = panel.getByRole("button", {
+            name: "Request answer review",
+          });
+          await join.waitFor();
+          await checkLayout(page, "learner-confirmation", join);
+          await join.press("Enter");
+          await panel.getByText("Review saved.", { exact: true }).waitFor();
+          await join.waitFor({ state: "detached" });
+        },
+      );
+    } else await decision(learner, "join");
+    await decision(learner, "join", 403);
+    await decision(learner, "assign", 403);
+    await decision(owner, "assign");
+    assert.deepEqual(
+      get()
+        .academic.cases.at(-1)
+        .history.map((event) => event.by),
+      [ids[owner], ids[learner], ids[owner]],
+    );
+    assert.equal(get().academic.corrections.length, 2);
+    assert.deepEqual(get().submissions[0], row);
     put({ ...get(), members: [] });
     await call(learner, roomPath, undefined, 403);
     assert.equal((await call(owner, roomPath)).cases.length, 0);

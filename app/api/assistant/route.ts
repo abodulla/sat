@@ -146,8 +146,10 @@ async function generate(req: NextRequest) {
       return fail("Request limit reached. Try later.", 429);
     const before = await context(user, kind, raw);
     await claimGeneration(user, "draft", raw.requestId);
-    if (user.role === "instructor")
-      await (await authorizeStudyFeature(user, "tutor")).consume();
+    const access = user.role === "instructor"
+      ? await authorizeStudyFeature(user, "tutor")
+      : undefined;
+    await access?.consume();
     if(kind==="family" && JSON.stringify(before)!==JSON.stringify(await context(await confirmActor(user),kind,raw))) throw denied();
     const response = await fetch(provider.endpoint, {
       method: "POST",
@@ -190,8 +192,10 @@ async function generate(req: NextRequest) {
       JSON.stringify(await context(current, kind, raw))
     )
       throw denied();
-    if (current.role === "instructor")
+    if (access) {
+      await access.confirm();
       await requireFeature(current, "ai.tutoring", true);
+    }
     return json({ draft: reply.trim().slice(0, 4000) });
   } catch (error) {
     if (error instanceof ApplicationError)

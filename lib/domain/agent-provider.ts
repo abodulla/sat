@@ -19,6 +19,7 @@ export function createAgentModelCall(
   return async (messages, toolChoice): Promise<AgentModelResponse> => {
     const response = await fetcher(provider.endpoint, {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + provider.token,

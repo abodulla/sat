@@ -51,7 +51,10 @@ export type Board = {
   reviewer: boolean;
   isolated: boolean;
   choices: Answer[];
-  cases: (Omit<Dispute, "student" | "reviewer"> & { mine: boolean })[];
+  cases: (Omit<Dispute, "student" | "reviewer"> & {
+    mine: boolean;
+    awaitingLearner: boolean;
+  })[];
   revisions: {
     id: string;
     dispute: string;

@@ -19,7 +19,11 @@ const notices = {
     "Only aggregate case counts and token totals from the last seven complete UTC days go to the provider. Prices and spending stay private.",
 };
 
-export function ReviewedDraft({ accountId, kind, subject }: Props) {
+export function ReviewedDraft(props: Props) {
+  return <DraftEditor key={JSON.stringify([props.accountId, props.kind, props.subject])} {...props} />;
+}
+
+function DraftEditor({ accountId, kind, subject }: Props) {
   const [pending, setPending] = useState(false),
     [draft, setDraft] = useState(""),
     [error, setError] = useState("");
@@ -46,7 +50,9 @@ export function ReviewedDraft({ accountId, kind, subject }: Props) {
       );
       setDraft(result.draft);
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).name === "TimeoutError"
+        ? "The draft took too long. Continue manually or try again."
+        : (e as Error).message);
     } finally {
       setPending(false);
     }

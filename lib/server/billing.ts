@@ -1,4 +1,5 @@
 import "server-only";
+import { loggedInAccount } from "./auth/sessions";
 import { storage } from "./storage";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import {
@@ -11,6 +12,10 @@ import { paymobConfiguration } from "./billing/paymob";
 /** Provider adapters and existing account/consent rules are composed only on the server. */
 export const billing = createBillingService({
   store: storage,
+  async currentAdmin(id) {
+    const current = await loggedInAccount();
+    return current?.id === id && current.role === "admin";
+  },
   configuration: () => {
     const configuration = paymobConfiguration(process.env);
     // Allow loopback provider fixtures to verify the legacy payment adapter.

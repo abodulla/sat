@@ -5,7 +5,8 @@ import { loggedInAccount, type Account } from "@/lib/cloud";
 import { body, fail, json, sameOrigin } from "@/lib/http";
 import { retryAtomicUpdate } from "@/lib/domain/atomic-update";
 import { validateDirectMessage } from "@/lib/domain/classroom-messages";
-import { meetingConsent } from "@/lib/server/consent-links";
+import { approvedRecord } from "@/lib/server/consent-links";
+import { guardianPermissions } from "@/lib/domain/consent-links";
 import { resolvedAccountRole } from "@/lib/server/auth/accounts";
 import { ApplicationError } from "@/lib/server/errors";
 import {
@@ -34,9 +35,12 @@ async function audience(room: Classroom, pair: Participant) {
   if (!member) return null;
   const parent = await kvGet<Account>("user:" + pair.guardian);
   if (!parent || parent.suspended) return null;
-  const grant = await meetingConsent(pair.guardian, pair.learner);
-  if (!grant) return null;
-  const ref = createHash("sha256")
+  const record = await approvedRecord("parent", pair.learner, pair.guardian);
+  if (!record) return null;
+  const allowed = guardianPermissions(record);
+  if (!allowed.calendar || !allowed.assignments) return null;
+  const grant = record.meetingEpoch ?? record.requestedAt;
+  const threadId = createHash("sha256")
     .update(
       JSON.stringify([
         room.id,
@@ -48,13 +52,22 @@ async function audience(room: Classroom, pair: Participant) {
       ]),
     )
     .digest("hex");
+  // Retain the conversation across unrelated preference changes, but never
+  // accept an old preview after a withdrawal or a timed scope expiry.
+  const preview = createHash("sha256")
+    .update(JSON.stringify([threadId, record.updatedAt, allowed]))
+    .digest("hex");
   return {
-    ref,
+    ref: threadId + "." + preview,
     learner: member.name,
     guardian: parent.name,
     teacher: room.teacherName,
     classroom: room.name,
   };
+}
+
+function threadId(ref: string) {
+  return ref.split(".", 1)[0];
 }
 
 async function handle(req: NextRequest) {
@@ -122,11 +135,12 @@ async function handle(req: NextRequest) {
         from: parent ? "guardian" : "instructor",
       };
       sentRef = input.ref;
+      const id = threadId(input.ref);
       await retryAtomicUpdate<Thread[], void>(
         read,
         async (old) => {
           const threads = old ?? [];
-          const thread = threads.find((t) => t.ref === input.ref);
+          const thread = threads.find((t) => t.ref === id);
           const recipient = pair ?? thread;
           if (!recipient) throw denied();
           const access = await audience(await check(), recipient);
@@ -156,7 +170,7 @@ async function handle(req: NextRequest) {
             threads.push({
               guardian: recipient.guardian,
               learner: recipient.learner,
-              ref: access.ref,
+              ref: id,
               messages: [message],
             });
           return { next: threads, result: undefined };
@@ -174,7 +188,9 @@ async function handle(req: NextRequest) {
         conversations: [
           {
             ...access,
-            messages: threads.find((t) => t.ref === access.ref)?.messages ?? [],
+            messages:
+              threads.find((t) => t.ref === threadId(access.ref))?.messages ??
+              [],
           },
         ],
       });
@@ -182,7 +198,7 @@ async function handle(req: NextRequest) {
     const conversations = await Promise.all(
       threads.map(async (thread) => {
         const access = await audience(current, thread);
-        return access?.ref === thread.ref
+        return access && threadId(access.ref) === thread.ref
           ? { ...access, messages: thread.messages }
           : null;
       }),

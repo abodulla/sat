@@ -193,3 +193,29 @@ export async function suggestions({ open, center, rooms, names }) {
     .getByText("Timetable event added to the classroom schedule.")
     .waitFor();
 }
+
+export async function withdrawScores({
+  open,
+  parent,
+  ids,
+  learners,
+  names,
+  text,
+  withdraw,
+}) {
+  const page = await open(parent, "parent-calendar");
+  await page.locator("#family-child-selection").selectOption(ids[learners[0]]);
+  const summary = page.locator("summary").filter({ hasText: names[0] }).first();
+  await summary.press("Enter");
+  const meeting = summary.locator("..");
+  await meeting.getByText("Contact instructor", { exact: true }).press("Enter");
+  await meeting.getByLabel(/Message about/).fill(text);
+  await button(meeting, "Preview message").press("Enter");
+  const preview = page.getByText(text, { exact: true });
+  await preview.waitFor();
+  await button(meeting, "Confirm and send").focus();
+  await withdraw();
+  await preview.waitFor({ state: "detached" });
+  await page.getByText(names[0] + " · present", { exact: false }).waitFor();
+  assert.equal(await button(page, "Confirm and send").count(), 0);
+}

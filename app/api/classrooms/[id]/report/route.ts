@@ -3,7 +3,7 @@ import { loggedInAccount } from "@/lib/cloud";
 import { getRoomForUser } from "@/lib/classrooms";
 import { ApplicationError } from "@/lib/server/errors";
 import { buildGradebook, gradebookCsv, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
-import { fail } from "@/lib/http";
+import { accountContextConflict, fail } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ export async function GET(
   try {
     const account = await loggedInAccount();
     if (!account) return fail("Sign in to export reports.",401);
+    const conflict = accountContextConflict(request, account.id);
+    if (conflict) return conflict;
     const {id} = await params;
     if (!/^[a-f\d-]{36}$/i.test(id)) return fail("Invalid classroom.",400);
     const {room,role} = await getRoomForUser(id,account);

@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { checkLayout } from "./phase5-layout.mjs";
+import { checkLayout } from "./phase7-layout.mjs";
+import { classroomRelease } from "./phase8-classroom.mjs";
 
 // Invoke after phase6-teaching in the isolated teaching worker. Reuse its
 // released, corrected class submissions and verified disposable identities.
-export async function runInstructor({ request, base, cookieJars }) {
+export async function runInstructor({ request, base, cookieJars, adminId }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
   const owner = "p6-owner",
     peer = "p6-grader",
     author = "p6-learner",
-    reader = "p6-other";
-  const ids = {};
+    reader = "p6-other",
+    excluded = "p6-third";
+  const ids = { admin: adminId };
   const api = (
     user,
     path,
@@ -19,10 +21,10 @@ export async function runInstructor({ request, base, cookieJars }) {
     method = body ? "POST" : "GET",
   ) =>
     request(path, { user, body, status, method, expectedAccountId: ids[user] });
-  for (const user of [owner, peer, author, reader])
+  for (const user of [owner, peer, author, reader, excluded])
     ids[user] = (await api(user, "/api/auth/me")).user.id;
   for (const mode of ["dynamic", "ai"]) {
-    for (const u of [owner, author, reader]) {
+    for (const u of [owner, author, reader, excluded]) {
       const url =
         u === owner
           ? "/api/account/role-experience?role=instructor"
@@ -106,6 +108,36 @@ export async function runInstructor({ request, base, cookieJars }) {
       mode,
       "I17/T06 classroom scope, private edits, approval, reports and blocks",
     );
+    // R15. Archive the bank original used by this mode's corrected fixture.
+    // A concurrent stale edit cannot rewrite version one or the released work.
+    const current = async () => (await api(author, path)).room.submissions;
+    const history = await current();
+    const bank = "/api/question-bank";
+    const original = (await api(owner, bank)).questions.find(
+      (q) => "teacher-" + q.id + "-v1" === history[0].review[0].id,
+    );
+    assert.equal(original.version, 1);
+    const archive = { action: "archive", id: original.id, expectedVersion: 1 };
+    await api(owner, bank, archive);
+    await api(owner, bank, archive, 409);
+    const earlier = bank + "?id=" + original.id + "&version=1";
+    await api(peer, earlier, undefined, 404);
+    assert.deepEqual((await api(owner, earlier)).question, original);
+    assert.deepEqual(await current(), history);
+    console.log("PASS", mode, "R15 historical materials and released work");
+    await classroomRelease({
+      request,
+      api,
+      ids,
+      base,
+      cookieJars,
+      owner,
+      author,
+      reader,
+      peer,
+      excluded,
+      mode,
+    });
     if (process.env.SAT_BROWSER_TESTS !== "1") continue;
     const { exercise } = await import("./phase4-browser.mjs");
     await exercise(

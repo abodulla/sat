@@ -196,7 +196,18 @@ export function createEntitlementService(
   store: Pick<KeyValueStore, "get" | "setIfAbsent" | "compareAndSet">,
   lookupAccount: (id: string) => Promise<Actor | null>,
   clock: () => number = Date.now,
+  currentAdmin = async (id: string) =>
+    (await lookupAccount(id))?.role === "admin",
 ) {
+  async function confirmAdmin(actor: Actor) {
+    if (!(await currentAdmin(actor.id)))
+      throw new EntitlementFailure(
+        "role_forbidden",
+        "Administrator access changed.",
+        403,
+      );
+  }
+
   async function read<T extends { schema: number }>(
     key: string,
   ): Promise<T | null> {
@@ -390,7 +401,11 @@ export function createEntitlementService(
     async require(
       actor: Actor,
       feature: FeatureId,
-      options: { consume?: boolean; scopeAllowed?: boolean } = {},
+      options: {
+        consume?: boolean;
+        scopeAllowed?: boolean;
+        additionalUsage?: readonly FeatureId[];
+      } = {},
     ) {
       const resolve = async (record: AccountRecord) => {
         const config = await catalog();
@@ -401,24 +416,38 @@ export function createEntitlementService(
           actor.role,
           now,
         );
-        const { decision, reservation } = evaluate(
-          actor.role,
-          feature,
-          config,
-          record,
-          plan,
-          now,
-          options.scopeAllowed !== false,
+        // A successful reply and its tools share one allowance transaction.
+        // Re-evaluate every distinct feature on each conditional-write retry.
+        const evaluations = Array.from(
+          new Set([feature, ...(options.additionalUsage ?? [])]),
+          (id) => {
+            const evaluation = evaluate(
+              actor.role,
+              id,
+              config,
+              record,
+              plan,
+              now,
+              options.scopeAllowed !== false,
+            );
+            if (!evaluation.decision.allowed) forbid(evaluation.decision, id);
+            return evaluation;
+          },
         );
-        if (!decision.allowed) forbid(decision, feature);
-        if (!options.consume || !reservation) return { result: decision };
-        const before = record.counters[reservation.key];
-        record.counters[reservation.key] = {
-          period: reservation.period,
-          used: (decision.usage?.used ?? 0) + 1,
-          total: (before?.total ?? 0) + 1,
-        };
-        return { result: decision, next: record };
+        const result = evaluations[0].decision;
+        if (!options.consume) return { result };
+        let changed = false;
+        for (const { reservation, decision } of evaluations) {
+          if (!reservation) continue;
+          const before = record.counters[reservation.key];
+          record.counters[reservation.key] = {
+            period: reservation.period,
+            used: (decision.usage?.used ?? 0) + 1,
+            total: (before?.total ?? 0) + 1,
+          };
+          changed = true;
+        }
+        return changed ? { result, next: record } : { result };
       };
       if (!options.consume)
         return (await resolve(await account(actor.id))).result;
@@ -486,7 +515,7 @@ export function createEntitlementService(
         Number.MAX_SAFE_INTEGER,
       );
       const reason = text(input.reason, "a reason", 300);
-      return edit<Catalog, Catalog>(CATALOG_KEY, (record) => {
+      return edit<Catalog, Catalog>(CATALOG_KEY, async (record) => {
         record ??= emptyCatalog();
         if (record.revision !== revision)
           return conflict("The catalog changed. Refresh before saving.");
@@ -589,6 +618,8 @@ export function createEntitlementService(
           return invalid("Choose a supported catalog action.");
         }
         record.revision++;
+        // Recheck after the read and on each conditional-write retry.
+        await confirmAdmin(actor);
         return { result: record, next: record };
       });
     },
@@ -715,6 +746,7 @@ export function createEntitlementService(
             return invalid("Choose a supported account action.");
           }
           record.revision++;
+          await confirmAdmin(actor);
           return {
             result: accountView(target, config, record, now),
             next: record,

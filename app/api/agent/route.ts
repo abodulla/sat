@@ -1,12 +1,14 @@
 import { observeGeneration, claimGeneration, confirmActor, checkStudyWindow } from "@/lib/server/ai-requests";
-import { entitlementFailure, requireFeature } from "@/lib/server/entitlements/http";
+import { restrictedStudyRequest, studyRestriction } from "@/lib/domain/study-safety";
+import { entitlements, entitlementActor } from "@/lib/server/entitlements";
+import { entitlementFailure } from "@/lib/server/entitlements/http";
 import { NextRequest } from "next/server";
 import { accountContextConflict, body, fail, json, sameOrigin } from "@/lib/http";
 import {
   cloudEnabled, getWorkspace, loggedInAccount,
 } from "@/lib/cloud";
 import { normalizeAgentInput } from "@/lib/domain/study-agent";
-import { executeStudyAgent, studyAgentProvider } from "@/lib/server/study-agent";
+import { executeStudyAgent, studyAgentProvider, verifyAgentEvidence } from "@/lib/server/study-agent";
 import { canUseStudyAgent } from "@/lib/roles";
 import { ApplicationError } from "@/lib/server/errors";
 import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
@@ -25,6 +27,19 @@ export async function GET(req: NextRequest) {
   }
   if (user && !canUseStudyAgent(user.role))
     return fail("Student or instructor workspace required.", 403);
+  const revision = req.headers.get("x-sat-proposal");
+  if (revision !== null) {
+    if (!user || req.headers.get("x-sat-account") !== user.id) return fail("Reopen your workspace.", 409);
+    if (!/^[0-9a-f]{64}$/.test(revision)) return fail("Invalid proposal.", 400);
+    try {
+      await checkStudyWindow(user);
+      await verifyAgentEvidence(user, revision);
+      return json({ current: true });
+    } catch (error) {
+      if (error instanceof ApplicationError) return fail(error.message, error.status);
+      return fail("Unable to check the proposal. Try again.", 503);
+    }
+  }
   return json({
     signedIn: Boolean(user),
     modelConnected: Boolean(studyAgentProvider()),
@@ -61,16 +76,24 @@ async function generate(req: NextRequest) {
     } catch (error) {
       return fail(error instanceof Error ? error.message : "Invalid agent request.", 400);
     }
+    if (restrictedStudyRequest(input.goal, input.history)) return fail(studyRestriction, 403);
     await claimGeneration(user,"agent",operation);
     await access.consume();
     // Re-read authoritative student data on every run, never accept a user ID,
     // progress summary, grades or notes supplied by the browser.
     const workspace = await getWorkspace(user.id);
-    const reply = await executeStudyAgent(workspace, input, user);
-    const current=await confirmActor(user);
-    await access.confirm();
-    await requireFeature(current, "ai.tutoring", true);
-    return json(reply);
+    const confirmAccess = async () => {
+      await confirmActor(user);
+      await access.confirm();
+    };
+    const { reply, revision, additionalUsage } = await executeStudyAgent(
+      workspace, input, user, confirmAccess,
+    );
+    await confirmAccess();
+    await entitlements.require(entitlementActor(user), "ai.tutoring", {
+      consume: true, additionalUsage,
+    });
+    return json({ ...reply, revision });
   } catch (error) {
     const denied = entitlementFailure(error);
     if (denied) return denied;

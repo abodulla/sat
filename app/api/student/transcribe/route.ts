@@ -5,7 +5,7 @@ import { ApplicationError } from "@/lib/server/errors";
 import { requireFeature } from "@/lib/server/entitlements/http";
 import { recordUsage } from "@/lib/server/provider-cost";
 import { authorizeStudyFeature } from "@/lib/server/student-entitlements";
-import { studentTool, studentWindow } from "@/lib/server/student-tools";
+import { studentTool } from "@/lib/server/student-tools";
 
 export async function POST(req: NextRequest) {
   return studentTool(req, "transcribe", async (actor, input) => {
@@ -116,7 +116,6 @@ export async function POST(req: NextRequest) {
     const text = speech ? payload.text : payload.choices?.[0]?.message?.content;
     if (!usableModelText(text)) throw unavailable;
     const current = await confirmActor(actor);
-    await studentWindow(current);
     await access.confirm();
     await requireFeature(current, "ai.tutoring", true);
     return { text: text.trim().slice(0, 1500) };

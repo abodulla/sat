@@ -33,7 +33,7 @@ import { TeacherQuestionBank } from "./TeacherQuestionBank";
 import { TeacherFeedbackPanel } from "./TeacherFeedbackPanel";
 import { ClassroomMessagesPanel } from "./ClassroomMessagesPanel";
 import type { ClassroomsViewProps } from "./useClassroomsController";
-import { eligible } from "@/lib/domain/teaching";
+import { eligible, followUpRules } from "@/lib/domain/teaching";
 import type { ClassroomSection, RoomDetail } from "./types";
 
 type Section = Exclude<ClassroomSection, "feedback" | "compose" | "overdue" | "late">;
@@ -295,6 +295,7 @@ export function ClassroomDetail(props: Props) {
                   {item.description && <p>{item.description}</p>}
                   {item.dueAt && <small>Due {fmtDate(item.dueAt)}</small>}
                   <InstructorTools roomId={room.id} assignmentId={item.id} dueAt={item.dueAt}
+                    followUpRecipients={followUpRules(room, item).recipients}
                     members={room.members.filter(member => eligible(item, member.id))} extensions={item.extensions} hold={item.withholdSolutions} releaseAt={item.releaseAt} refresh={refreshRoom}/>
                 </article>
               ))}

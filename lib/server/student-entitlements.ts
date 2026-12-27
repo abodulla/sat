@@ -47,7 +47,14 @@ async function studyPolicy(account: Account) {
   const coverage = [...legacy.coverage, ...sponsored.map(p=>({
     source:"sponsorship" as const, name:p.name, endsAt:p.endsAt, allowances:p.entitlements,
   }))];
-  return { coverage, planNames: [...legacy.planNames,...sponsored.map(p=>p.name)], limits, tutoring, explanations, sponsored:sponsored.length>0 };
+  return {
+    coverage,
+    planNames: [...legacy.planNames, ...sponsored.map((p) => p.name)],
+    limits,
+    tutoring,
+    explanations,
+    assignmentId: snapshot.activePlan?.id,
+  };
 }
 
 export async function studyAccess(
@@ -92,15 +99,20 @@ export async function authorizeStudyFeature(
   feature: StudentFeature,
   operation: "ai.tutoring" | "ai.explanations" = "ai.tutoring",
 ) {
-  const { limits, tutoring, explanations } = await studyPolicy(account);
-  if (operation === "ai.tutoring" && !tutoring.allowed)
-    forbid(tutoring, "ai.tutoring");
-  if (
-    (feature === "coach" || operation === "ai.explanations") &&
-    !explanations.allowed
-  )
-    forbid(explanations, "ai.explanations");
-  const limit = limits[feature];
+  const check = async () => {
+    const policy = await studyPolicy(account);
+    const { tutoring, explanations } = policy;
+    if ((feature === "coach" || operation === "ai.tutoring") && !tutoring.allowed)
+      forbid(tutoring, "ai.tutoring");
+    if (
+      (feature === "coach" || operation === "ai.explanations") &&
+      !explanations.allowed
+    )
+      forbid(explanations, "ai.explanations");
+    return policy;
+  };
+  const start = await check();
+  const limit = start.limits[feature];
   if (!limit)
     throw new ApplicationError(
       "Your plan does not include " + studentFeatureNames[feature] + ".",
@@ -108,8 +120,16 @@ export async function authorizeStudyFeature(
     );
   return {
     async confirm() {
-      if((await studyPolicy(account)).limits[feature]<limit)
-        throw new ApplicationError("Your hourly allowance changed. Check My Plan.",403);
+      const current = await check();
+      // A new plan with identical hourly limits has a different usage ledger.
+      // Do not charge it for work authorized by the previous plan or grant.
+      const source = operation === "ai.tutoring" ? "tutoring" : "explanations";
+      if (
+        current.limits[feature] < limit ||
+        current.assignmentId !== start.assignmentId ||
+        current[source].source !== start[source].source
+      )
+        throw new ApplicationError("Your study access changed. Check My Plan.", 403);
     },
     async consume() {
       if (

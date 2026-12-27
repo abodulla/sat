@@ -5,6 +5,7 @@ import { createEntitlementService } from "../lib/server/entitlements/engine.ts";
 import {
   billingFixture,
   student,
+  plan,
   administrator,
   checkoutInput,
   MemoryBillingStore,
@@ -20,7 +21,7 @@ test("AD14 immutable tiers expire at the exclusive boundary without removing gra
   let now = Date.UTC(2027, 1, 28);
   const service = createEntitlementService(
     store,
-    async () => learner,
+    async (id) => (id === admin.id ? admin : learner),
     () => now,
   );
   const profile = { extendedPracticeTime: true },
@@ -216,4 +217,56 @@ test("AD15 a delayed failed inquiry cannot suspend a concurrent verified payment
   release();
   await failed;
   assert.deepEqual(await fixture.stored(order.id), confirmed);
+});
+
+test("Q09 a lost grant during a conditional-write retry cannot change the account", async () => {
+  const store = new MemoryBillingStore();
+  let authorized = true;
+  const service = createEntitlementService(
+    store,
+    async (id) => (id === admin.id ? (authorized ? admin : null) : learner),
+  );
+  const action = {
+    action: "grant-feature",
+    feature: "ai.tutoring",
+    accountId: learner.id,
+    expectedRevision: 0,
+    durationDays: 1,
+    reason,
+  };
+  const issued = await service.updateAccount(admin, action);
+  let attempts = 0;
+  store.compareAndSet = async () => {
+    attempts++;
+    authorized = false;
+    return false;
+  };
+  await assert.rejects(
+    service.updateAccount(admin, {
+      ...action,
+      action: "revoke-grant",
+      expectedRevision: 1,
+      grantId: issued.record.grants[0].id,
+    }),
+    { status: 403, code: "role_forbidden" },
+  );
+  assert.equal(attempts, 1);
+  authorized = true;
+  const after = await service.adminAccount(admin, learner.id);
+  assert.deepEqual(after.record, issued.record);
+});
+
+test("Q09 stale billing authority cannot publish edits or read private orders", async () => {
+  const { accounts, service, setup } = billingFixture();
+  await setup();
+  const before = await service.adminPlans(administrator);
+  accounts.delete(administrator.id);
+  await assert.rejects(
+    service.savePlan(administrator, before.revision, { ...plan, active: false }),
+    { status: 403 },
+  );
+  await assert.rejects(service.adminPlans(administrator), { status: 403 });
+  await assert.rejects(service.adminOverview(administrator), { status: 403 });
+  accounts.set(administrator.id, administrator);
+  assert.deepEqual(await service.adminPlans(administrator), before);
 });

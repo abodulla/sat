@@ -12,6 +12,7 @@ export async function api({
   values,
   storagePrefix,
   base,
+  revokeDuring,
   paymobFixture: provider,
 }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
@@ -30,7 +31,16 @@ export async function api({
     features: ["Detailed review"],
     entitlements: { tutor: 21, agent: 5, coach: 2 },
   };
-  const catalog = await call("admin", "/api/admin/billing/plans", {
+  const path = "/api/admin/billing/plans";
+  const save = { expectedRevision: 0, plan };
+  await call("admin", path, save, 409, "POST", {
+    "x-sat-account": ids.reviewer,
+  });
+  await revokeDuring("billing:v1:catalog", () =>
+    call("reviewer", path, save, 403),
+  );
+  assert.equal((await call("admin", path)).revision, 0);
+  const catalog = await call("admin", path, {
     expectedRevision: 0,
     plan,
   });
@@ -56,6 +66,9 @@ export async function api({
   const tx = provider.transaction(order.id);
   await Promise.all([provider.callback(base, tx), provider.callback(base, tx)]);
   const paid = await read();
+  await revokeDuring("billing:v1:recent-orders", () =>
+    call("reviewer", "/api/admin/billing", undefined, 403),
+  );
   assert.equal(paid.pass.active, false);
   assert.equal(paid.receipt.netCents, 8799);
   await provider.callback(base, { ...tx, pending: true, success: false });
@@ -209,6 +222,31 @@ export async function api({
     agent: 5,
     coach: 8,
   });
+  const personalId = "sat_" + "d".repeat(40);
+  const personal = {
+    ...JSON.parse(values.get(storagePrefix + "billing:v1:order:" + familyId)),
+    id: personalId,
+    buyerId: learner,
+    plan: { ...plan, entitlements: { tutor: 22, agent: 8, coach: 2 } },
+  };
+  seed("billing:v1:order:" + personalId, personal);
+  seed("billing:v1:beneficiary:" + learner, [familyId, personalId]);
+  seed(ledgerKey, ledger);
+  const covered = await accountView();
+  assert.equal(covered.study.features.agent, 17);
+  seed(ledgerKey, { ...ledger, budget: { ...ledger.budget, until: now - 1 } });
+  const expired = await accountView();
+  assert.deepEqual(expired.study.features, { tutor: 22, agent: 8, coach: 8 });
+  assert.deepEqual(expired.study.coverage.map((p) => p.source).sort(), [
+    "family",
+    "personal",
+  ]);
+  assert.deepEqual(expired.history, covered.history);
+  assert.deepEqual(expired.record, covered.record);
+  seed("billing:v1:order:" + personalId, {
+    ...personal,
+    pass: { ...personal.pass, endsAt: new Date(now - 1).toISOString() },
+  });
   seed(ledgerKey, ledger);
   for (const [key, original] of [
     ["workspace:" + learner, coursework],
@@ -260,6 +298,33 @@ export async function api({
   assert.deepEqual(await call("student", "/api/billing/plans"), publicBefore);
   assert.deepEqual(JSON.parse(values.get(storagePrefix + ledgerKey)), ledger);
   assert.equal(provider.intentions.size, 1);
+  // Complete the refund after the keyboard check of the partial receipt.
+  return async () => {
+    const refund = { ...partial, refunded_amount_cents: order.amountCents };
+    provider.transactions.set(String(tx.id), refund);
+    await Promise.all([
+      provider.callback(base, refund),
+      provider.callback(base, refund),
+    ]);
+    const final = await read();
+    assert.equal(final.receipt.netCents, 0);
+    assert.equal(final.pass.state, "revoked");
+    await provider.callback(base, tx);
+    await provider.callback(base, partial);
+    assert.deepEqual(await read(), final);
+    const reconciled = (
+      await call("admin", "/api/admin/billing/reconcile", {
+        orderId: order.id,
+        transactionId: String(tx.id),
+      })
+    ).order;
+    assert.deepEqual(reconciled.receipt, final.receipt);
+    assert.equal(reconciled.transactions.length, 2);
+    assert.equal(
+      reconciled.transactions.filter((r) => r.status === "refunded").length,
+      1,
+    );
+  };
 }
 
 export async function browser({ open, checkLayout, ids }) {

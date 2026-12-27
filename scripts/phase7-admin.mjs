@@ -10,6 +10,7 @@ import {
   REDIS_COMPARE_AND_SET_SCRIPT,
   REDIS_RATE_LIMIT_SCRIPT,
 } from "../lib/server/storage/redis.ts";
+import { verifyApprovals } from "./phase8-admin.mjs";
 import { startPaymobFixture } from "./fixtures/paymob.mjs";
 
 const storagePrefix = "sat-studio:next:v2:";
@@ -173,6 +174,7 @@ async function run(mode) {
           NEXT_TELEMETRY_DISABLED: "1",
           SAT_PUBLIC_BASE_URL: base,
           SAT_ADMIN_ACCOUNT_IDS: ids.admin,
+          SAT_REQUIRE_ADMIN_INVITATIONS: "1",
           SAT_CHAT_MODERATOR_IDS: ids.admin,
           SAT_STUDENT_CHAT_ENABLED: "0",
           UPSTASH_REDIS_REST_URL: url,
@@ -302,6 +304,21 @@ async function run(mode) {
       },
       403,
     );
+    async function revokeDuring(resource, request) {
+      const saved = values.get(grant);
+      revokeOnRead = storagePrefix + resource;
+      await request();
+      assert.equal(revokeOnRead, undefined);
+      values.set(grant, saved);
+    }
+    if (selected.includes("billing")) {
+      await verifyApprovals({ call, ids, revokeDuring });
+      console.log(
+        "PASS",
+        mode,
+        "independent approval, replay and revoked administrator edits",
+      );
+    }
     for (const scope of selected) {
       const [path, method] = routes[scope];
       await call("guest", path, undefined, 401);
@@ -356,11 +373,10 @@ async function run(mode) {
           },
         ],
       }[scope];
-      revokeOnRead = storagePrefix + resource;
-      await call("reviewer", path, edit, 403, method);
-      assert.equal(revokeOnRead, undefined);
+      await revokeDuring(resource, () =>
+        call("reviewer", path, edit, 403, method),
+      );
       assert.equal(values.has(storagePrefix + resource), false);
-      values.set(grant, saved);
       if (scope === "operations") {
         const test = "/api/admin/integrations";
         await call("reviewer", test, {}, 403);
@@ -386,9 +402,10 @@ async function run(mode) {
         values,
         storagePrefix,
         cookieJars,
+        revokeDuring,
         paymobFixture,
       };
-      await suite.api(context);
+      const finish = await suite.api(context);
       console.log("PASS", mode, scope, "API, revocation and storage outage");
       if (process.env.SAT_BROWSER_TESTS === "1") {
         const { exercise } = await import("./phase4-browser.mjs");
@@ -401,6 +418,7 @@ async function run(mode) {
           },
         );
       }
+      if (scope === "billing") await finish();
     }
     const revisions = async () =>
       Promise.all(

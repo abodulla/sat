@@ -17,6 +17,11 @@ import { body, fail, json, sameOrigin } from "@/lib/http";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+async function stillAdmin(actor: Account) {
+  const current = await loggedInAccount();
+  return current?.id === actor.id && current.role === "admin" &&
+    current.adminGrantNonce === actor.adminGrantNonce;
+}
 function visibleAudit(target:Account,primary:boolean){
   return (target.adminAudit??[]).filter(change=>primary||(change.beforeRole!=="admin"&&change.afterRole!=="admin"));
 }
@@ -32,6 +37,7 @@ export async function GET(req:NextRequest) {
     const actor=await loggedInAccount();
     if(!actor)return fail("Sign in required.",401);
     if(actor.role!=="admin")return fail("Administrator access required.",403);
+    if(req.headers.has("x-sat-account")&&req.headers.get("x-sat-account")!==actor.id)return fail("Reopen your account.",409);
     const email=normalizedEmail(req.nextUrl.searchParams.get("email"));
     if(!email)return fail("Enter the account's exact email.",400);
     const target=await lookup(email);
@@ -39,7 +45,9 @@ export async function GET(req:NextRequest) {
     // Exact-email lookup also helps index older accounts without altering their records.
     try {await indexAccountForAdmin(target);}catch{}
     const primary=isPrimaryAdminId(actor.id,process.env.SAT_ADMIN_ACCOUNT_IDS,process.env.SAT_PRIMARY_ADMIN_ACCOUNT_ID);
-    return json({user:{...publicAccount(target,await resolvedAccountRole(target)),extendedPracticeTime:target.extendedPracticeTime===true,suspended:!!target.suspended,staffExpiresAt:target.staffExpiresAt,revision:target.adminAudit?.[0]?.id??"initial"},audit:visibleAudit(target,primary),canManageAdmins:primary});
+    const role=await resolvedAccountRole(target);
+    if(!await stillAdmin(actor))return fail("Administrator access changed.",403);
+    return json({user:{...publicAccount(target,role),extendedPracticeTime:target.extendedPracticeTime===true,suspended:!!target.suspended,staffExpiresAt:target.staffExpiresAt,revision:target.adminAudit?.[0]?.id??"initial"},audit:visibleAudit(target,primary),canManageAdmins:primary});
   }catch {
     return fail("Could not retrieve account.",503);
   }
@@ -92,6 +100,7 @@ export async function POST(req:NextRequest) {
       const updated={...target,adminAudit:appendAdminAudit(target.adminAudit,entry)};
       updated.sessionVersion=(target.sessionVersion??0)+1;
       if(action==="suspend"||action==="reinstate")updated.suspended=action==="suspend";
+      if(!await stillAdmin(actor))return fail("Administrator access changed.",403);
       if(!await kvCompareAndSet("user:"+target.id,target,updated))return fail("Account changed. Reload.",409);
       return json({ok:true});
     }
@@ -185,6 +194,7 @@ export async function POST(req:NextRequest) {
         grantNonce,
       });
     if(JSON.stringify(next)!==JSON.stringify(target)) {
+      if(!await stillAdmin(actor))return fail("Administrator access changed.",403);
       if(!await kvCompareAndSet("user:"+target.id,target,next))
         return fail("Account changed elsewhere. Reload and verify its current role.",409);
     }

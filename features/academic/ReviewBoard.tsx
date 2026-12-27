@@ -173,7 +173,7 @@ export function ReviewBoard({
       refresh((n) => n + 1);
     } catch (e) {
       report((e as Error).message);
-      if ((e as { status?: number }).status === 403) {
+      if ([401, 403, 409].includes((e as { status?: number }).status ?? 0)) {
         setBoard(undefined);
         show(undefined);
       }
@@ -186,6 +186,26 @@ export function ReviewBoard({
     const state = c.history.at(-1)?.state;
     const action = (name: string, input?: object) =>
       run(board?.scope, name, { dispute: c.id, ...input });
+    if (c.awaitingLearner) {
+      if (board?.reviewer)
+        return <p>Waiting for the learner to request this review.</p>;
+      return (
+        <>
+          <p>
+            Your instructor flagged this answer. Check the evidence and decide
+            whether to request a review. This step leaves your grade unchanged.
+          </p>
+          <div className="review-actions">
+            <button className="btn secondary" onClick={() => action("decline")}>
+              Decline review
+            </button>
+            <button className="btn primary" onClick={() => action("join")}>
+              Request answer review
+            </button>
+          </div>
+        </>
+      );
+    }
     if (!board?.reviewer) return null;
     if (state === "submitted")
       return (
@@ -447,12 +467,12 @@ export function ReviewBoard({
                     />
                   </label>
                   <p>
-                    The{" "}
-                    {answer.source === "classroom"
-                      ? "classroom owner"
-                      : "primary academic reviewer"}{" "}
-                    will see this answer and your explanation. Leave out private
-                    information.
+                    {board.reviewer
+                      ? "The learner will see your explanation and must request a review before you can proceed."
+                      : answer.source === "classroom"
+                        ? "The classroom owner will see this answer and your explanation."
+                        : "The primary academic reviewer will see this answer and your explanation."}{" "}
+                    Leave out private information.
                   </p>
                   <button className="btn primary">Submit dispute</button>
                 </form>
@@ -460,8 +480,8 @@ export function ReviewBoard({
             )}
             {!answer && !board.reviewer && (
               <p>
-                No released answers to review here. Choose another source,
-                or check again after your graded practice or exam result is saved
+                No released answers to review here. Choose another source, or
+                check again after your graded practice or exam result is saved
                 to your account.
               </p>
             )}

@@ -1,5 +1,5 @@
 import { catalogExclusions } from "@/lib/server/catalog-review";
-import { eligible } from "@/lib/domain/teaching";
+import { eligible, followUpRules } from "@/lib/domain/teaching";
 import { learnerDeadline } from "@/lib/domain/classroom-attempt-timing";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
@@ -129,12 +129,18 @@ export async function POST(
         id,
         user,
         (current, used) => {
-          if (!current.assignments.some((a) => a.id === source.id))
-            throw new ApplicationError("Activity changed.", 409);
+          const activity = current.assignments.find((a) => a.id === source.id);
+          if (!activity) throw new ApplicationError("Activity changed.", 409);
           const existing = current.assignments.find(
             (a) => a.followUpOf === source.id,
           );
           if (existing) return { changed: false, result: existing.id };
+          const rules = followUpRules(current, activity);
+          if (!rules.recipients.length)
+            throw new ApplicationError("No assigned learners are currently eligible.", 409);
+          if (input.expectedRecipients !== undefined &&
+              JSON.stringify(input.expectedRecipients) !== JSON.stringify(rules.recipients))
+            throw new ApplicationError("Recipients changed. Refresh before publishing.", 409);
           if (current.assignments.length >= 150)
             throw new ApplicationError("Classroom activity limit reached.");
           const candidates = activeQuestions.filter(
@@ -159,6 +165,7 @@ export async function POST(
           current.assignments.push({
             id: freshId,
             followUpOf: source.id,
+            rules,
             title,
             description: "Review the skills from " + source.title,
             section: source.section,

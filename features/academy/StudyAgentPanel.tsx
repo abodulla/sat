@@ -1,5 +1,6 @@
 "use client";
 
+import { useCommittedCallback } from "@/lib/client/useCommittedCallback";
 import { displayDate } from "@/lib/client/format";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -105,12 +106,17 @@ export function StudyAgentPanel({
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<AgentReply | null>(null);
+  const [result, setResult] = useState<(AgentReply & { revision: string }) | null>(null);
   const [pending, setPending] = useState<AgentTaskProposal[] | null>(null);
   const [pendingPractice, setPendingPractice] = useState<AgentPracticeProposal | null>(null);
   const [teachingCategory, setTeachingCategory] = useState<string | null>(null);
   const [followupRefresh,setFollowupRefresh] = useState(0);
   const approvalLock = useRef(false);
+  const [checking, setChecking] = useState(false);
+  const stillCurrent = useCommittedCallback((proposal: typeof result, original: Data) =>
+    result === proposal && !cloudConflict && data === original && mode === "cloud");
+  const approval = useRef<AbortController | null>(null);
+  useEffect(() => () => approval.current?.abort(), [accountId, initialMistake?.version]);
   const mistakeId = initialMistake?.questionId;
   useEffect(() => {
     if (!mistakeId || !/^[a-zA-Z0-9_-]{1,120}$/.test(mistakeId))
@@ -165,7 +171,8 @@ export function StudyAgentPanel({
 
   async function run(requestedGoal?: string) {
     const prompt = (requestedGoal ?? goal).trim();
-    if (!accountId || !connected || busy || prompt.length < 3 || prompt.length > 1200) return;
+    if (!accountId || !connected || busy || checking || prompt.length < 3 || prompt.length > 1200) return;
+    setResult(null);
     setGoal(prompt);
     setBusy(true);
     setError("");
@@ -185,7 +192,7 @@ export function StudyAgentPanel({
         const data = payload as { error?: string };
         throw Error(data.error || "The AI agent could not finish this run.");
       }
-      const output = payload as AgentReply;
+      const output = payload as AgentReply & { revision: string };
       if (typeof output.message !== "string" ||
           !Array.isArray(output.steps) || !output.steps.length ||
           !Array.isArray(output.proposedTasks))
@@ -213,22 +220,42 @@ export function StudyAgentPanel({
     }
   }
 
-  function approveTasks() {
-    if (!pending || !pending.length || approvalLock.current ||
-        mode !== "cloud" || cloudConflict) {
-      if (cloudConflict)
-        onToast("Resolve the save conflict before approving study tasks.", true);
-      return;
-    }
-    let approved: AgentTaskProposal[];
-    try {
-      approved = validateAgentTasks({ tasks: pending });
-    } catch (e) {
-      setError(errorMessage(e));
-      return;
-    }
+  async function review(apply: () => void) {
+    if (!accountId || !result || approvalLock.current || busy || cloudConflict || mode !== "cloud") return;
     approvalLock.current = true;
+    setChecking(true);
+    setError("");
+    const controller = new AbortController();
+    approval.current = controller;
     try {
+      const response = await fetch("/api/agent", {
+        cache: "no-store",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+        headers: { "X-SAT-Request": "1", "X-SAT-Account": accountId, "X-SAT-Proposal": result.revision },
+      });
+      const check = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok || !check.current || !stillCurrent(result, data)) {
+        if (response.status === 409 || !stillCurrent(result, data)) {
+          setPending(null);
+          setPendingPractice(null);
+          setResult(null);
+        }
+        throw Error(check.error || "Your work changed. Request a new proposal.");
+      }
+      apply();
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(errorMessage(cause));
+    } finally {
+      approvalLock.current = false;
+      setChecking(false);
+    }
+  }
+
+  function approveTasks() {
+    if (!pending?.length) return;
+    void review(() => {
+      const approved = validateAgentTasks({ tasks: pending });
       const now = new Date().toISOString();
       const tasks = approved.map(item => ({
         id: crypto.randomUUID(),
@@ -248,9 +275,7 @@ export function StudyAgentPanel({
       });
       setPending(null);
       onToast("Approved tasks added to your study plan. Account save pending.");
-    } finally {
-      approvalLock.current = false;
-    }
+    });
   }
 
   return (
@@ -329,7 +354,7 @@ export function StudyAgentPanel({
             maxLength={1200}
             minLength={3}
             value={goal}
-            disabled={!connected || busy}
+            disabled={!connected || checking || busy}
             placeholder="Example: Use my weakest topics to draft a realistic plan for the next three study days."
             onChange={event => setGoal(event.target.value)}
           />
@@ -337,7 +362,7 @@ export function StudyAgentPanel({
             <small className="muted">{goal.length}/1,200 characters</small>
             <div className="study-agent-form-buttons">
               {history.length > 0 && (
-                <button className="btn ghost small" type="button" disabled={busy}
+                <button className="btn ghost small" type="button" disabled={busy || checking}
                   onClick={() => {
                     setHistory([]); setResult(null); setPending(null); setPendingPractice(null); setError("");
                   }}>
@@ -345,7 +370,7 @@ export function StudyAgentPanel({
                 </button>
               )}
               <button className="btn primary" type="submit"
-                disabled={!connected || busy || goal.trim().length < 3}>
+                disabled={!connected || checking || busy || goal.trim().length < 3}>
                 <Send size={16}/>
                 {busy ? "Analyzing your workspace…" : "Run AI agent"}
               </button>
@@ -353,6 +378,7 @@ export function StudyAgentPanel({
           </div>
         </form>}
 
+        {checking && <p role="status">Checking your saved work and classroom deadlines…</p>}
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="study-agent-loading" role="status">
           <Sparkles size={17} /> Reviewing your saved work…
@@ -391,25 +417,25 @@ export function StudyAgentPanel({
             Repeated questions don’t count toward skill recovery.
           </p>
           <div className="study-agent-approval-actions">
-            <button className="btn primary" type="button" disabled={busy}
-              onClick={() => {
+            <button className="btn primary" type="button" disabled={busy || checking}
+              onClick={() => void review(() => {
                 const proposal = validateAgentPracticeProposal(pendingPractice);
                 onFocus(proposal.category, proposal.count, true, {section:proposal.section,difficulty:"all",skill:proposal.skill});
                 setPendingPractice(null);
-              }}>
+              })}>
               <Check size={16}/> Review five-question practice setup
             </button>
 
             {canCoach && <button className="btn secondary" type="button"
-              disabled={busy}
-              onClick={()=>{
+              disabled={busy || checking}
+              onClick={() => void review(() => {
                 const proposal=validateAgentPracticeProposal(pendingPractice);
                 setTeachingCategory(proposal.category);
                 setPendingPractice(null);
-              }}>
+              })}>
               <BrainCircuit size={16}/> Approve three-question interactive AI lesson
             </button>}
-            <button className="btn ghost" type="button" onClick={() => setPendingPractice(null)}>
+            <button className="btn ghost" type="button" disabled={checking} onClick={() => setPendingPractice(null)}>
               Reject practice proposal
             </button>
           </div>
@@ -448,10 +474,10 @@ export function StudyAgentPanel({
           {cloudConflict && <p className="notice">Resolve the save conflict before adding tasks.</p>}
           <div className="study-agent-approval-actions">
             <button className="btn primary" type="button" onClick={approveTasks}
-              disabled={Boolean(cloudConflict)}>
+              disabled={checking || Boolean(cloudConflict)}>
               <Check size={16}/> Approve and add tasks
             </button>
-            <button className="btn ghost" type="button" onClick={() => { setPending(null); onToast("Proposal rejected. Your planner is unchanged."); }}>
+            <button className="btn ghost" type="button" disabled={checking} onClick={() => { setPending(null); onToast("Proposal rejected. Your planner is unchanged."); }}>
               Reject proposal
             </button>
           </div>
@@ -469,7 +495,7 @@ export function StudyAgentPanel({
             const Icon = item.icon;
             return (
               <button type="button" className="study-agent-action" key={item.label}
-                disabled={busy}
+                disabled={busy || checking}
                 onClick={() => void run(item.goal)}>
                 <Icon size={21} aria-hidden="true" />
                 <strong>{item.label}</strong>

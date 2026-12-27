@@ -1,3 +1,6 @@
+import { workspaceRevision } from "../domain/workspace-revisions";
+import { ApplicationError } from "./errors";
+import { getWorkspace } from "./workspaces";
 import { recordUsage } from "./provider-cost.ts";
 import "server-only";
 import { academicProgress } from "../domain/academic-progress";
@@ -268,13 +271,33 @@ const TOOL_FEATURES = new Map<string, FeatureId>([
 ]);
 const METERED_TOOLS = new Set(["get_personalized_learning_path", "propose_study_plan"]);
 
-function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
+// The clock changes between reads. Only the actual schedule, authorization
+// state and saved evidence should invalidate a pending proposal.
+async function agentEvidence(account: Account, workspace: Data) {
+  const schedule = await studentStudyCommitmentsEvidence(account.id);
+  const revision = workspaceRevision([account.id, account.role, workspace,
+    schedule.available ? [schedule.totalUpcoming, schedule.commitments] : null]);
+  return { schedule, revision };
+}
+
+export async function verifyAgentEvidence(account: Account, revision: string) {
+  const current = await agentEvidence(account, await getWorkspace(account.id));
+  if (current.revision !== revision)
+    throw new ApplicationError("Your saved work or classroom schedule changed. Request a new proposal.", 409);
+}
+
+function toolsForUser(workspace: Data, account: Account,
+  source: Awaited<ReturnType<typeof agentEvidence>>,
+  usage: Set<FeatureId>, required: Set<FeatureId>): AgentToolExecutor {
   const actor = entitlementActor(account);
   const userId = actor.id;
   return async (toolName, args) => {
     const feature = TOOL_FEATURES.get(toolName);
-    if (feature)
-      await entitlements.require(actor, feature, { consume: METERED_TOOLS.has(toolName) });
+    if (feature) {
+      await entitlements.require(actor, feature);
+      required.add(feature);
+      if (METERED_TOOLS.has(toolName)) usage.add(feature);
+    }
     switch (toolName) {
       case "get_personalized_learning_path":
         return {
@@ -287,6 +310,10 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
         const weekly = features["analytics.advanced"].allowed
           ? academicProgress(workspace, [], new Date(), features["mastery.recovery"].allowed)
           : null;
+        if (weekly) {
+          required.add("analytics.advanced");
+          if (features["mastery.recovery"].allowed) required.add("mastery.recovery");
+        }
         return {
           summary: "Checked your current SAT scores and skill accuracy",
           value: {
@@ -338,7 +365,7 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
           value: agentOpenTasks(workspace),
         };
       case "get_classroom_commitments": {
-        const evidence = await studentStudyCommitmentsEvidence(userId);
+        const evidence = source.schedule;
         return {
           summary: evidence.available ? "Checked your approved classroom deadlines and session times"
             : "Classroom schedule evidence is unavailable; no availability was assumed",
@@ -392,7 +419,12 @@ function toolsForUser(workspace: Data, account: Account): AgentToolExecutor {
   };
 }
 
-export async function executeStudyAgent(workspace: Data, input: AgentInput, account: Account) {
+export async function executeStudyAgent(
+  workspace: Data,
+  input: AgentInput,
+  account: Account,
+  confirmAccess: () => Promise<void>,
+) {
   const provider = studyAgentProvider();
   if (!provider) throw Error("AI agent model is not connected.");
   const today = new Date().toISOString().slice(0,10);
@@ -401,10 +433,28 @@ export async function executeStudyAgent(workspace: Data, input: AgentInput, acco
     const feature = TOOL_FEATURES.get(name);
     return !feature || features[feature].allowed;
   });
-  return runStudyAgent(
+  const source = await agentEvidence(account, workspace);
+  const usage = new Set<FeatureId>();
+  const required = new Set<FeatureId>();
+  const model = createAgentModelCall(provider, tools, fetch,
+    payload => recordUsage("agent", provider.model, payload));
+  async function checkEvidence() {
+    await verifyAgentEvidence(account, source.revision);
+    const actor = entitlementActor(account);
+    for (const feature of required) await entitlements.require(actor, feature);
+  }
+  const reply = await runStudyAgent(
     input,
     AGENT_SYSTEM_INSTRUCTION + "\nToday (UTC): " + today,
-    createAgentModelCall(provider, tools, fetch, payload => recordUsage("agent",provider.model,payload)),
-    toolsForUser(workspace, account),
+    async (messages, choice) => {
+      // No tool output leaves the server after a classroom withdrawal, plan
+      // change or exam start while the previous model round was running.
+      if (choice !== "required") await checkEvidence();
+      await confirmAccess();
+      return model(messages, choice);
+    },
+    toolsForUser(workspace, account, source, usage, required),
   );
+  await checkEvidence();
+  return { reply, revision: source.revision, additionalUsage: [...usage] };
 }

@@ -1,3 +1,4 @@
+import { checkAssistance } from "./phase8-agent.mjs";
 import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
@@ -813,13 +814,24 @@ export async function verifyCommunication({
     });
   const pause = gate(a, b);
   const delayed = board(guardian, undefined, 403);
+  let draft;
+  const ledger = storagePrefix + "commercial:v1:account:" + a;
+  const before = values.get(ledger);
   try {
     for (let i = 0; i < 300 && !pause.heldAt; i++) await delay(10);
     assert.ok(pause.heldAt);
+    draft = call(guardian, "/api/assistant", {
+      kind: "family", subject: b, confirmed: true, requestId: crypto.randomUUID(),
+    }, 403);
+    for (let i = 0; i < 300 && !pause.modelAt; i++) await delay(10);
+    assert.ok(pause.modelAt);
+    assert.ok(Object.hasOwn(pause.facts, "recordedTests"));
     await change("scores");
   } finally {
     pause.release();
   }
+  assert.doesNotMatch(JSON.stringify(await draft), /draft|Review the supplied|score/i);
+  assert.equal(values.get(ledger), before);
   assert.doesNotMatch(JSON.stringify(await delayed), /messages|score/);
   const updated = url.replace(
     encodeURIComponent(grant.updatedAt),
@@ -867,6 +879,7 @@ export async function verifyCommunication({
   await meetings(guardian, undefined, 403);
   await board(learner, undefined, 403);
   values.delete(registry);
+  await checkAssistance({ call, accounts, cookieJars, base, gate, values, storagePrefix, teacher, learner, peer });
   console.log(
     "Phase 5 communication verified: private office queue, meeting actions, guardian outbox, delayed revocation and exam correction.",
   );

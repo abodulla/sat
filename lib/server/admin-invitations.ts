@@ -5,6 +5,7 @@ import {
   canRequestStaffRole,
   type StaffAccessRequest,
 } from "../domain/staff-requests";
+import { loggedInAccount } from "./auth/sessions";
 import { adminFactor } from "./auth/admin-factor";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
 import { kvCompareAndSet, kvGet } from "./storage";
@@ -124,6 +125,13 @@ export async function inviteAdministrator(
         decidedAt: new Date().toISOString(),
       };
   } else throw new ApplicationError("Select your own active invitation.", 403);
+  const currentActor = await loggedInAccount();
+  if (
+    currentActor?.id !== actor.id ||
+    currentActor.role !== "admin" ||
+    currentActor.adminGrantNonce !== actor.adminGrantNonce
+  )
+    throw new ApplicationError("Administrator access changed.", 403);
   if (!(await kvCompareAndSet("user:" + target.id, target, next)))
     throw new ApplicationError(
       "Account changed. Reload before continuing.",

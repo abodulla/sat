@@ -6,14 +6,11 @@ import type { Account } from "./auth/accounts";
 import { checkStudyWindow } from "./ai-requests";
 import { chatEligible } from "../domain/student-chat";
 import { ApplicationError } from "./errors";
-import { miniHolds } from "./active-mini-exams";
 import { entitlementFailure } from "./entitlements/http";
 import { rateLimited } from "./storage";
 
 export async function studentWindow(actor: Account) {
   await checkStudyWindow(actor);
-  if ((await miniHolds.questions(actor.id)).size)
-    throw new ApplicationError("Finish your mini exam first.", 409);
 }
 export async function studentTool(
   req: NextRequest,

@@ -1,3 +1,4 @@
+import { familyWithdrawal, finalSeat } from "./phase8-parent-center.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { approveFixtureCenter } from "./test-center-review.mjs";
@@ -52,18 +53,24 @@ export async function verifyParentCenter(ctx) {
     const read = (key) => JSON.parse(values.get(storagePrefix + key) ?? "null");
     const write = (key, data) =>
       values.set(storagePrefix + key, JSON.stringify(data));
-    const [parent, center, teacher, ...learners] = [
+    const [parent, center, teacher, staff, peer, ...learners] = [
       "parent",
       "center",
       "teacher",
+      "staff",
+      "peer",
       "first",
       "second",
       "third",
     ].map((x) => "p7-" + mode + "-" + x);
     const [first, second, third] = learners;
-    for (const user of [parent, center, teacher, ...learners]) {
+    for (const user of [parent, center, teacher, staff, peer, ...learners]) {
       const role =
-        user === parent ? "parent" : user === center ? "center" : "student";
+        user === parent || user === peer
+          ? "parent"
+          : user === center
+            ? "center"
+            : "student";
       const email = user + "@example.test";
       const initial = await ctx.registerAccount(user, {
         role,
@@ -72,9 +79,21 @@ export async function verifyParentCenter(ctx) {
           user === first ? "Alexandra Martin Independent Study Group" : user,
         password: "isolated-phase-seven-pass",
         preferredExam: "sat",
+        ...(user === first && {
+          studentOnboarding: {
+            target: 1440,
+            weekdayMinutes: [30, 30, 30, 30, 30, 0, 0],
+            reportedBaseline: {
+              date: "2025-11-20",
+              source: "Bluebook practice",
+              rw: 610,
+              math: 640,
+            },
+          },
+        }),
       });
       ids[user] = initial.user.id;
-      if (user === teacher)
+      if (user === teacher || user === staff)
         await call("admin", "/api/admin/users", {
           email,
           role: "instructor",
@@ -129,6 +148,8 @@ export async function verifyParentCenter(ctx) {
       parent,
       center,
       teacher,
+      staff,
+      peer,
       learners,
       gift,
       plan,
@@ -140,10 +161,10 @@ export async function verifyParentCenter(ctx) {
       process.env.SAT_BROWSER_TESTS === "1"
         ? (await import("./phase4-browser.mjs")).exercise
         : null;
-    const browser = async (name) => {
+    const browser = async (name, options = {}) => {
       const tests = await import("./phase7-parent-center-browser.mjs");
       await exercise({ ...ctx, mode }, ({ open }) =>
-        tests[name]({ ...check, open }),
+        tests[name]({ ...check, ...options, open }),
       );
     };
     for (const [user, kind, recipient] of [
@@ -206,10 +227,24 @@ export async function verifyParentCenter(ctx) {
         201,
       );
       rooms.push(id);
+      const desk = "/api/center/classrooms/" + id;
+      await call(center, desk, undefined, 403);
+      if (index) {
+        const report = await call(center, links + "?kind=center");
+        assert.deepEqual(
+          report.links[0].classrooms.map((c) => c.id),
+          [rooms[0]],
+        );
+      }
       await call(teacher, "/api/center/instructor-proposals", {
         action: "approve",
         proposalId: id,
         scopes: ["reporting", "attendance", "enrollment", "schedule"],
+      });
+      await request(desk, {
+        user: center,
+        expectedAccountId: ids[first],
+        status: 409,
       });
       const url = "/api/classrooms/" + id;
       const {
@@ -221,13 +256,16 @@ export async function verifyParentCenter(ctx) {
           code,
           centerConsent: { centerId: ids[center], version: 1 },
         });
-        await call(teacher, url + "/members", {
-          action: "approve",
-          studentId: ids[learner],
-        });
+        if (!index)
+          await call(teacher, url + "/members", {
+            action: "approve",
+            studentId: ids[learner],
+          });
       }
+      if (index) await finalSeat(check, id, code);
     }
     Object.assign(check, { rooms, names });
+    await familyWithdrawal(check, exercise && browser);
     await verifyCenter(check, exercise && browser);
     assert.deepEqual(await history(), saved);
     await call(first, links, {

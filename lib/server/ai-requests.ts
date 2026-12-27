@@ -1,4 +1,6 @@
 import "server-only";
+import type { Account } from "./auth/accounts";
+import { miniHolds } from "./active-mini-exams";
 import { recordOutcome } from "./provider-cost";
 import type { ModelService } from "../domain/provider-cost";
 import { hashToken } from "./auth/credentials";
@@ -6,13 +8,15 @@ import { kvSetNX } from "./storage";
 import { ApplicationError } from "./errors";
 import { loggedInAccount, getWorkspace } from "../cloud";
 export async function checkStudyWindow(actor: Account) {
-  if (actor.role === "student" && (await getWorkspace(actor.id)).activeExam)
+  if (actor.role !== "student") return;
+  if ((await miniHolds.questions(actor.id)).size)
+    throw new ApplicationError("Finish your mini exam first.", 409);
+  if ((await getWorkspace(actor.id)).activeExam)
     throw new ApplicationError(
       "Finish or leave the saved exam before using study assistance.",
       409,
     );
 }
-import type { Account } from "./auth/accounts";
 
 /** Browser retries carry the original UUID. Legacy requests may omit it. */
 export async function claimGeneration(

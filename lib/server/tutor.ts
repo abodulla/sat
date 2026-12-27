@@ -28,6 +28,7 @@ export async function createTutorReply(
   try {
     const response = await fetch(provider.endpoint, {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${provider.token}`,

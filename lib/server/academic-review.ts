@@ -217,6 +217,14 @@ function visible(ledger: Ledger, rows: Answer[], actor: Account) {
       ),
   );
 }
+// The owner can flag a released answer, but cannot initiate and decide a
+// correction alone. Include pending cases from before learner confirmation.
+function awaitingLearner(c: Dispute) {
+  return (
+    ["submitted", "assigned", "accepted"].includes(c.history.at(-1)!.state) &&
+    !c.history.some((e) => e.state === "submitted" && e.by === c.student)
+  );
+}
 type Result = {
   preview?: Preview;
   id?: string;
@@ -273,9 +281,26 @@ async function change(
     ledger.cases.push(c);
     return { changed: true, id: c.id };
   }
-  if (!reviewer) return deny();
   const c = visible(ledger, rows, actor).find((x) => x.id === input.dispute);
-  if (!c || c.student === actor.id) return deny();
+  if (!c) return deny();
+  if (room && awaitingLearner(c)) {
+    if (reviewer || actor.id !== c.student) return deny();
+    if (action !== "join" && action !== "decline") return deny();
+    if (
+      !rows.some(
+        (r) => r.attempt === c.answer.attempt && r.version === c.answer.version,
+      )
+    )
+      reject("The answer changed. Refresh the review first.", 409);
+    delete c.reviewer;
+    c.history.push(
+      action === "join"
+        ? event("submitted", "Learner requested an answer review.")
+        : event("rejected", "Learner declined an answer review."),
+    );
+    return { changed: true, id: c.id };
+  }
+  if (!reviewer || c.student === actor.id) return deny();
   const state = c.history.at(-1)!.state;
   if (action === "assign" && state === "submitted") {
     c.reviewer = actor.id;
@@ -396,18 +421,19 @@ export async function academicReview(
       reviewer,
       isolated: reviewer && isolated(),
       choices: actor.role === "admin" ? [] : rows,
-      cases: list.map(({ id, answer, evidence, history, reviewer: owner }) => ({
-        id,
-        answer,
-        evidence,
-        mine: owner === actor.id,
-        history: history.map((e) => ({
+      cases: list.map((c) => ({
+        id: c.id,
+        answer: c.answer,
+        evidence: c.evidence,
+        mine: c.reviewer === actor.id,
+        awaitingLearner: awaitingLearner(c),
+        history: c.history.map((e) => ({
           ...e,
           by:
             e.by === actor.id
               ? "You"
-              : e.state === "submitted"
-                ? "Reporter"
+              : e.by === c.student
+                ? "Learner"
                 : "Reviewer",
         })),
       })),

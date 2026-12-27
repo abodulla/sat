@@ -4,7 +4,9 @@ import type { Classroom } from "../lib/academy.ts";
 import { amend } from "../lib/domain/lesson-actions.ts";
 import {
   audience,
+  assignedQuestionIds,
   book,
+  followUpRules,
   forLearner,
   held,
   importPreview,
@@ -94,6 +96,23 @@ test("overlapping audiences are frozen and personalized once", () => {
   assert.deepEqual(mine.questionIds, ["2"]);
   assert.throws(() => forLearner(a, "b"));
   assert.equal(a.durationMinutes, 20);
+});
+test("follow-ups preserve only enrolled, non-excused recipients and their extra time", () => {
+  const r = room();
+  const a = r.assignments[0];
+  const rules = a.rules!;
+  rules.recipients!.push("b", "former");
+  rules.decisions = { b: "excused" };
+  rules.extra!.former = 15;
+  rules.retry = { a: 1 };
+  assert.deepEqual(assignedQuestionIds(a), ["1", "2"]);
+  assert.deepEqual(followUpRules(r, a), {
+    recipients: ["a"],
+    extra: { a: 5 },
+  });
+  r.members = r.members.filter((m) => m.id !== "a");
+  assert.deepEqual(followUpRules(r, a), { recipients: [], extra: {} });
+  assert.deepEqual(rules.recipients, ["a", "b", "former"]);
 });
 test("waiting list classifies existing, duplicate and unconfirmed rows", () => {
   assert.deepEqual(

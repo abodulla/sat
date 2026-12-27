@@ -83,13 +83,16 @@ export async function appendIndex(key: string, id: string) {
         : kvCompareAndSet(key, previous, next),
   );
 }
-function managementRevision(room: Classroom) {
+// Placement changes are written to the venue calendar, not the classroom.
+// Keep even a move away and back from reviving a stale enrollment draft.
+function managementRevision(room: Classroom, placement: string | undefined) {
   return createHash("sha256")
     .update(
       JSON.stringify({
         name: room.name,
         description: room.description,
         management: room.centerManagement,
+        placement,
         staff: room.centerStaff ?? [],
         capacity:room.capacity??200,
         members: room.members,
@@ -451,7 +454,7 @@ export async function placementFor(centerId:string,roomId:string){
 export async function getManagedClassroom(actor: Account, id: unknown) {
   const room = await authorizedManagedRoom(actor, id);
   const {branch,placement}=await placementFor(actor.id,room.id);
-  const classroom=managedClassroomProjection(room,actor,managementRevision(room));
+  const classroom=managedClassroomProjection(room,actor,managementRevision(room,placement));
   classroom.branch=branch;
   classroom.staff=classroom.staff.filter(g=>{
     const saved=room.centerStaff?.find(s=>s.staffId===g.staffId);
@@ -491,7 +494,7 @@ export async function mutateManagedClassroom(
     }
     const grantId=randomUUID();
     await editClassroom(authorized.id,async room=>{
-      if(!canManageCenterClassroom(room,actor)||managementRevision(room)!==input.expectedRevision)
+      if(!canManageCenterClassroom(room,actor)||managementRevision(room,placement)!==input.expectedRevision)
         throw new ApplicationError("Classroom permissions changed. Reload first.",409);
       reconcilePermissions(room);
       const prior=room.centerStaff?.find(g=>g.staffId===staffId);
@@ -517,6 +520,7 @@ export async function mutateManagedClassroom(
   }
   if (!["enrollment", "event", "attendance","capacity"].includes(String(input.action)))
     throw new ApplicationError("Unsupported classroom management action.", 400);
+  const {placement} = await placementFor(actor.id, authorized.id);
   const now = new Date().toISOString();
   authorizeAction(authorized,input.action);
   const eventAction = input.eventAction;
@@ -552,7 +556,7 @@ export async function mutateManagedClassroom(
     // This check runs inside every fresh-room CAS attempt, including after a concurrent revocation.
     if (!canManageCenterClassroom(room, actor))
       throw new ApplicationError("Classroom management has been revoked.", 403);
-    if (managementRevision(room) !== input.expectedRevision)
+    if (managementRevision(room,placement) !== input.expectedRevision)
       throw new ApplicationError(
         "Classroom records changed. Refresh before saving to preserve the latest work.",
         409,
@@ -648,13 +652,15 @@ export async function mutateManagedClassroom(
     await requireCurrent(delegate??actor);
     if(delegate)await checkedDuty(room,delegate,input);
     else if(!await hasApprovedCenterConsent(actor.id,room.teacherId))throw noDuty();
+    if ((await placementFor(actor.id, room.id)).placement !== placement)
+      throw new ApplicationError("Classroom branch changed. Reload first.", 409);
     if(!canManageCenterClassroom(room,actor))throw noDuty();
   });
   // Check the current connection and per-class grant again before disclosing the updated roster.
   if(delegate){
     const latest=await authorizedManagedRoom(actor,authorized.id);
     const duty=await checkedDuty(latest,delegate,input);
-    return {classroom:projectDuties(managedClassroomProjection(latest,actor,managementRevision(latest)),duty.scopes,registerDay(duty))};
+    return {classroom:projectDuties(managedClassroomProjection(latest,actor,managementRevision(latest,duty.placement)),duty.scopes,registerDay(duty))};
   }
   return getManagedClassroom(actor, authorized.id);
 }
@@ -713,7 +719,7 @@ export async function staffClassrooms(staff:Account, input?:Record<string,unknow
       const center=room.centerManagement!;
       const actor={id:center.centerId,role:"center" as const};
       return {...grantDates(grant),accepted:grant.accepted,branch:site.branch?.name,id,name:room.name,center:center.centerName,grantId:grant.id,scopes:grant.scopes,expiresAt:grant.expiresAt,
-        ...(grant.accepted&&activeAt(grant)?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room)),grant.scopes,registerDay(grant))}:{})
+        ...(grant.accepted&&activeAt(grant)?{classroom:projectDuties(managedClassroomProjection(room,actor,managementRevision(room,grant.placement)),grant.scopes,registerDay(grant))}:{})
       } satisfies DelegatedView;
     }catch(error){if(error instanceof ApplicationError&&error.status===403)return null;throw error;}
   }));

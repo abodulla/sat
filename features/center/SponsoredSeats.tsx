@@ -1,4 +1,5 @@
 "use client";
+import { SeatPlanning } from "./SeatPlanning";
 import { useState } from "react";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type { ManagedClassroomView } from "@/lib/domain/center-management";
@@ -89,6 +90,7 @@ function SeatEditor({
           Tutor {limits.tutor} · Agent {limits.agent} · Coach {limits.coach}
         </p>
       )}
+      {room && !value.primary && <SeatPlanning ledgerRevision={value.revision} account={accountId} refresh={update} />}
       <details>
         <summary>Seat change history</summary>
         {!value.history.length && <p>No changes yet.</p>}

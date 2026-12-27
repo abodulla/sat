@@ -8,6 +8,7 @@ export type SponsoredSeat = {
   management: string;
   consent: string;
   joined: string;
+  simulatedUntil?: number;
 };
 export type SeatBudget = {
   count: number;
@@ -36,6 +37,12 @@ export function initialSeats(): SeatLedger {
     history: [],
   };
 }
+export function activeSeats(ledger: SeatLedger, now: number) {
+  return ledger.budget.until > now
+    ? ledger.seats.filter((s) => s.simulatedUntil === undefined || s.simulatedUntil > now)
+    : [];
+}
+
 export function changeSeats(
   ledger: SeatLedger,
   actor: string,
@@ -49,7 +56,7 @@ export function changeSeats(
   const { action } = input;
   const reason=typeof input.reason==="string"?input.reason.trim():"";
   if(reason.length<4 || reason.length>250) throw new ApplicationError("Give a reason in 4–250 characters.");
-  const active = ledger.budget.until > now ? ledger.seats : [];
+  const active = activeSeats(ledger, now);
   let seats = active,
     budget = ledger.budget,
     ref = "";

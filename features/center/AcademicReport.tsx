@@ -7,6 +7,7 @@ import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
 import { useScopedResource } from "../connections/useScopedResource";
 import { Form, Text } from "../classrooms/LessonDesk";
+import { CenterAssistant } from "./CenterAssistant";
 import { ReviewMeetings } from "./ReviewMeetings";
 import styles from "./AcademicReport.module.css";
 
@@ -201,6 +202,7 @@ export function AcademicReportPanel({
             <button className="btn secondary" type="button" onClick={download}>
               Download academic CSV
             </button>
+            <CenterAssistant key={v.revision} account={account} scope={scope}/>
             <article>
               <h4>Group demand forecast</h4>
               {forecast ? (

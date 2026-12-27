@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyGifts } from "./FamilyGifts";
 import type { PublicBillingOrder } from "@/lib/domain/billing";
 import { displayDateTime } from "@/lib/client/format";
 import { useScopedResource } from "@/features/connections/useScopedResource";
@@ -64,6 +65,9 @@ export function FamilyPasses({
       >
         Refresh gift passes
       </button>
+      {eligible && !error && (
+        <FamilyGifts accountId={accountId} learner={learner} />
+      )}
     </section>
   );
 }

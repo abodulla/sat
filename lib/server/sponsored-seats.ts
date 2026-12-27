@@ -1,4 +1,5 @@
 import "server-only";
+import { giftSimulationEnabled } from "./family-gifts";
 import { randomUUID } from "node:crypto";
 import { kvGet, kvCompareAndSet, kvSetNX } from "./storage";
 import { resolvedAccountRole, type Account } from "./auth/accounts";
@@ -8,6 +9,7 @@ import { retryAtomicUpdate } from "../domain/atomic-update";
 import { ApplicationError } from "./errors";
 import {
   changeSeats,
+  activeSeats,
   initialSeats,
   type SeatLedger,
   type SponsoredSeat,
@@ -16,14 +18,14 @@ import {
 import type { Classroom } from "../academy";
 import { isPrimaryAdminId } from "../domain/admin-access";
 
-const ledgerKey = (center: string) => "center-seats:v1:" + center;
+export const ledgerKey = (center: string) => "center-seats:v1:" + center;
 const hintKey = (id: string) => "sponsor-centers:v1:" + id;
 const valid = (id: unknown): id is string =>
   typeof id === "string" && /^[a-f0-9-]{36}$/i.test(id);
 const denied = () =>
   new ApplicationError("Seat management is unavailable for this account.", 403);
 
-async function enrollment(center: string, roomId: string, learner: string) {
+export async function enrollment(center: string, roomId: string, learner: string) {
   const room = await kvGet<Classroom>("academy-room:" + roomId);
   const member = room?.members.find((m) => m.id === learner);
   const manager = room?.centerManagement;
@@ -41,6 +43,7 @@ async function enrollment(center: string, roomId: string, learner: string) {
   return { management: manager.revision, consent, joined: member.joinedAt };
 }
 async function current(center: string, seat: SponsoredSeat) {
+  if (seat.simulatedUntil !== undefined && !giftSimulationEnabled()) return false;
   const grant = await enrollment(center, seat.classroom, seat.learner);
   return (
     grant?.management === seat.management &&
@@ -61,15 +64,33 @@ export async function sponsoringCenters(learner: string) {
       const sponsor = await kvGet<Account>("user:" + center);
       if (!sponsor || (await resolvedAccountRole(sponsor)) !== "center")
         return null;
-      if (ledger.budget.until <= Date.now()) return null;
+      const end = Math.min(ledger.budget.until, seat.simulatedUntil ?? Infinity);
+      if (end <= Date.now()) return null;
       return {
-        endsAt: new Date(ledger.budget.until).toISOString(),
+        endsAt: new Date(end).toISOString(),
         name: "Sponsored · " + sponsor.name,
         entitlements: ledger.budget.limits,
       };
     }),
   );
   return plans.flatMap((p) => (p ? [p] : []));
+}
+export async function indexSponsorship(center: string, learner: string) {
+  const index = hintKey(learner);
+  await retryAtomicUpdate<string[], void>(
+    () => kvGet<string[]>(index),
+    (old) => {
+      if (old?.includes(center)) return { result: undefined };
+      if ((old?.length ?? 0) >= 40)
+        throw new ApplicationError(
+          "The sponsorship index has reached its limit.",
+          409,
+        );
+      return { result: undefined, next: [...(old ?? []), center] };
+    },
+    (old, next) =>
+      old ? kvCompareAndSet(index, old, next) : kvSetNX(index, next),
+  );
 }
 export async function seatOperations(
   actor: Account,
@@ -110,21 +131,7 @@ export async function seatOperations(
         !(await enrollment(center, classroom, learner))
       )
         throw denied();
-      const index = hintKey(learner);
-      await retryAtomicUpdate<string[], void>(
-        () => kvGet<string[]>(index),
-        (old) => {
-          if (old?.includes(center)) return { result: undefined };
-          if ((old?.length ?? 0) >= 40)
-            throw new ApplicationError(
-              "The sponsorship index has reached its limit.",
-              409,
-            );
-          return { result: undefined, next: [...(old ?? []), center] };
-        },
-        (old, next) =>
-          old ? kvCompareAndSet(index, old, next) : kvSetNX(index, next),
-      );
+      await indexSponsorship(center, learner);
     }
     await retryAtomicUpdate<SeatLedger, void>(
       () => kvGet<SeatLedger>(key),
@@ -154,7 +161,7 @@ export async function seatOperations(
   }
   const ledger = (await kvGet<SeatLedger>(key)) ?? initialSeats();
   const viewer=actor.id;
-  const active = ledger.budget.until > Date.now() ? ledger.seats : [];
+  const active = activeSeats(ledger, Date.now());
   const seats = primary
     ? []
     : await Promise.all(

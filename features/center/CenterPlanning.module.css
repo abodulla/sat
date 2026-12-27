@@ -1,0 +1,63 @@
+.panel {
+  min-width: 0;
+  border-radius: var(--dynamic-radius, 1rem);
+  border: 1px solid
+    var(--dynamic-line, color-mix(in srgb, currentColor 18%, transparent));
+  padding: clamp(0.7rem, 2vw, 1.1rem);
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.panel :is(button, input):focus-visible {
+  outline: 2px solid var(--dynamic-focus, currentColor);
+  outline-offset: 3px;
+}
+.panel :is(button, input, fieldset, article) {
+  white-space: normal;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+}
+.panel fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.panel p,
+.panel button {
+  margin-block: 0.4rem;
+}
+.review {
+  padding: 0.85rem;
+  background: var(
+    --dynamic-accent-soft,
+    color-mix(in srgb, currentColor 6%, transparent)
+  );
+  border-radius: var(--dynamic-radius, 0.85rem);
+  margin-block: 0.7rem;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.8rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+.panel .check input {
+  flex: 0 0 1.15rem;
+  height: 1.15rem;
+  width: 1.15rem;
+}
+.panel :is(input, button) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel button:hover {
+    transform: none;
+  }
+}

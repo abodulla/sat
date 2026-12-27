@@ -601,6 +601,11 @@ function FamilyView({
             <button type="button" className="btn secondary small" onClick={() => navigate("billing")}>
               Review gift orders <ArrowRight size={15} />
             </button>
+            {connected.length > 0 && (
+              <button type="button" className="btn secondary small" onClick={() => navigate("parent-notifications")}>
+                Gift passes and notifications <ArrowRight size={15} />
+              </button>
+            )}
           </section>
           <section className="card family-link-form">
             <div>

@@ -1,0 +1,69 @@
+.panel,
+.panel :is(fieldset, form, label, .summary) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.panel {
+  border-block-start: 1px solid var(--v2-border);
+  padding-block-start: 1rem;
+}
+.panel fieldset {
+  border: 0;
+  padding: 0;
+}
+.panel label {
+  font-weight: 650;
+  gap: 0.35rem;
+}
+.panel :is(input, select, textarea, button) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+.panel :is(input, select, textarea) {
+  inline-size: 100%;
+}
+.panel textarea {
+  resize: vertical;
+}
+.panel button {
+  justify-self: start;
+  white-space: normal;
+  min-height: 44px;
+}
+.panel :focus-visible {
+  outline: 3px solid var(--v2-accent);
+  outline-offset: 2px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.summary {
+  border: 1px solid var(--v2-border);
+  border-radius: 14px;
+  padding: clamp(0.6rem, 3cqi, 1rem);
+  background: var(--v2-subtle);
+}
+:global([data-workspace-variant="dynamic"]) .summary {
+  border-inline-start: 4px solid var(--v2-accent);
+  border-radius: 6px;
+  background: var(--v2-surface);
+}
+@container (min-width: 36rem) {
+  .panel fieldset > form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel * {
+    transition: none;
+    animation: none;
+  }
+}

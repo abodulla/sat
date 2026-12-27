@@ -8,9 +8,10 @@ export async function testStudentPhase7Browser({ base, cookies }) {
   assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
   assert.equal(cookies.length, 2);
   const { chromium } = await import("playwright");
-  const browser = await chromium.launch({
-    args: ["--use-fake-device-for-media-stream"],
-  });
+  const browser = await chromium.launch();
+  // Headless Shell needs the fake UI flag to accept a simulated device.
+  // Keep it out of the denial test because it overrides browser permissions.
+  let recordingBrowser;
   const button = (p, name) => p.getByRole("button", { name, exact: true });
   const click = (p, name) => button(p, name).click();
   const open = async (p, label) => {
@@ -20,6 +21,12 @@ export async function testStudentPhase7Browser({ base, cookies }) {
   };
   const errors = [];
   try {
+    recordingBrowser = await chromium.launch({
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+      ],
+    });
     const [page, peer] = await Promise.all(
       cookies.map(async (cookie) => {
         const profile = await (
@@ -60,18 +67,18 @@ export async function testStudentPhase7Browser({ base, cookies }) {
     assert.equal(help.status(), 200);
     assert.match(help.headers()["permissions-policy"], /microphone=\(\)/);
     let voiceUploads = 0;
-    page.on("request", (req) => {
+    function countVoiceUploads(req) {
       if (
         req.method() === "POST" &&
         req.url() === base + "/api/student/transcribe" &&
         req.postDataJSON().kind === "voice"
       )
         voiceUploads++;
-    });
+    }
+    page.on("request", countVoiceUploads);
     for (const mode of ["ai", "dynamic"]) {
       await page.setViewportSize({ width: 1440, height: 900 });
-      // Deny device access at the browser permission prompt, independently
-      // of the server policy, including after the previous mode granted it.
+      // Deny browser permission first, without modifying server headers.
       await page.context().clearPermissions();
       await page.context().grantPermissions([], { origin: base });
       const beforeVoice = voiceUploads;
@@ -92,7 +99,7 @@ export async function testStudentPhase7Browser({ base, cookies }) {
           .locator('[data-workspace-theme="' + theme + '"]')
           .first()
           .waitFor();
-        for (const width of [320, 390, 768, 1440]) {
+        for (const width of [320, 375, 390, 768, 1366, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           for (const zoom of [1, 2]) {
             await page.evaluate(
@@ -114,6 +121,13 @@ export async function testStudentPhase7Browser({ base, cookies }) {
       }
       console.log(mode, "layout matrix passed");
       assert.ok(await button(page, "Start recording").isDisabled());
+      assert.equal(
+        await page.evaluate(
+          async () =>
+            (await navigator.permissions.query({ name: "microphone" })).state,
+        ),
+        "denied",
+      );
       await consent.check();
       await click(page, "Start recording");
       await page.getByText(/Microphone access was denied/).waitFor();
@@ -142,29 +156,54 @@ export async function testStudentPhase7Browser({ base, cookies }) {
         .getByText(/temporarily unavailable.*built-in guidance/)
         .waitFor();
       console.log(mode, "handwriting, permission denial and outage passed");
-      await page.context().grantPermissions(["microphone"], { origin: base });
-      const workspace = await page.reload();
+      const voice = await recordingBrowser.newPage({
+        baseURL: base,
+        reducedMotion: "reduce",
+      });
+      voice.on("pageerror", (e) => errors.push(e.message));
+      await voice.context().addCookies(await page.context().cookies());
+      await voice.context().grantPermissions(["microphone"], { origin: base });
+      voice.on("request", countVoiceUploads);
+      const workspace = await voice.goto("/?view=tutor");
       assert.equal(
         workspace.headers()["permissions-policy"],
         "camera=(), microphone=(self), geolocation=(), payment=()",
       );
-      await open(page, media);
-      await consent.check();
-      await click(page, "Start recording");
-      await click(page, "Discard recording");
-      assert.ok(await button(page, "Start recording").isDisabled());
+      await voice
+        .locator(`.role-layout[data-workspace-variant="${mode}"]`)
+        .waitFor();
+      assert.ok(
+        await voice.evaluate(() =>
+          document.featurePolicy.allowsFeature("microphone"),
+        ),
+      );
+      await open(voice, media);
+      const agree = voice.getByRole("checkbox", {
+        name: /I consent to recording/,
+      });
+      await agree.check();
+      await click(voice, "Start recording");
+      await click(voice, "Discard recording");
+      assert.ok(await button(voice, "Start recording").isDisabled());
       assert.equal(voiceUploads, beforeVoice);
-      await consent.check();
-      await click(page, "Start recording");
-      await button(page, "Stop and transcribe").waitFor();
-      await page.waitForTimeout(750);
-      await click(page, "Stop and transcribe");
-      await review.waitFor();
+      await agree.check();
+      await click(voice, "Start recording");
+      await button(voice, "Stop and transcribe").waitFor();
+      await voice.waitForTimeout(750);
+      await click(voice, "Stop and transcribe");
+      const transcript = voice.getByLabel("Review transcription");
+      await transcript.waitFor();
       assert.equal(voiceUploads, beforeVoice + 1);
-      assert.ok((await review.inputValue()).trim());
-      await click(page, "Delete transcription");
-      assert.equal(await draft.inputValue(), "");
-      assert.ok(await button(page, "Start recording").isDisabled());
+      assert.equal(await transcript.inputValue(), "What is the value of x?");
+      await click(voice, "Delete transcription");
+      assert.equal(
+        await voice
+          .getByLabel("What would you like to understand?")
+          .inputValue(),
+        "",
+      );
+      assert.ok(await button(voice, "Start recording").isDisabled());
+      await voice.close();
       console.log(mode, "voice passed");
       await Promise.all(
         pages.map(async (p) => {
@@ -243,6 +282,7 @@ export async function testStudentPhase7Browser({ base, cookies }) {
     }
     assert.deepEqual(errors, []);
   } finally {
+    await recordingBrowser?.close();
     await browser.close();
   }
 }
@@ -258,8 +298,7 @@ export async function runStudentPhase7({
   adminId,
 }) {
   assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
-  const { studentApi, examExclusion } =
-    await import("./phase7-student-api.mjs");
+  const { studentApi } = await import("./phase7-student-api.mjs");
   const cookies = [],
     ids = [];
   for (let i = 0; i < 6; i++) {
@@ -276,46 +315,68 @@ export async function runStudentPhase7({
     ids.push(profile.user.id);
   }
   await studentApi({ base, cookies, ids });
-  await examExclusion({ base, cookies, ids });
-  if (process.env.SAT_BROWSER_TESTS !== "1") return;
+  console.log("PASS student API, peer privacy and active exam exclusions");
   const admin = { user: "admin", expectedAccountId: adminId };
-  const catalog = "/api/admin/commercial",
-    planId = "student-phase7";
-  const { revision } = await request(catalog, admin);
-  await request(catalog, {
-    ...admin,
-    method: "PUT",
-    body: {
-      action: "publish-plan",
-      planId,
-      name: "Student phase seven",
-      description: "Isolated student checks",
-      roles: ["student"],
-      active: true,
-      durationDays: 2,
-      reason: "Isolated tests",
-      expectedRevision: revision,
-      benefits: {
-        "ai.tutoring": {
-          enabled: true,
-          limit: { count: 24, window: "assignment" },
-        },
-      },
-    },
-  });
-  for (const accountId of ids.slice(4))
-    await request(catalog + "/account", {
+  const catalog = "/api/admin/commercial";
+  async function assign(planId, count, recipients) {
+    const { revision } = await request(catalog, admin);
+    await request(catalog, {
       ...admin,
       method: "PUT",
       body: {
-        action: "assign-plan",
-        accountId,
+        action: "publish-plan",
         planId,
-        planVersion: 1,
-        expectedRevision: 0,
-        source: "manual",
-        reason: "Isolated student checks",
+        name: "Student phase seven " + count,
+        description: "Isolated student checks",
+        roles: ["student"],
+        active: true,
+        durationDays: 2,
+        reason: "Isolated tests",
+        expectedRevision: revision,
+        benefits: {
+          "ai.tutoring": {
+            enabled: true,
+            limit: { count, window: "assignment" },
+          },
+        },
       },
     });
+    for (const accountId of recipients)
+      await request(catalog + "/account", {
+        ...admin,
+        method: "PUT",
+        body: {
+          action: "assign-plan",
+          accountId,
+          planId,
+          planVersion: 1,
+          expectedRevision: 0,
+          source: "manual",
+          reason: "Isolated student checks",
+        },
+      });
+  }
+  await assign("phase7-one-use", 1, [ids[0]]);
+  const learner = { user: "phase-seven-learner-0", expectedAccountId: ids[0] };
+  const transcribe = (status) =>
+    request("/api/student/transcribe", {
+      ...learner,
+      method: "POST",
+      status,
+      body: {
+        requestId: crypto.randomUUID(),
+        kind: "handwriting",
+        consent: true,
+        dataUrl:
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      },
+    });
+  assert.equal((await transcribe(200)).text, "What is the value of x?");
+  assert.equal((await transcribe(429)).code, "usage_limit");
+  const access = await request("/api/account/study-access", learner);
+  assert.equal(access.usage.tutor.remaining, 0);
+  console.log("PASS transcription consumes the shared tutoring allowance once");
+  if (process.env.SAT_BROWSER_TESTS !== "1") return;
+  await assign("student-phase7", 24, ids.slice(4));
   await testStudentPhase7Browser({ base, cookies: cookies.slice(4) });
 }

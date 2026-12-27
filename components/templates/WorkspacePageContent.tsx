@@ -180,7 +180,7 @@ export function WorkspacePageContent({
       {/* DASHBOARDS */}
       {accountId&&accountRole==="instructor"&&page==="instructor-lessons"&&<ReviewedDraft key={"teaching-drafts:"+accountId} accountId={accountId} kind="lesson"/>}
       {accountId&&accountRole==="admin"&&page==="admin-analytics"&&<ReviewedDraft key={"quality-drafts:"+accountId} accountId={accountId} kind="quality"/>}
-      {accountRole === "admin" && accountId && page === "help" && (
+      {accountId && page === "help" && (
         <ServiceBulletin key={"service-status:" + accountId} accountId={accountId} />
       )}
       {page === "help" && (

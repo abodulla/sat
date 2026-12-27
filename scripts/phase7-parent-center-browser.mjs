@@ -16,6 +16,7 @@ async function layout(page, name, control) {
       .waitFor();
     for (const [width, zoom = 1] of [
       [320],
+      [375],
       [390],
       [768],
       [1366],

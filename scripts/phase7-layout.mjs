@@ -74,6 +74,19 @@ export async function checkLayout(page, name, control) {
 }
 
 export async function checkHelp({ open, call }) {
+  // Compare the visible feed with the authorized projection for each audience.
+  for (const user of ["center", "student"]) {
+    const { updates, notices } = await call(user, "/api/service-status");
+    assert.equal(notices.length, user === "center" ? 1 : 0);
+    const help = await open(user, "help");
+    const panel = help.getByRole("region", {
+      name: "Service status",
+      exact: true,
+    });
+    const messages = [...updates, ...notices].map((row) => row.message);
+    await panel.getByText(messages[0], { exact: true }).first().waitFor();
+    assert.deepEqual(await panel.locator("li p").allTextContents(), messages);
+  }
   const feed = await call("admin", "/api/service-status");
   const page = await open("admin", "help");
   const region = page.getByRole("region", {

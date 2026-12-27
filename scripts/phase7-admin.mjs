@@ -281,7 +281,8 @@ async function run(mode) {
           emailVerifiedAt: createdAt,
           preferredExam: "sat",
           passwordHash: await makePasswordHash(password),
-          roleExperiences: { admin: mode },
+          workspaceExperience: mode,
+          roleExperiences: { admin: mode, center: mode },
         }),
       );
       const result = await call(user, "/api/auth/login", { email, password });

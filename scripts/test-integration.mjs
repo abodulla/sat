@@ -17,7 +17,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 let interruptedAcademicWrite;
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -229,9 +229,26 @@ const modelFixture = createServer(async (req,res)=>{
     assert.equal(req.headers.authorization,"Bearer isolated-fixture-only");
     let raw="";
     for await(const chunk of req)raw+=chunk;
-    assert.ok(raw.length<35_000);
+    // Only the isolated transcription request may contain a media attachment.
+    assert.ok(raw.length < 2_900_000);
     const payload=JSON.parse(raw);
     assert.equal(payload.messages[0].role, "system");
+    if (suite === "--phase-7" && Array.isArray(payload.messages[1]?.content)) {
+      assert.equal(payload.model, "sat-fixture-tutor");
+      assert.equal(payload.store, false);
+      assert.match(payload.messages[0].content, /^Transcribe only the English question/);
+      const [media] = payload.messages[1].content;
+      if (media.type === "input_audio") {
+        assert.ok(media.input_audio.data.length > 0);
+      } else {
+        assert.equal(media.type, "image_url");
+        assert.match(media.image_url.url, /^data:image\/(png|jpeg);base64,/);
+      }
+      res.writeHead(200, {"content-type": "application/json"});
+      res.end(JSON.stringify({choices: [{message: {content: "What is the value of x?"}}]}));
+      return;
+    }
+    assert.ok(raw.length<35_000);
     assert.match(payload.messages[0].content, /Respond only in English/);
     if(payload.model==="sat-fixture-tutor"){
       if(payload.messages[0].content.startsWith("SAT Studio draft for human review.")){
@@ -417,7 +434,8 @@ const app = spawn(
       SAT_TRUST_PROXY_HEADERS: "1",
       INSTRUCTOR_INVITE_CODE: "integration-instructor-invitation",
       SAT_ADMIN_ACCOUNT_IDS: adminId,
-      SAT_STUDENT_CHAT_ENABLED:"1", SAT_CHAT_MODERATION_CONFIRMED:"1", SAT_CHAT_MODERATOR_IDS:adminId,
+      SAT_STUDENT_CHAT_ENABLED: suite === "--phase-7" ? "0" : "1",
+      SAT_CHAT_MODERATION_CONFIRMED:"1", SAT_CHAT_MODERATOR_IDS:adminId,
     },
     stdio: ["ignore", "pipe", "pipe"],
   },
@@ -4410,7 +4428,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6"].includes(suite)) {
+  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4418,6 +4436,25 @@ try {
     });
   } else {
     await runCore();
+  }
+  if (suite === "--phase-7") {
+    const context = {
+      request, registerAccount, base, cookieJars, values, storagePrefix, adminId,
+      interrupt: (key) => { interruptedAcademicWrite = storagePrefix + key; },
+    };
+    for (const path of ["/?view=tutor", "/help", "/api/health"]) {
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200);
+      const microphone = path === "/?view=tutor" ? "self" : "";
+      assert.equal(response.headers.get("permissions-policy"),
+        `camera=(), microphone=(${microphone}), geolocation=(), payment=()`);
+      await response.body?.cancel();
+    }
+    await (await import("./test-student-phase7-browser.mjs")).runStudentPhase7(context);
+    // The workshop drafts cite the corrected submissions from this class.
+    await (await import("./phase6-teaching.mjs")).runTeaching(context);
+    await (await import("./phase7-instructor.mjs")).runInstructor(context);
+    await (await import("./phase7-parent-center.mjs")).verifyParentCenter(context);
   }
   if (["--all","--core","--phase-6"].includes(suite)) {
     await (await import("./phase6-academic.mjs")).runAcademic({
@@ -4469,4 +4506,18 @@ try {
   await new Promise((resolve) => modelFixture.close(resolve));
   await new Promise((resolve) => emailFixture.close(resolve));
   await paymobFixture.close();
+}
+
+// Start with clean accounts and counters. The administrator suite owns a
+// separate restartable server for outage, recovery and persistence checks.
+async function runIsolated(...args) {
+  const worker = spawn(process.execPath, args, { stdio: "inherit" });
+  const [code, signal] = await once(worker, "exit");
+  assert.equal(code, 0, `Phase 7 worker failed: ${signal ?? code}`);
+}
+if (suite === "--all" || suite === "--core") {
+  await runIsolated(process.argv[1], "--phase-7");
+} else if (suite === "--phase-7") {
+  await runIsolated("--experimental-strip-types", "scripts/phase7-admin.mjs");
+  console.log("PASS Phase 7 integration across all five workspaces");
 }

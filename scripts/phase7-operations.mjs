@@ -113,10 +113,20 @@ export async function api({ call, ids, values, storagePrefix }) {
     .filter((k) => k.startsWith(storagePrefix))
     .sort();
   await change({ action: "rehearse", isolated: false }, "admin", 400);
-  await change({ action: "rehearse", isolated: true });
+  const drill = cmd({ action: "rehearse", isolated: true });
+  await call("student", route, drill, 403);
+  await call("admin", route, drill, 409, "POST", { "x-sat-account": ids.student });
+  assert.equal((await read()).revision, state.revision);
+  state = await call("admin", route, drill);
+  const replay = await call("admin", route, drill);
+  assert.equal(replay.revision, state.revision);
+  assert.equal(replay.rehearsals.length, 1);
+  assert.deepEqual(replay.rehearsals, state.rehearsals);
+  await call("admin", route, { ...drill, id: randomUUID() }, 409);
   assert.ok(
     state.rehearsals[0].rollbackVerified && state.rehearsals[0].staleRejected,
   );
+  assert.ok(Number.isInteger(state.rehearsals[0].elapsedMs));
   const extra = [...values.keys()].filter(
     (k) => !before.includes(k) && !k.includes("isolated-rehearsal"),
   );
@@ -242,5 +252,6 @@ export async function browser({ open, checkLayout, call }) {
   await recovery
     .getByText("Verified rehearsals (2)", { exact: true })
     .waitFor();
+  await recovery.getByText(/Verified in \d+ ms. Duplicate restore rejected/).first().waitFor();
   await checkLayout(backup, "recovery", run);
 }

@@ -266,6 +266,10 @@ export async function verifyParentCenter(ctx) {
     }
     Object.assign(check, { rooms, names });
     await familyWithdrawal(check, exercise && browser);
+    if (exercise) {
+      const { familyFilters } = await import("./test-role-ui.mjs");
+      await exercise({ ...ctx, ...check }, familyFilters);
+    }
     await verifyCenter(check, exercise && browser);
     assert.deepEqual(await history(), saved);
     await call(first, links, {

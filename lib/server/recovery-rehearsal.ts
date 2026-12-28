@@ -21,6 +21,7 @@ import type { Rehearsal } from "../domain/service-operations.ts";
 /** No caller-specified data, paths, provider stores or delivery adapters. The
  * only result outside the disposable directories is a summary of checks. */
 export async function recoveryRehearsal(at: string): Promise<Rehearsal> {
+  const started = performance.now();
   const directory = await mkdtemp(join(tmpdir(), "sat-rehearsal-"));
   try {
     const source = new LocalFileStore(join(directory, "source"));
@@ -45,6 +46,7 @@ export async function recoveryRehearsal(at: string): Promise<Rehearsal> {
       practices: [attempt("old"), attempt("shared")],
     });
     const snapshot = {
+      version: 1,
       date,
       savedAt: at,
       data: older,
@@ -92,6 +94,9 @@ export async function recoveryRehearsal(at: string): Promise<Rehearsal> {
       throw Error("Isolated restore failed.");
     const reopened = destination();
     const saved = await reopened.get<Data>("progress");
+    // A replay after a lost acknowledgement must not claim a second write.
+    if (await reopened.compareAndSet("progress", original, restored))
+      throw Error("Duplicate restore accepted.");
     const records = new Set(saved?.practices.map((row) => row.id));
     const retained = original.practices.filter((row) =>
       records.has(row.id),
@@ -135,6 +140,7 @@ export async function recoveryRehearsal(at: string): Promise<Rehearsal> {
       restored: records.size - retained,
       retained,
       denied: 1,
+      elapsedMs: Math.ceil(performance.now() - started),
       rollbackVerified,
       staleRejected,
     };

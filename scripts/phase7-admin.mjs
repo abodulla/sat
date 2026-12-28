@@ -413,6 +413,10 @@ async function run(mode) {
         await exercise(
           { ...context, checkLayout },
           async function administrator(ctx) {
+            if (scope === "operations") {
+              const { adminRoleReview } = await import("./test-role-ui.mjs");
+              await adminRoleReview(ctx);
+            }
             await suite.browser(ctx);
             if (scope === "operations") await checkHelp(ctx);
           },

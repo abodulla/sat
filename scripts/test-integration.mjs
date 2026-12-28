@@ -12,12 +12,21 @@ import { testCompletionIntegration } from "./test-completion-integration.mjs";
 import { testCenterIntegration } from "./test-center-integration.mjs";
 import { testProfileIntegration } from "./test-profile-integration.mjs";
 
-// With no flags the local command still runs the entire suite in order.
-// CI starts two processes against the same build. Each process owns its own
+// Mirror CI locally against the read-only production build. Each worker owns its own
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 let interruptedAcademicWrite;
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7", "--phase-8-ui"].includes(suite), "Unknown integration suite: " + suite);
+
+if (suite === "--all") {
+  // Wait for both workers even on failure so teardown and diagnostics finish.
+  const results = await Promise.allSettled(["--core", "--phase-2"].map(
+    worker => runIsolated(process.argv[1], worker),
+  ));
+  for (const result of results) if (result.status === "rejected") throw result.reason;
+  console.log("PASS combined integration");
+  process.exit(0);
+}
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -56,7 +65,9 @@ let failNextExamWrite = false;
 let failNextExamHistoryWrite = false;
 let failStorageHealth = false;
 const subscribers = new Map();
+let activeStore = { values, expirations };
 const fixture = createServer(async (req, res) => {
+  const { values, expirations } = activeStore;
   try {
     if (req.url.startsWith("/subscribe/")) {
       assert.equal(req.method, "POST");
@@ -1679,6 +1690,21 @@ async function runCore() {
   // the exact current revision. Restore must remain idempotent and preserve
   // the original historical snapshot for later inspection.
   const currentBeforeRestore=await request("/api/workspace",{user:"student"});
+  const recoveryRequest = {method:"POST",user:"student",body:{
+    date:backupDate,expectedRevision:currentBeforeRestore.revision,
+    expectedBackupRevision:snapshot.backup.revision}};
+  assert.equal(snapshot.backup.version,1);
+  // A checkpoint written before an interrupted CAS must not become an
+  // undo option when an ordinary edit later reaches the same content.
+  failNextWorkspaceWrite=true;
+  await request("/api/workspace/backups",{...recoveryRequest,status:503});
+  assert.deepEqual(await request("/api/workspace",{user:"student"}),currentBeforeRestore);
+  const match=await request("/api/workspace",{method:"PUT",user:"student",
+    body:{data:snapshot.backup.data,expectedRevision:currentBeforeRestore.revision}});
+  assert.equal((await request("/api/workspace/backups",{user:"student"})).rollback,undefined);
+  await request("/api/workspace/backups",{...recoveryRequest,status:409});
+  await request("/api/workspace",{method:"PUT",user:"student",
+    body:{data:later,expectedRevision:match.revision}});
   const restoredFromDaily=await request("/api/workspace/backups",{
     method:"POST",user:"student",
     body:{date:backupDate,expectedRevision:currentBeforeRestore.revision,
@@ -1695,6 +1721,9 @@ async function runCore() {
   // Return to a later target so the existing multi-device conflict assertions
   // still run against the same state and revisions.
   const afterRestore=await request("/api/workspace",{user:"student"});
+  assert.ok(!("restoreNonce" in afterRestore.data));
+  assert.notEqual(afterRestore.revision,match.revision);
+  assert.ok((await request("/api/workspace/backups",{user:"student"})).rollback);
   const restoredForward=await request("/api/workspace",{
     method:"PUT",user:"student",
     body:{data:later,expectedRevision:afterRestore.revision},
@@ -4120,6 +4149,12 @@ async function runCore() {
   });
   const billingFixtures = await testBillingIntegration({ request, registerAccount, paymob: paymobFixture, base });
   const centerFixtures = await testCenterIntegration({base,cookieJars, values, storagePrefix, request, registerAccount, legacyRoomId: room.id });
+  await (await import("./phase8-recovery.mjs")).verifyRecovery({
+    request, cookieJars, source: activeStore, room, managed: centerFixtures,
+    activate: store => { activeStore = store; },
+    outbound: () => [emailMessages.length, modelRequests.length,
+      paymobFixture.intentions.size, paymobFixture.transactions.size],
+  });
   await (await import("./test-phase-1d.mjs")).testPhase1D({request,base,cookieJars,adminEmail,adminPassword,registerAccount,centerFixtures,waitForAccountMail,emailMessages});
   await request("/api/center/classrooms/"+centerFixtures.roomId,{user:"center",status:403});
   assert.ok(!JSON.stringify(await request("/api/center/classrooms",{user:"center"})).includes(centerFixtures.roomId));
@@ -4428,7 +4463,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7"].includes(suite)) {
+  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7","--phase-8-ui"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4436,6 +4471,10 @@ try {
     });
   } else {
     await runCore();
+  }
+  if (suite === "--phase-8-ui") {
+    await runIsolated("scripts/test-public-ui.mjs", base);
+    await (await import("./phase8-ui.mjs")).verifyUI({base, cookieJars, request, registerAccount});
   }
   if (suite === "--phase-7") {
     const context = {
@@ -4456,13 +4495,13 @@ try {
     await (await import("./phase7-instructor.mjs")).runInstructor(context);
     await (await import("./phase7-parent-center.mjs")).verifyParentCenter(context);
   }
-  if (["--all","--core","--phase-6"].includes(suite)) {
+  if (["--core","--phase-6"].includes(suite)) {
     await (await import("./phase6-academic.mjs")).runAcademic({
       request, registerAccount, base, cookieJars, values, storagePrefix,
       interrupt: (key) => { interruptedAcademicWrite = storagePrefix + key; },
     });
   }
-  if (["--all", "--core", "--phase-5"].includes(suite)) {
+  if (["--core", "--phase-5"].includes(suite)) {
     const phase5 = { request, registerAccount, base, cookieJars, values, storagePrefix, gate:holdFamilyDelivery, emailMessages };
     await (await import("./phase5-center.mjs")).verifyCenter(phase5);
     await (await import("./phase5-family.mjs")).verifyFamily(phase5);
@@ -4476,13 +4515,13 @@ try {
       await verifyRoleOnboarding({ base, registerAccount, request, cookieFor: user => cookieJars.get(user) });
     }
   }
-  if (suite === "--all" || suite === "--phase-2") {
+  if (suite === "--phase-2") {
     await (await import("./test-phase-2.mjs")).testPhase2({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   }
-  if (["--all","--phase-2","--phase-3"].includes(suite)) {
+  if (["--phase-2","--phase-3"].includes(suite)) {
     await (await import("./test-phase-3.mjs")).testPhase3({request,registerAccount,base,cookieJars});
   }
-  if (["--phase-4","--phase-2","--all"].includes(suite)) {
+  if (["--phase-4","--phase-2"].includes(suite)) {
     await (await import("./test-phase-4.mjs")).testPhase4({request,fileRequest,registerAccount,base,cookieJars,values,storagePrefix});
   }
 } catch (error) {
@@ -4513,11 +4552,15 @@ try {
 async function runIsolated(...args) {
   const worker = spawn(process.execPath, args, { stdio: "inherit" });
   const [code, signal] = await once(worker, "exit");
-  assert.equal(code, 0, `Phase 7 worker failed: ${signal ?? code}`);
+  assert.equal(code, 0, `Worker ${args[0] === process.argv[1] ? args[1] : args[0]} failed: ${signal ?? code}`);
 }
-if (suite === "--all" || suite === "--core") {
+if (suite === "--core") {
   await runIsolated(process.argv[1], "--phase-7");
 } else if (suite === "--phase-7") {
   await runIsolated("--experimental-strip-types", "scripts/phase7-admin.mjs");
   console.log("PASS Phase 7 integration across all five workspaces");
+}
+
+if (process.env.SAT_BROWSER_TESTS === "1" && suite === "--phase-2") {
+  await runIsolated(process.argv[1], "--phase-8-ui");
 }

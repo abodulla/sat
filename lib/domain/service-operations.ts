@@ -75,6 +75,7 @@ export type Rehearsal = {
   restored: number;
   retained: number;
   denied: number;
+  elapsedMs?: number;
   rollbackVerified: boolean;
   staleRejected: boolean;
 };

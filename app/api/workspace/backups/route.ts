@@ -1,6 +1,5 @@
 import { kvGet,kvSet } from "@/lib/server/storage";
-import { accountWorkspaceRevision,workspaceRevision } from "@/lib/domain/workspace-revisions";
-import {pruneMockExamHistory} from "@/lib/domain/mock-exams";
+import { workspaceRevision } from "@/lib/domain/workspace-revisions";
 import type {Data} from "@/lib/domain/types";
 import { NextRequest } from "next/server";
 import { loggedInAccount } from "@/lib/cloud";
@@ -109,13 +108,12 @@ export async function POST(req: NextRequest) {
     // No capabilities, consents or account records are part of this checkpoint.
     // A failed checkpoint write aborts the restore. Lookup is bound to the
     // resulting revision, so a subsequent save prevents an unsafe rollback.
-    const after=accountWorkspaceRevision(user.id,restored.mockExams?
-      {...restored,mockExams:pruneMockExamHistory(restored.mockExams)}:restored);
-    if(after!==current.revision)
-      await kvSet(rollbackKey(user.id,after),{before:current.data,after,
-        checksum:workspaceRevision(current.data),expiresAt:Date.now()+86400000},86400);
     const revision=await saveWorkspaceVersioned(
-      user.id,restored,input.expectedRevision,
+      user.id,restored,input.expectedRevision,undefined,
+      async after => {
+        await kvSet(rollbackKey(user.id,after),{before:current.data,after,
+          checksum:workspaceRevision(current.data),expiresAt:Date.now()+86400000},86400);
+      },
     );
     return json({ok:true,data:restored,revision,restoredDate:snapshot.date});
   } catch(error) {

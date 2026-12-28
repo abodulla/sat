@@ -196,7 +196,7 @@ export function CloudBackupPanel({
         )}
       </div>
       <p className="cloud-backups__warning" role="note">
-        Restoring replaces your current SAT scores, practice, study tasks and other saved progress with the historical snapshot. Download your current JSON backup first if you want to keep anything newer. These versions cannot be merged. Completed exams remain in your account history.
+        Restoring replaces your recorded scores, study tasks and preferences with the snapshot. Download your current JSON backup first to keep a copy of newer edits. Completed practice attempts and exam history stay in your account.
       </p>
       {blocked&&<p className="notice" role="status">
         {data.activeExam?"Finish your active SAT exam before restoring progress."

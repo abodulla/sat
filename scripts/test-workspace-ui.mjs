@@ -6,6 +6,32 @@ import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 const destinations = { student: 24, instructor: 14, admin: 16, parent: 9, center: 10 };
 const desktop = { width: 1366, height: 880 };
 
+// Run on a signed-in overview in either layout. Cross the breakpoint in
+// both directions while keyboard focus is inside and outside navigation.
+export async function testNavigationReflow(page) {
+  assert.equal(new URL(page.url()).hostname, "127.0.0.1");
+  const resize = width => page.setViewportSize({ width, height: 720 });
+  const focused = id => page.waitForFunction(expected =>
+    document.activeElement?.id === expected && document.activeElement.getClientRects().length > 0, id);
+  const mobile = "workspace-mobile-toggle";
+  const wide = "workspace-desktop-toggle";
+  await resize(320);
+  await page.locator("#" + mobile).press("Enter");
+  await page.waitForFunction(() => document.activeElement?.closest('#workspace-navigation[role="dialog"]'));
+  await resize(781);
+  await focused(wide);
+  assert.equal(await page.locator("#workspace-navigation").getAttribute("aria-modal"), null);
+  assert.equal(await page.locator(".role-layout > .main").evaluate(el => el.inert), false);
+  await resize(780);
+  await focused(mobile);
+  await resize(1024);
+  await focused(wide);
+  const trigger = page.locator(".command-trigger");
+  await trigger.focus();
+  await resize(320);
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
+}
+
 async function checkQuickNavigation(page) {
   const trigger = page.locator(".command-trigger");
   const dialog = page.getByRole("dialog", { name: "Quick navigation" });
@@ -58,7 +84,7 @@ export async function testWorkspaceUI(page, role, mode, theme, inspect) {
   await page.reload();
   await active.waitFor();
   await page.locator(`.role-layout[data-workspace-theme="${theme}"]`).waitFor();
-  await page.setViewportSize({ width: 320, height: 720 });
+  await testNavigationReflow(page);
   const toggle = page.locator("#workspace-mobile-toggle");
   await toggle.press("Enter");
   const drawer = page.locator('#workspace-navigation[role="dialog"]');
@@ -86,10 +112,15 @@ export async function testWorkspaceUI(page, role, mode, theme, inspect) {
     await inspect?.(page, id);
     for (const width of [320, 360, 390, 683, 768, 1024, 1920, desktop.width]) {
       await page.setViewportSize({ width, height: width === 683 ? desktop.height / 2 : desktop.height });
-      const overflow = await main.evaluate(el => Math.max(
-        document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth,
-      ));
-      assert.ok(overflow <= 2, `${role} ${mode} ${theme} ${id} at ${width}px overflows by ${overflow}px`);
+      const { overflow, mobile, wide } = await main.evaluate(el => ({
+        overflow: Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth),
+        mobile: !!document.getElementById("workspace-mobile-toggle")?.getClientRects().length,
+        wide: !!document.getElementById("workspace-desktop-toggle")?.getClientRects().length,
+      }));
+      const screen = `${role} ${mode} ${theme} ${id} at ${width}px`;
+      assert.ok(overflow <= 2, `${screen} overflows by ${overflow}px`);
+      assert.equal(mobile, width <= 780, screen + " mobile navigation");
+      assert.equal(wide, width > 780, screen + " desktop navigation");
     }
   }
   assert.ok(seen.has("help") && seen.has("settings") && seen.has("dashboard"));

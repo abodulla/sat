@@ -50,6 +50,11 @@
   padding-inline: 1em;
   border-inline-start: 3px solid var(--v2-accent);
 }
+/* Students book existing slots without the scheduling form. An unused
+   query container here can leave WebKit's header in its phone layout. */
+:global(.role-layout.role-student) .meetings {
+  container-type: normal;
+}
 .meetings :is(form, details, label, input, select, button) {
   min-width: 0;
   max-width: 100%;

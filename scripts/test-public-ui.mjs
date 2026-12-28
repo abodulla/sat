@@ -9,6 +9,20 @@ assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 320, height: 640 } });
+  // The loader restores dark mode before the account header mounts. Capture
+  // its first frame, before waiting for fonts or retrying a locator.
+  await page.addInitScript(() => {
+    if (!location.search.includes("entry=")) return;
+    const observer = new MutationObserver(() => {
+      const toggle = document.querySelector(".platinum-auth-header-actions .public-theme-toggle");
+      if (!toggle) return;
+      observer.disconnect();
+      requestAnimationFrame(() => {
+        window.initialThemeButton = [document.documentElement.dataset.publicTheme, toggle.getAttribute("aria-label")];
+      });
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
   const artwork = new Set();
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
@@ -33,6 +47,13 @@ try {
     const response = await page.goto(new URL(path, base).href);
     assert.equal(response.status(), 200, path);
     await page.locator("main h1").waitFor();
+    if (path.startsWith("/?entry=")) {
+      // Each preceding screen finishes in dark mode.
+      await page.waitForFunction(() => !!window.initialThemeButton);
+      assert.deepEqual(await page.evaluate(() => window.initialThemeButton), ["dark", "Switch to light mode"], path);
+      await page.locator(".public-theme-toggle").click();
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.publicTheme), "light", path);
+    }
     await page.evaluate(() => document.fonts.ready);
     const authArt = page.locator(".auth-showcase img,.auth-graduation img");
     if (path === "/?entry=register" || path === "/?entry=login") {

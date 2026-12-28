@@ -1,7 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 type PublicTheme = "light" | "dark";
 const STORAGE_KEY = "sat-studio-public-theme";
@@ -19,7 +19,9 @@ function readPreference(): PublicTheme | null {
 export function PublicThemeToggle() {
   const [theme, setTheme] = useState<PublicTheme>("light");
 
-  useEffect(() => {
+  // The page loader may already have applied a saved dark theme. Match the
+  // button's label and action to that theme before the first visible frame.
+  useLayoutEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
       const saved = readPreference();

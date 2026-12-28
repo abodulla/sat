@@ -47,7 +47,42 @@ All 292 workspace navigation cases exercised 320, 360, 390, 768, 1024, 1366 and 
 - The shared WCAG 2.0, 2.1 and 2.2 A/AA tag scan used axe-core 4.14.1. Public and account entry pages plus the online offline-practice redirect were scanned at 320 px dark and 1366 px light. The role sweep scanned all 73 destinations in each theme and layout at desktop width.
 - The one rule reported by the workspace scan was label-content-name-mismatch on all seven weekly agenda buttons in each configuration. The accessible name now begins with the visible text. Explicit whitespace separates the weekday, date, counts and minutes even when grid styling supplies the visual separation. The final production build passed `testWeeklyAgenda(page)` at all eight widths and returned zero axe violations on the planner at 320 and 1366 px in both modes and themes. The other 288 workspace cases had no axe violations in the main sweep.
 - The automated checks included keyboard navigation, focus restoration, accessible names, contrast rules, motion preferences and target sizing. The dedicated role suites also exercised CSS zoom at 200%. Screenshot sampling included 320 px layouts in each theme and mode. The public menu now dismisses when the user taps a non-focusable surface outside it.
-- These are local browser checks. Physical touch devices, native browser zoom, screen reader speech and gesture behavior, forced colors and cross-engine rendering still need a human review. Automated results do not establish WCAG conformance.
+- These are local browser checks. Physical touch devices, screen reader speech and gesture behavior, forced colors and Safari on macOS and iOS still need a human review. Automated results do not establish WCAG conformance.
+
+## Firefox and WebKit follow-up
+
+The cross-browser review started at `fc65420d21289b1a3d75c1ab704c5eeb9805a41d`. Each engine used a separate production build fixture on loopback, with disposable accounts, approved staff roles and no live services. The checks used Firefox ESR 153.5.1 through WebDriver BiDi and WebKitGTK 2.52.6 through an ephemeral GTK WebView with native key input. Playwright's browser download hosts were blocked. The Debian builds used isolated profiles and software rendering. Firefox required its content sandbox to be disabled for this local test process inside the restricted container. Application security and deployment settings were unchanged.
+
+The screen inventory adds the two direct student entries to the 73 menu destinations. The sweep checks the current view against its URL, saved layout and theme after reload, document and main-region overflow, and uncaught browser errors. It runs axe-core 4.14.1 with the WCAG A and AA tags above, at desktop width for the workspaces. Widths are 320, 360, 390, 683, 768, 1024, 1366 and 1920 CSS pixels. The 683 × 440 case approximates 200% reflow. Focus tests also cross the exact 780 and 781 px boundary.
+
+| Initial sweep per engine | Firefox ESR | WebKitGTK |
+| --- | --- | --- |
+| Dynamic, light and dark | 75 + 75 | 75 + 75 |
+| Studio AI, light and dark | 75 + 75 | 75 + 75 |
+| Public and account entry, light and dark | 16 + 16 | 16 + 16 |
+| Screen and width combinations | 2,656 | 2,656 |
+| axe scans with reported violations | 0 of 332 | 0 of 332 |
+| Horizontal overflow before corrections | 0 | 28 |
+
+The 28 WebKit overflows affected both themes in Studio AI. Parent overview and Learning Center instructors overflowed at 320 px. Parent notifications, Learning Center performance and notifications, and Instructor calendar overflowed at 320, 360 and 390 px. The largest measured excess was 186 px. Dynamic could keep its mobile menu at desktop widths without increasing document width. The regression now checks both controls independently at each width. These are checks of the signed-in shell and its destinations. Populated workflow tests listed in the Chromium section were not repeated in the other engines.
+
+### Navigation and theme corrections
+
+- With the mobile drawer open, widening the window hid the close button and left focus on the document body. The shell closes the drawer, waits for the top bar to become interactive and focuses the desktop toggle. When resizing in either direction, focus follows a disappearing navigation control. Focus on quick search stays there.
+- On some WebKit pages, the media query changed while the previous navigation layout remained visible. The sidebar could squeeze a phone page down to a few letters per line. The shell checks which toggle is actually rendered when the breakpoint changes. It refreshes the shell's styles only if the old button is visible and the expected one has no layout box. There is no continuous resize handler.
+- The first Firefox keyboard pass used a background tab. Its Enter key did not activate the focused control. The keyboard checks were repeated in an active tab. No synthetic application key handler was added.
+- A saved dark theme could render with “Switch to dark mode” on account entry. In WebKit the first click sometimes left the page dark. The public toggle now synchronizes its label and action before paint. Six immediate clicks from a saved dark theme per engine covered login, verification, registration and reset. All changed the page and saved preference to light on the first click.
+
+### Verification on rebuilt source
+
+The original Firefox and WebKit sweeps each covered 2,656 screen and width combinations. Rechecks below overlap that inventory. They are not additional unique destinations.
+
+- All 28 WebKit overflow cases passed after the navigation change. Firefox repeated the eight widths for all five overviews and the affected non-overview destinations in both modes and themes. The checks allow two pixels of rounding in the document and main region.
+- The checks used reduced motion. The 320 px keyboard path opens and dismisses navigation, opens quick search with Ctrl K, moves the selected result with the down arrow and checks focus restoration after Escape. The breakpoint exercise widens an open drawer, narrows the desktop layout, widens it again and checks that an unrelated focused search trigger keeps focus. The mobile scans include the drawer and search dialog. Each engine passed the breakpoint, drawer and search tests for all five roles in both layouts and themes.
+- Native 200% zoom passed on all 20 role, layout and theme combinations per engine. Firefox used its browser keyboard shortcuts under a virtual display. WebKit used the WebView page zoom setting. Each overview reflowed from 1366 × 880 to 683 × 440 CSS pixels. The drawer, quick search, Escape and focus return worked at that scale. The desktop control returned at 100%.
+- Rechecking both navigation buttons across all 300 WebKit workspace cases found four more failures on My Teachers, one per layout and theme. At 1024 px the mobile button remained visible without triggering horizontal overflow. Student office hours now skip the unused scheduling form's CSS query container. The other 296 cases passed the expanded check. On the final production build, both engines passed My Teachers in all four combinations at all eight widths, with zero axe violations at 320 and 1366 px. Together the WebKit reruns cover all 300 workspace cases.
+- WebKit repeated all 16 signed-out screens in both themes at 320 and 1366 px, including the earlier theme timeout on Refunds. The Chromium public suite passed with first-frame label and first-click assertions. Chromium also passed all 20 overview reflow cases and the dedicated workspace test across the nine Parent destinations in Studio AI dark and ten Learning Center destinations in Dynamic light.
+- All 89 focused tests passed. Type checking, the production build and the exam asset scan passed. The final scan found none of 1,539 private explanations in 175 client assets. Intermediate builds warned about multiple lockfiles in the disposable test directory. The final build ran from the repository. No dependency or configuration changes were made.
 
 ## Performance
 
@@ -74,6 +109,6 @@ The date measurement is a microbenchmark of the old and new client functions, wi
 Use the Playwright version in the validation workflow and Chromium with a production build on loopback. Install axe-core separately for the accessibility scan. No shared integration runner or workflow changes are required.
 
 - Run `node scripts/test-public-ui.mjs "$LOOPBACK_URL"` against the disposable server.
-- In the isolated browser fixture, open an authenticated page for each approved role. Call `testWorkspaceUI(page, role, mode, theme, inspect)` from `scripts/test-workspace-ui.mjs` with the app role, `ai` or `dynamic`, and `light` or `dark`. The optional inspection callback runs on each destination before the width sweep. Use a separate empty invited student for `testScoreChart(page)`.
+- In the isolated browser fixture, open an authenticated page for each approved role. Call `testWorkspaceUI(page, role, mode, theme, inspect)` from `scripts/test-workspace-ui.mjs` with the app role, `ai` or `dynamic`, and `light` or `dark`. The optional inspection callback runs on each destination before the width sweep. The sweep checks which navigation button is rendered. Run the exported `testNavigationReflow(page)` separately on an authenticated overview to isolate the keyboard and breakpoint checks. Use a separate empty invited student for `testScoreChart(page)`.
 - Call `testPartnerUI({ base, cookies, mode })` from `scripts/test-partner-ui.mjs` with two fresh eligible fixture learners per mode. The deterministic replay intercepts only the block response after the fixture processes it. The real concurrent reproduction used a temporary gate in local fixture storage.
 - Use the exports in `scripts/test-role-ui.mjs` with the corresponding isolated administrator, instructor and family fixtures. Keep real account identifiers, cookies, screenshots and fixture state out of the repository.

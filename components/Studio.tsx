@@ -29,6 +29,23 @@ import { useWorkspaceTheme } from "@/features/dashboard/hooks/useWorkspaceTheme"
 import { useStudioController } from "@/features/studio/useStudioController";
 import { RoadmapReview, Welcome } from "@/features/studio/onboarding/Welcome";
 import { AuthView } from "@/features/studio/views/AuthView";
+
+function navigationToggle(desktop: boolean) {
+  const toggle = document.getElementById(desktop ? "workspace-desktop-toggle" : "workspace-mobile-toggle");
+  // WebKit can retain the previous media styles on pages with query containers.
+  // Invalidate the shell only if the wrong toggle is still rendered at the breakpoint.
+  if (toggle && !toggle.getClientRects().length) {
+    const shell = toggle.closest<HTMLElement>(".role-layout");
+    const previous = document.getElementById(desktop ? "workspace-mobile-toggle" : "workspace-desktop-toggle");
+    if (shell && previous?.getClientRects().length) {
+      shell.style.setProperty("--workspace-reflow", "1");
+      toggle.getClientRects();
+      shell.style.removeProperty("--workspace-reflow");
+    }
+  }
+  return toggle;
+}
+
 export default function Studio() {
   const [draftError, setDraftError] = useState(false);
   useEffect(()=>{
@@ -117,15 +134,30 @@ export default function Studio() {
       setAuthPageOpen(true);
     }
   }, [setAuthMode]);
-  const { setMobileOpen } = controller;
+  const { mobileOpen, setMobileOpen } = controller;
+  const restoreDesktopToggle = useRef(false);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 781px)");
-    function closeDrawerAtDesktop() {
-      if (desktop.matches) setMobileOpen(false);
+    // The top bar stays inert until React commits the drawer dismissal.
+    if (restoreDesktopToggle.current && !mobileOpen) {
+      restoreDesktopToggle.current = false;
+      if (desktop.matches) document.getElementById("workspace-desktop-toggle")?.focus({ preventScroll: true });
     }
-    desktop.addEventListener("change", closeDrawerAtDesktop);
-    return () => desktop.removeEventListener("change", closeDrawerAtDesktop);
-  }, [setMobileOpen]);
+    function adaptNavigation() {
+      const active = document.activeElement;
+      const toggle = navigationToggle(desktop.matches);
+      if (desktop.matches && mobileOpen) {
+        restoreDesktopToggle.current = true;
+        setMobileOpen(false);
+      } else if (desktop.matches && active?.id === "workspace-mobile-toggle") {
+        toggle?.focus({ preventScroll: true });
+      } else if (!desktop.matches && (active?.id === "workspace-desktop-toggle" || active?.closest("#workspace-navigation"))) {
+        toggle?.focus({ preventScroll: true });
+      }
+    }
+    desktop.addEventListener("change", adaptNavigation);
+    return () => desktop.removeEventListener("change", adaptNavigation);
+  }, [mobileOpen, setMobileOpen]);
 
   if (mode === "loading")
     return <PlatinumPageLoader message="Preparing your workspace…" />;

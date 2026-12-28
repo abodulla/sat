@@ -5,9 +5,12 @@ type Guide = {
   keywords?: string;
   question: string;
   answer: string;
+  publicLink?: { label: string; href: string };
   destination?: Page;
   role?: AccountRole;
 };
+
+const signIn = { label: "Go to sign in", href: "/?entry=login" };
 
 export const HELP_TOPICS: readonly {
   id: string;
@@ -21,15 +24,17 @@ export const HELP_TOPICS: readonly {
       {
         question: "Which account should I choose?",
         answer:
-          "Open your private invitation link and use the invited email and role. Students practice and join classes, parents request access to a learner, and learning centers coordinate classes. If you have an instructor invitation, verify your email and sign in to submit your request. Teaching tools unlock after administrator approval.",
+          "Open your private invitation link and use the invited email and role. Students practice and join classes, parents request access to a learner, and learning centers coordinate classes. With an instructor invitation, verify your email and sign in to submit your request. You can use the student workspace while waiting for administrator approval.",
       },
       {
+        publicLink: signIn,
         question: "Where is my verification or password reset link?",
         keywords: "recovery forgotten password missing email",
         answer:
           "Check your inbox and spam folder. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On the sign-in screen, choose Resend verification email or Forgot password? If the link was saved locally, follow the mailbox instructions on the computer running SAT Studio.",
       },
       {
+        publicLink: signIn,
         question: "Why can’t I sign in after registering?",
         keywords: "login log in signup sign up",
         answer:
@@ -73,10 +78,26 @@ export const HELP_TOPICS: readonly {
           "Choose a topic in Practice or take the untimed 16-question diagnostic. For timed work, open SAT Exams and choose Open practice tests. SAT Studio reports practice accuracy. Visit College Board for official practice materials.",
       },
       {
+        destination: "exams",
+        publicLink: { label: "Explore the exam format", href: "/digital-sat" },
         question: "How long are full and compact exams?",
-        keywords: "timing duration",
+        keywords: "timing duration fixed adaptive",
         answer:
-          "The full simulation has 98 questions and 134 minutes of testing, plus a 10-minute break before Math. The compact exam has 32 questions in 44 minutes with no scheduled break. In adaptive mode, your first module in each section determines the difficulty of the second.",
+          "The standard full simulation has 98 questions and 134 minutes of testing, plus a 10-minute break before Math. The compact exam has 32 questions in 44 minutes with no scheduled break. In adaptive mode, your first module in each section determines the difficulty of the second.",
+      },
+      {
+        destination: "exams",
+        question: "How do I practice one section or take a mini exam?",
+        keywords: "shorter test single module personalized short timed",
+        publicLink: { label: "Compare shorter exams", href: "/digital-sat#frequently-asked-questions" },
+        answer:
+          "In SAT Exams, choose Browse latest SAT exams and open an available form to practice a two-module section or a single module. For a shorter session, look under Personalized mini exams. Each mini exam has 5 questions in 7 minutes. It needs five unused questions in one section on skills you missed recently.",
+      },
+      {
+        question: "How do I use approved extra time?",
+        keywords: "timing accommodation extension",
+        answer:
+          "If you have extra time approval in SAT Studio, choose Extend practice time before the module ends and confirm. This adds 50% to that module’s standard time. Repeat for each module where you need it. The practice setting applies only in SAT Studio.",
       },
       {
         destination: "exams",
@@ -106,7 +127,7 @@ export const HELP_TOPICS: readonly {
         question: "What should I do if saving pauses?",
         keywords: "cloud sync conflict paused lost changes",
         answer:
-          "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
+          "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Never share it. Loading the saved version replaces edits in this tab.",
       },
       {
         destination: "settings",
@@ -242,6 +263,7 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "parent-children",
+        publicLink: { label: "Review family access", href: "/families#parent-linking" },
         question: "What can a parent see?",
         keywords: "privacy consent",
         answer:
@@ -267,6 +289,7 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "center-classrooms",
+        publicLink: { label: "Review center access", href: "/families#center-operations" },
         question: "When can a learning center manage a class?",
         answer:
           "In Instructors, invite the instructor to connect. After they accept, propose a class in Center Classrooms. The instructor chooses which controls to approve for that classroom. Check enrollment, scheduling and attendance separately. Report access alone does not grant management rights. Students review the center’s access to names, enrollment and attendance before joining. Revocation stops management and preserves classroom and learner records.",
@@ -362,6 +385,7 @@ export const HELP_TOPICS: readonly {
     guides: [
       {
         destination: "billing",
+        publicLink: { label: "View planned passes", href: "/pricing" },
         question: "How do prepaid passes work?",
         keywords: "prices pricing cost",
         answer:
@@ -375,6 +399,7 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "billing",
+        publicLink: { label: "Review payment support", href: "/refunds" },
         question: "Where can I check a refund or billing review?",
         answer:
           "Open Payment history in the account that placed the order. A verified refund shows the amount returned. If the order needs review, choose Support requests in Help & guides. Include the order reference. Never send card details, passwords or verification links.",
@@ -394,6 +419,7 @@ export const HELP_TOPICS: readonly {
     guides: [
       {
         destination: "methodology",
+        publicLink: { label: "Browse external resources", href: "/resources#public-official-links" },
         question: "Where can I find lessons and official practice?",
         answer:
           "Use Lessons for SAT concepts and Vocabulary for flashcards. Open SAT Resources for the Graphing Calculator, study strategies and links to College Board practice.",
@@ -429,6 +455,7 @@ export const HELP_TOPICS: readonly {
           "Use Mistake-to-Mastery to review missed, guessed, flagged or assisted answers from completed practice and exams. Retry bookmarks in Saved Questions without changing the original result. For a full exam review, open the completed attempt in SAT Exams.",
       },
       {
+        destination: "tutor",
         question: "When are AI tools available?",
         answer:
           "When available, AI Study Tutor explains questions and AI Study Agent suggests what to study. Check the advice before applying changes to your plan. If coaching is unavailable, open Mistake-to-Mastery to review missed practice questions.",

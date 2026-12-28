@@ -798,7 +798,7 @@ export async function verifyCenter({
           await page.getByText("Planning access revoked.").waitFor();
           await editor.reload();
           await editor
-            .getByRole("heading", { name: "Your workspace settings" })
+            .getByRole("heading", { name: "Account profile", exact: true })
             .waitFor();
           assert.deepEqual((await call(staff, settings)).branches, []);
           await period.selectOption(days);

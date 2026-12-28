@@ -40,6 +40,7 @@ export function CloudBackupPanel({
   }, [preview]);
 
   function closePreview() {
+    if (restoring) return;
     setPreview(null);
     setConfirmation("");
     previewTrigger.current?.focus();
@@ -141,7 +142,7 @@ export function CloudBackupPanel({
     </div>
     <p className="muted cloud-backups__intro">
       Choose a date to compare with your current progress. Each snapshot records the
-      first save of that day (UTC) in the last 14 days. Days without a save have no snapshot. Snapshots exclude unfinished exam access tokens.
+      first save of that day (UTC) in the last 14 days. Days without a save have no snapshot. Unfinished exams are excluded.
     </p>
     {error&&<p className="notice" role="alert">{error}</p>}
     {notice&&<p className="muted" role="status">{notice}</p>}
@@ -157,7 +158,10 @@ export function CloudBackupPanel({
             <button type="button" className="btn ghost small"
               aria-label={`Preview backup for ${displayDate(item.date)} UTC`}
               aria-expanded={preview?.date === item.date}
-              disabled={restoring||Boolean(previewing)} onClick={event=>void openPreview(item.date,event.currentTarget)}>
+              disabled={restoring||Boolean(previewing)} onClick={event=>{
+                if (preview?.date === item.date) closePreview();
+                else void openPreview(item.date,event.currentTarget);
+              }}>
               <Eye size={15}/>{previewing===item.date?"Opening…":"Preview backup"}
             </button>
             <button type="button" className="btn secondary small"
@@ -171,7 +175,13 @@ export function CloudBackupPanel({
         </div>)}
       </div>}
     {preview&&<section className="cloud-backups__preview" role="region"
-      aria-label="Backup restore preview">
+      aria-label="Backup restore preview"
+      onKeyDown={event => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          closePreview();
+        }
+      }}>
       <div className="cloud-backups__preview-head">
         <div>
           <h4 ref={previewHeading} tabIndex={-1}>Snapshot from {displayDate(preview.date)} (UTC)</h4>
@@ -195,7 +205,7 @@ export function CloudBackupPanel({
           </div>
         )}
       </div>
-      <p className="cloud-backups__warning" role="note">
+      <p className="cloud-backups__warning" id="snapshot-warning" role="note">
         Restoring replaces your recorded scores, study tasks and preferences with the snapshot. Download your current JSON backup first to keep a copy of newer edits. Completed practice attempts and exam history stay in your account.
       </p>
       {blocked&&<p className="notice" role="status">
@@ -206,7 +216,7 @@ export function CloudBackupPanel({
         <label htmlFor="confirm-daily-restore">
           Type <strong>RESTORE</strong> to confirm replacement
         </label>
-        <input id="confirm-daily-restore" autoComplete="off"
+        <input id="confirm-daily-restore" aria-describedby="snapshot-warning" autoComplete="off"
           value={confirmation} onChange={event=>setConfirmation(event.target.value)}
           disabled={blocked} placeholder="RESTORE" maxLength={12}/>
         <button type="button" className="btn primary" onClick={()=>void applyRestore()}

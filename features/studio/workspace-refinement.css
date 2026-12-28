@@ -416,3 +416,25 @@ body:has(.role-layout .command-overlay) {
   font-weight: 650;
 }
 .command-retry button:hover { background: var(--v2-selection); }
+
+.role-layout .role-settings-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.role-layout .role-settings-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.role-layout .role-settings-grid .hint {
+  margin-top: 10px;
+}
+@media (max-width: 480px) {
+  .role-layout .role-settings-grid .btn {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+  }
+}

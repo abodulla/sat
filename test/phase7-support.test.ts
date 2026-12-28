@@ -37,7 +37,13 @@ test("only reusable sentences survive promotion, with independent approval and p
     { action: "propose", text: source, id: templateId, revision: 0 },
     at,
   );
-  assert.doesNotMatch(JSON.stringify(pending), /Jane|example|5555/);
+  // Random identifiers can contain the same digits as the sample phone.
+  // Check every retained field, including the exact reusable text.
+  assert.deepEqual(pending, {
+    revision: 1,
+    templates: [{ id: templateId, at, by: admin.id, text: sentence }],
+    comparisons: [],
+  });
   const approval = {
     id: templateId,
     action: "approve",

@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { switchStudentWorkspace, visitStudentWorkspacePages } from "./test-student-workspaces-browser.mjs";
+import { checkStaffReviewRecovery } from "./test-workspace-roles-recovery.mjs";
 
 export const publicPaths = [
   "/",
@@ -159,6 +160,21 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     )
       await toggle.click();
   };
+  const checkLastEntry = async (page, lastEntry) => {
+    await lastEntry.focus();
+    await page.waitForFunction(() => {
+      const button = document.activeElement;
+      const rect = button.getBoundingClientRect();
+      return button.closest("#workspace-navigation") && rect.left >= 0 && rect.top >= 0 && rect.bottom <= innerHeight &&
+        button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    });
+    assert.ok(await lastEntry.evaluate(button => button === document.activeElement));
+  };
+  const dismissDrawer = async (page, lastEntry) => {
+    await lastEntry.press("Escape");
+    await page.locator('#workspace-navigation[role="dialog"]').waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "workspace-mobile-toggle");
+  };
   const testHelp = async (page) => {
     const input = page.getByRole("searchbox", { name: "Search guides" });
     await input.fill("password reset");
@@ -172,6 +188,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     assert.ok(await article.evaluate(node => node === document.activeElement));
     await page.keyboard.press("Enter");
     assert.equal(await article.locator("..").getAttribute("open"), "");
+    if (new URL(page.url()).pathname === "/help") {
+      const login = article.locator("..").getByRole("link", { name: "Go to sign in" });
+      assert.equal(await login.getAttribute("href"), "/?entry=login");
+    }
     await article.press("Space");
     assert.equal(await article.locator("..").getAttribute("open"), null);
     await input.fill("refund");
@@ -179,6 +199,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     assert.ok(await page.locator(".help-center summary", { hasText: "refund or billing review" })
       .evaluate(node => node === document.activeElement));
     for (const [query, question] of [
+      ["mini exam", "How do I practice one section or take a mini exam?"],
       ["forgotten password", "password reset link"],
       ["class code", "join a classroom"],
       ["lost changes", "saving pauses"],
@@ -694,6 +715,17 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await previewButton.press("Enter");
         await preview.locator("h4:focus").waitFor();
         assert.equal(await preview.getByRole("textbox").inputValue(), "");
+        const confirmation = preview.getByRole("textbox");
+        await confirmation.fill("RESTORE");
+        assert.match(await confirmation.getAttribute("aria-describedby"), /snapshot-warning/);
+        await confirmation.press("Escape");
+        await preview.waitFor({ state: "hidden" });
+        assert.ok(await previewButton.evaluate(button => button === document.activeElement));
+        await previewButton.press("Enter");
+        await preview.locator("h4:focus").waitFor();
+        assert.equal(await confirmation.inputValue(), "");
+        assert.ok(await preview.getByRole("button", { name: "Restore this backup" }).isDisabled());
+        await capture(page, "student-backup-comparison-320");
         await preview.getByRole("button", { name: "Close preview" }).click();
         await page.setViewportSize(sizes.desktop);
       }
@@ -809,14 +841,11 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       await page.setViewportSize({ width: 640, height: 320 });
       await openDrawer(page);
       const lastEntry = nav.locator(".nav-btn").last();
-      await lastEntry.focus();
-      await page.waitForFunction(() => {
-        const button = document.activeElement;
-        const rect = button.getBoundingClientRect();
-        return button.classList.contains("nav-btn") && rect.top >= 0 && rect.bottom <= innerHeight &&
-          button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
-      });
+      await checkLastEntry(page, lastEntry);
       if (role === "student") await capture(page, "student-navigation-landscape");
+      await dismissDrawer(page, lastEntry);
+      await openDrawer(page);
+      await checkLastEntry(page, lastEntry);
       await lastEntry.press("Enter");
       await heading(role === "student" ? "Profile & Settings" : "Settings").waitFor();
       await sidebar.waitFor({ state: "hidden" });
@@ -1019,7 +1048,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 24, instructor: 7, parent: 11, center: 6, admin: 8 };
+      const expectedLinks = { student: 27, instructor: 7, parent: 11, center: 6, admin: 8 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1214,6 +1243,14 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await checkWidth(page, "Dynamic question drill at 390px");
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
         await capture(page, "workspaces-question-drill-dynamic-mobile");
+        const portrait = page.viewportSize();
+        await page.setViewportSize({ width: 640, height: 320 });
+        await page.locator("#workspace-mobile-toggle").press("Enter");
+        const dynamicLast = nav.locator(".dynamic-nav-link:visible").last();
+        await checkLastEntry(page, dynamicLast);
+        await capture(page, "student-dynamic-landscape");
+        await dismissDrawer(page, dynamicLast);
+        await page.setViewportSize(portrait);
         await switchStudentWorkspace(page, "ai");
         await main.locator('[data-question-id="studio-math-038"]').waitFor();
         await drill.getByRole("button",{name:"Next question",exact:true}).click();
@@ -1239,6 +1276,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.getByRole("heading", { name: "No questions found" }).waitFor();
         assert.equal(await main.locator("[data-question-id]").count(), 0);
         await main.getByText(/Try fewer words/).waitFor();
+        await main.locator(".bank-library__filter-disclosure summary").click();
+        await main.getByText(/5 questions match these filters/).waitFor();
         await main.getByRole("button", { name: "Clear search and keep filters" }).press("Enter");
         assert.equal(await bankSearch.inputValue(), "");
         assert.ok(await bankSearch.evaluate(node => node === document.activeElement));
@@ -1330,6 +1369,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await comparison.getByText(/^Why B fits instead of C · Either tile can be square/).waitFor();
         await questionCard.getByRole("button",{name:"Save question",exact:true}).waitFor();
         assert.equal(await questionCard.getByRole("button",{name:"Save question",exact:true}).isEnabled(),true);
+        await questionCard.getByRole("button", { name: "Finish", exact: true }).press("Enter");
+        await main.locator(".bank-drill-finished h3:focus").filter({ hasText: "Set complete" }).waitFor();
+        await main.getByRole("button", { name: "Review questions" }).press("Enter");
+        await questionCard.locator(".bank-question__prompt:focus").waitFor();
+        assert.equal(await questionCard.locator('[data-correct="true"]').count(), 1);
+        assert.equal(await questionTimer.innerText(), frozenTime);
         await main
           .getByRole("button", { name: "Set up practice", exact: true })
           .click();
@@ -1623,6 +1668,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await followUps.press("Enter");
         await main.getByText(/Check the student’s work/).waitFor();
         await capture(page, "instructor-class-results");
+        const supportSearch = main.getByRole("searchbox", { name: "Find a student in the overview" });
+        await supportSearch.fill("no matching learner zzz");
+        await main.getByText(/No students match these filters/).waitFor();
+        assert.equal(await followUps.count(), 0);
+        await main.getByRole("button", { name: "Reset overview" }).press("Enter");
+        assert.ok(await supportSearch.evaluate(input => input === document.activeElement));
+        await followUps.waitFor();
         await openFromSearch("Lesson Materials");
         await main.locator(".classroom-files").waitFor();
         const messageRequests = [];
@@ -1957,6 +2009,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         }
         await main.getByRole("button", { name: "Review staff requests" }).click();
         await main.getByRole("region", { name: "Pending staff approvals" }).waitFor();
+        await checkStaffReviewRecovery({ page, main, checkWidth });
         await openFromSearch("Integrations");
         const sendTest = main.getByRole("button", { name: "Send delivery test" });
         await sendTest.click();

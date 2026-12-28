@@ -259,7 +259,7 @@ export function HelpCenter({
               guide,
               guideIndex,
             ) => {
-              const { question, answer } = guide;
+              const { question, answer, publicLink } = guide;
               const action = guideDestination(guide, role, pages);
               return (
                 <details key={question}>
@@ -273,6 +273,12 @@ export function HelpCenter({
                     {question}
                   </summary>
                   <p>{answer}</p>
+                  {!isWorkspace && publicLink && (
+                    <a className="help-center__public-link" href={publicLink.href}>
+                      {publicLink.label}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </a>
+                  )}
                   {action && onNavigate && (
                     <button
                       className="btn secondary small"

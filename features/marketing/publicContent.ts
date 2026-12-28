@@ -54,7 +54,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Math",
-            body: "Each of the two Math modules gives you 35 minutes for 22 questions. Choose from the options or enter a numeric answer.",
+            body: "Each of the two Math modules in SAT Studio’s full simulation gives you 35 minutes for 22 questions, including 16 multiple-choice questions and 6 numeric responses.",
           },
         ],
       },
@@ -85,6 +85,18 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
             body: "Find completed attempts under Previous mock exams in SAT Exams. They stay in your history after the recovery window ends.",
           },
         ],
+      },
+    ],
+    questions: [
+      {
+        question: "Can I practice just one section?",
+        answer:
+          "In SAT Exams, choose Browse latest SAT exams. Open an available form and select Reading & Writing (54 questions in 64 minutes) or Math (44 questions in 70 minutes). You can also choose a single module.",
+      },
+      {
+        question: "What if I only have a few minutes?",
+        answer:
+          "Personalized mini exams give you 5 questions in 7 minutes. SAT Studio needs five unused questions in one section on skills you missed recently. If no mini exam is available, start with Practice or the untimed diagnostic.",
       },
     ],
     links: [structure, bluebook],
@@ -288,7 +300,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Practice with a graphing calculator",
-            body: "Open Graphing Calculator in SAT Resources. Use Desmos or the offline calculator to find where a graph crosses the x-axis.",
+            body: "Open Graphing Calculator in SAT Resources. Plot a line in Desmos or the offline calculator. Check the x-intercept by setting y to zero in the equation.",
           },
         ],
       },

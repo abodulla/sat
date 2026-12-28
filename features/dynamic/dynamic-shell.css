@@ -619,3 +619,17 @@
     }
   }
 }
+
+/* Keep the tabs, destinations and account actions in a single scroll area
+   when the header and footer would crowd out the destination list. */
+@media (max-height: 540px) {
+  .role-layout:not([data-exam-session="active"]) .dynamic-sidebar {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .role-layout:not([data-exam-session="active"]) .dynamic-sidebar__navigation,
+  .role-layout:not([data-exam-session="active"]) .dynamic-sidebar__panels {
+    flex: none;
+    overflow: visible;
+  }
+}

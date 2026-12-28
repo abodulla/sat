@@ -229,7 +229,13 @@ export async function verifyFamily({
     delayed.release();
   }
   const redacted = await slowFamily;
-  assert.doesNotMatch(JSON.stringify(redacted), /1250|scoreHistory/);
+  function assertScoresHidden({ id, ...fields }) {
+    // A learner UUID can contain "1250". Verify identity separately and
+    // inspect the rest of the response, including any unexpected fields.
+    assert.ok(id === first.id || id === second.id);
+    assert.doesNotMatch(JSON.stringify(fields), /1250|scoreHistory|latestScore/);
+  }
+  redacted.forEach(assertScoresHidden);
   assert.deepEqual(
     redacted.find((link) => link.id === second.id).permissions,
     limited,
@@ -257,7 +263,7 @@ export async function verifyFamily({
   assert.deepEqual(before.attendance, [
     { roomName: "Family Workshop", date: attendanceDay, status: "present" },
   ]);
-  assert.doesNotMatch(JSON.stringify(before), /1250|scoreHistory/);
+  assertScoresHidden(before);
   const report = (status = 200) =>
     call(guardian, "/api/account/report", { studentId: first.id }, status);
   assert.match((await report()).csv, /Recorded score on 2025-11-20.*1250/);

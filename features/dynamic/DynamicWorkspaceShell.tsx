@@ -17,7 +17,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
 import { CommandPalette } from "@/features/studio/CommandPalette";
@@ -184,7 +184,7 @@ export function DynamicWorkspaceSidebar({
     accountRole,
     activeTrack,
     mobileOpen,
-    setMobileOpen,
+    dismissMobileMenu,
     openDestination,
     page,
     logout,
@@ -219,8 +219,10 @@ export function DynamicWorkspaceSidebar({
     setExploring(null);
   }, [page]);
 
-  useEffect(() => {
-    if (mobileOpen) close.current?.focus();
+  useLayoutEffect(() => {
+    if (!mobileOpen) return;
+    drawer.current?.scrollTo({ top: 0, behavior: "instant" });
+    close.current?.focus({ preventScroll: true });
   }, [mobileOpen]);
 
   function open(destination: Page) {
@@ -228,18 +230,11 @@ export function DynamicWorkspaceSidebar({
     openDestination(destination);
   }
 
-  function closeDrawer() {
-    setMobileOpen(false);
-    requestAnimationFrame(() =>
-      document.getElementById("workspace-mobile-toggle")?.focus(),
-    );
-  }
-
   function onDrawerKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (!mobileOpen) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      closeDrawer();
+      dismissMobileMenu();
     }
     if (event.key === "Tab") {
       const controls = Array.from(
@@ -318,7 +313,7 @@ export function DynamicWorkspaceSidebar({
           className="dynamic-icon-button dynamic-sidebar__close"
           ref={close}
           type="button"
-          onClick={closeDrawer}
+          onClick={dismissMobileMenu}
           aria-label="Close menu"
         >
           <X size={19} aria-hidden="true" />

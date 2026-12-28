@@ -215,7 +215,8 @@ export function useStudioController(onSignedOut: () => void) {
     }
     return logoutWorkspace();
   };
-  const tests = useMemo(() => (data ? progressTests(data.tests) : []), [data]);
+  const records = data?.tests;
+  const tests = useMemo(() => (records ? progressTests(records) : []), [records]);
   const current = tests.at(-1),
     previous = tests.at(-2);
   const total = current ? sumScore(current) : null;

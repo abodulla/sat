@@ -5,7 +5,7 @@ import {
   ArrowRight, BookOpen, CalendarDays, ClipboardList,
   FileCheck2, MessageCircle, Sparkles, Target, TrendingUp, PlayCircle, Calculator,
 } from "lucide-react";
-import { Fragment, type CSSProperties } from "react";
+import { Fragment, useMemo, type CSSProperties } from "react";
 import { useDynamicPage } from "@/features/dynamic/DynamicPage";
 import { DashboardPanel } from "./components/DashboardPanel";
 import { DashboardStat } from "./components/DashboardStat";
@@ -46,7 +46,8 @@ export function StudentDashboard({
   access?: EntitlementSnapshot;
 }) {
   const dynamic = useDynamicPage();
-  const snapshot = buildDashboardSnapshot(data, localDateKey());
+  const today = localDateKey();
+  const snapshot = useMemo(() => buildDashboardSnapshot(data, today), [data, today]);
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
   const practiceAccuracy = accuracy(data);
   const correctAnswers = data.practices.reduce((sum, session) => sum + session.correct, 0);
@@ -65,7 +66,7 @@ export function StudentDashboard({
     }))
     .sort((a,b) => b.seen - a.seen || a.category.localeCompare(b.category, "en-US"))
     .slice(0,4);
-  const tasks = todaysStudyTasks(data.tasks, localDateKey());
+  const tasks = todaysStudyTasks(data.tasks, today);
   const completedTasks = data.tasks.filter(task => task.done).length;
   const taskProgress = data.tasks.length ? Math.round(completedTasks / data.tasks.length * 100) : 0;
   const previous = tests.at(-2);
@@ -313,7 +314,7 @@ export function StudentDashboard({
     recentResults: needsBaseline ? null : <div className="dash-grid">
       <DashboardPanel title="Recent SAT results"
         action={<button type="button" className="btn ghost small" onClick={() => navigate("add-test")}>Record a test <ArrowRight size={14}/></button>}>
-        <TestsTable tests={[...tests].reverse().slice(0,4)} compact/>
+        <TestsTable tests={tests.slice(-4).reverse()} compact/>
       </DashboardPanel>
       <DashboardPanel title="Reading & Writing insights"
         detail="Mistakes recorded in your completed work">

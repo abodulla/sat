@@ -323,6 +323,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Keep the learner's reading position when the search list reaches an edge
+   or a swipe starts on the backdrop. */
+body:has(.role-layout .command-overlay) {
+  overflow: hidden;
+}
+.role-layout .command-results {
+  overscroll-behavior: contain;
+}
+
 @media (max-height: 540px), (max-width: 640px) {
   .role-layout:not([data-exam-session="active"]) .command-overlay {
     padding: 12px;

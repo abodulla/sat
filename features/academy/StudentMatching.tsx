@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { request } from "@/lib/client/api";
+import { ApiError, request, workspaceOwner } from "@/lib/client/api";
 
 type Kind = "partner" | "battle";
 type Match = {
@@ -44,34 +44,49 @@ function MatchPanel({ accountId, kind }: { accountId: string; kind: Kind }) {
       pending.current = controller;
       if (action !== "status") setBusy(true);
       setError("");
+      const owner = workspaceOwner();
+      const send = (payload: object) =>
+        request<Match>("/api/student/peers", "POST", payload, {
+          accountId,
+          fetcher: (url, init) =>
+            fetch(url, {
+              ...init,
+              signal: AbortSignal.any([
+                controller.signal,
+                AbortSignal.timeout(15000),
+              ]),
+            }),
+        });
       try {
-        const result = await request<Match>(
-          "/api/student/peers",
-          "POST",
-          {
-            action,
-            kind,
-            matchId: current?.matchId,
-            ...(action === "answer"
-              ? { answer, index: current?.question?.index }
-              : {}),
-            ...(action === "report" ? { reason: reason.current } : {}),
-          },
-          {
-            accountId,
-            fetcher: (url, init) =>
-              fetch(url, {
-                ...init,
-                signal: AbortSignal.any([
-                  controller.signal,
-                  AbortSignal.timeout(15000),
-                ]),
-              }),
-          },
-        );
+        let conflict = false;
+        const result = await send({
+          action,
+          kind,
+          matchId: current?.matchId,
+          ...(action === "answer"
+            ? { answer, index: current?.question?.index }
+            : {}),
+          ...(action === "report" ? { reason: reason.current } : {}),
+        }).catch((error: unknown) => {
+          // A peer's poll can retire the match during block cleanup. Read
+          // authoritative state once without replaying any mutation.
+          if (
+            action === "status" ||
+            !current?.matchId ||
+            !(error instanceof ApiError) ||
+            error.status !== 409 ||
+            controller.signal.aborted ||
+            owner !== workspaceOwner()
+          )
+            throw error;
+          conflict = true;
+          return send({ kind, action: "status" });
+        });
         if (controller.signal.aborted) return;
         setMatch(result);
-        if (action !== "status")
+        if (conflict)
+          setNotice("The match changed. Your last action could not be confirmed.");
+        else if (action !== "status")
           setNotice(
             action === "report"
               ? "Report submitted."

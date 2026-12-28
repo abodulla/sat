@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { searchNavigation } from "./navigation";
 import type { Page } from "./model";
@@ -18,7 +18,12 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
   const resultsList=useRef<HTMLDivElement>(null);
   const navigating=useRef(false);
 
-  const results=searchNavigation(query,role,workspace);
+  // The shell also renders on timer ticks and draft changes. Only search
+  // when the dialog is open and its query or available destinations change.
+  const results = useMemo(
+    () => open ? searchNavigation(query, role, workspace) : [],
+    [open, query, role, workspace],
+  );
 
   function resetSearch() {
     setQuery("");

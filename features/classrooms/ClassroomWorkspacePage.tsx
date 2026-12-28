@@ -136,6 +136,7 @@ export function ClassroomWorkspacePage({
   const [roomError, setRoomError] = useState("");
   const [roomLoading, setRoomLoading] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const searchField = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [assignmentFilter, setAssignmentFilter] = useState<
     "all" | "upcoming" | "past"
@@ -429,7 +430,7 @@ export function ClassroomWorkspacePage({
               <label className="role-operation-search">
                 <Search size={16} />
                 <input
-                  placeholder="Find student by name"
+                  ref={searchField} placeholder="Find student by name"
                   aria-label="Search student names"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -496,7 +497,7 @@ export function ClassroomWorkspacePage({
               ) : (
                 <p className="card role-operation-status" role="status">
                   {query.trim()
-                    ? <>No matching students. <button type="button" className="btn ghost small" onClick={() => setQuery("")}>Clear search</button></>
+                    ? <>No matching students. <button type="button" className="btn ghost small" onClick={() => { setQuery(""); searchField.current?.focus(); }}>Clear search</button></>
                     : "No approved students yet."}
                 </p>
               )}
@@ -526,7 +527,7 @@ export function ClassroomWorkspacePage({
                 <label className="role-operation-search">
                   <Search size={16} />
                   <input
-                    placeholder="Search assignments"
+                    ref={searchField} placeholder="Search assignments"
                     aria-label="Search assignments"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
@@ -622,6 +623,7 @@ export function ClassroomWorkspacePage({
                       ? <>No activities match these filters. <button type="button" className="btn ghost small" onClick={() => {
                           setQuery("");
                           setAssignmentFilter("all");
+                          searchField.current?.focus();
                         }}>Clear filters</button></>
                       : owner
                         ? "No published activities yet. Select Create assignment to add one."

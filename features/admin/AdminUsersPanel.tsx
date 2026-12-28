@@ -4,7 +4,7 @@ import {DateInput} from "@/components/molecules/DateInput";
 import {accountAction} from "@/lib/domain/admin-activity";
 import { displayDateTime } from "@/lib/client/format";
 import { InternalInvitation } from "./InternalInvitation";
-import { useRef,useState, type FormEvent } from "react";
+import { useEffect,useRef,useState, type FormEvent } from "react";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
@@ -55,6 +55,16 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   const managerHeading=useRef<HTMLHeadingElement>(null);
   const lookupSequence=useRef(0);
   const [review,setReview]=useState<PendingRoleReview|null>(null);
+  const reviewHeading=useRef<HTMLHeadingElement>(null);
+  const roleField=useRef<HTMLSelectElement>(null);
+  const returnToRole=useRef(false);
+  useEffect(()=>{
+    if(review)reviewHeading.current?.focus();
+    else if(returnToRole.current){
+      returnToRole.current=false;
+      roleField.current?.focus();
+    }
+  },[review]);
   const [sensitive,selectAction]=useState<Sensitive>();
   const [reason,setReason]=useState("");
   const [until,setUntil]=useState("");
@@ -84,7 +94,6 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
   async function find(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     await loadAccount(email.trim());
-    setDirectoryRevision(r=>r+1);
   }
   async function commitChanges(change:PendingRoleReview){
     if(!user||busy||user.id!==change.id)return;
@@ -205,6 +214,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     {error&&<Alert>{error}</Alert>}
     {notice&&<p role="status" className="notice">{notice}</p>}
     {user&&protectedAdmin&&<p className="notice" role="status">Only the primary administrator may modify another administrator account.</p>}
+    {user&&user.id===accountId&&!protectedAdmin&&<p className="notice">You cannot change your own access level.</p>}
     {user&&accountId&&user.id!==accountId&&(user.role==="instructor"||user.role==="student")&&<InternalInvitation key={user.id} accountId={accountId} target={user.id} primary={canManageAdmins}/>}
     {user&&<form onSubmit={save} style={{display:"grid",gap:14,marginTop:20}}>
       <div className="range-visual" style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
@@ -221,7 +231,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
         </div>
         <div className="field">
           <label htmlFor="admin-user-role">Account role</label>
-          <select id="admin-user-role" value={role} disabled={protectedAdmin||busy||Boolean(review)}
+          <select ref={roleField} id="admin-user-role" value={role} disabled={protectedAdmin||user.id===accountId||busy||Boolean(review)}
             onChange={event=>setRole(event.target.value as AccountRole)}>
             {user.role==="parent" && <option value="parent">Parent</option>}
             {user.role==="center" && <option value="center">Learning center</option>}
@@ -247,7 +257,7 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
     </button>}
     {user&&review&&<section className="card admin-role-review"
       role="region" aria-label="Review account role change">
-      <h3>Review permission change</h3>
+      <h3 ref={reviewHeading} tabIndex={-1}>Review permission change</h3>
       <p className="muted">Check the account and its new permissions before confirming.</p>
       <dl className="admin-role-review__details">
         <div><dt>Account</dt><dd>{review.email}</dd></div>
@@ -277,7 +287,8 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       <div className="admin-role-review__actions">
         <button type="button" className="btn ghost" disabled={busy}
           onClick={()=>{
-            setReview(null);setReviewConfirmation("");
+            returnToRole.current=true;
+            setReview(null);setReviewConfirmation("");setReason("");
             setRole(user.role);setName(user.name);
           }}>Cancel review</button>
         <button type="button" className="btn primary" disabled={busy||

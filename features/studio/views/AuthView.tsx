@@ -550,10 +550,10 @@ function AccountForm({
       <main className="auth-page hybrid-auth" id="auth-main" tabIndex={-1}>
         {login&&<aside className="auth-showcase">
           <p>More Than Practice.<br/>A Smarter SAT Journey.</p>
-          <img src="/auth-laptop.webp" width="1071" height="793" alt="SAT Studio practice dashboard on a laptop"/>
+          <img loading="lazy" src="/auth-laptop.webp" width="1071" height="793" alt="SAT Studio practice dashboard on a laptop"/>
         </aside>}
         <div className={accountStep?"auth-card auth-account-card":"auth-card"} data-platinum-surface="card" aria-busy={pending}>
-          {accountStep&&<div className="auth-graduation"><img src="/auth-graduation.webp" width="977" height="793" alt=""/></div>}
+          {accountStep&&<div className="auth-graduation"><img loading="lazy" src="/auth-graduation.webp" width="977" height="793" alt=""/></div>}
           {flow==="verification-sent"&&<>
             <div className="hybrid-auth-icon"><Mail size={21}/></div>
             <h1>{localDelivery?"Verify your local account":"Verify your email"}</h1>

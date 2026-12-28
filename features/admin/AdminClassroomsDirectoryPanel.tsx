@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronLeft, ChevronRight, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
@@ -30,12 +30,41 @@ type DirectoryResponse = {
   note: string;
 };
 
+function RelationshipOptions({ room, disabled }: { room: ClassroomSummary; disabled: boolean }) {
+  const [reference, setReference] = useState(room.management ? "" : room.relationships[0]?.reference);
+  const enrollment = room.relationships.find(item => item.reference === reference);
+  return <>
+    <label>Enrollment reference
+      <select disabled={disabled} name="reference" value={reference} onChange={event => setReference(event.target.value)}>
+        {room.management && <option value="">Center management</option>}
+        {room.relationships.map(item => <option key={item.reference} value={item.reference}>
+          {item.reference} · {item.approved} approved · {item.pending} pending
+        </option>)}
+      </select>
+    </label>
+    <label>Decision
+      {/* Never carry a destructive choice over to a different relationship. */}
+      <select disabled={disabled} key={reference} name="action">
+        <option value="uphold">Uphold relationship</option>
+        {enrollment && enrollment.approved + enrollment.pending > 1 &&
+          <option value="deduplicate">Consolidate duplicate enrollment</option>}
+        {enrollment && <option value="remove">Remove disputed enrollment</option>}
+        {!enrollment && room.management && room.management.status !== "revoked" &&
+          <option value="revoke">Revoke center management</option>}
+      </select>
+    </label>
+  </>;
+}
+
 /** Admin-only directory with aggregate metrics; never renders learner-level records. */
 export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|null}) {
+  const directoryHeading = useRef<HTMLHeadingElement>(null);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<DirectoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState("");
+  const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
@@ -63,7 +92,7 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
     <section className="card" aria-label="Platform classroom directory">
       <div className="card-title">
         <div>
-          <h3><BookOpen size={19} /> Platform classrooms</h3>
+          <h3 ref={directoryHeading} tabIndex={-1}><BookOpen size={19} /> Platform classrooms</h3>
           <p className="muted">
             View classroom ownership and aggregate activity. Student identities, individual grades, answers, files, and private messages are not shown.
           </p>
@@ -71,13 +100,14 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
         <button
           className="btn secondary small"
           type="button"
-          disabled={loading}
-          onClick={() => setRevision((value) => value + 1)}
+          disabled={loading || !!saving}
+          onClick={() => { directoryHeading.current?.focus(); setNotice(""); setRevision((value) => value + 1); }}
         >
           <RefreshCcw size={15} /> Refresh
         </button>
       </div>
 
+      {notice && <p role="status">{notice}</p>}
       {error && <Alert>{error}</Alert>}
       {loading ? (
         <p className="muted" role="status">Loading classrooms…</p>
@@ -105,26 +135,20 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
                   {room.management && <p>{room.management.center} · {room.management.status} · {room.management.scopes.join(", ")}</p>}
                   {accountId && (room.management||room.relationships.length>0) && <form className="field" onSubmit={async e=>{
                     e.preventDefault();
+                    if(saving)return;
                     const input=Object.fromEntries(new FormData(e.currentTarget));
                     if(!confirm("Record this decision for "+room.name+"? Removal ends access. Learning records are preserved."))return;
-                    setLoading(true);
+                    setSaving(room.id);setError("");setNotice("");
                     try{
                       await request("/api/admin/classrooms","POST",{...input,id:room.id,expected:room.revision,confirmed:true},{accountId});
+                      setNotice("Decision recorded for "+room.name+".");
                       setRevision(r=>r+1);
-                    }catch(e){setError((e as Error).message);setLoading(false);}
+                    }catch(e){setError((e as Error).message);}
+                    finally{setSaving("");directoryHeading.current?.focus();}
                   }}>
-                    <label>Enrollment reference<select name="reference">
-                      {room.management&&<option value="">Center management</option>}
-                      {room.relationships.map(r=><option key={r.reference} value={r.reference}>{r.reference} · {r.approved} approved · {r.pending} pending</option>)}
-                    </select></label>
-                    <label>Decision<select name="action">
-                      <option value="uphold">Uphold relationship</option>
-                      <option value="deduplicate">Consolidate duplicate enrollment</option>
-                      <option value="remove">Remove disputed enrollment</option>
-                      {room.management&&<option value="revoke">Revoke center management</option>}
-                    </select></label>
-                    <label>Reason or case reference, without personal details<input name="reason" minLength={8} maxLength={240} required/></label>
-                    <button className="btn secondary small">Review decision</button>
+                    <RelationshipOptions room={room} disabled={!!saving}/>
+                    <label>Reason or case reference, without personal details<input disabled={!!saving} name="reason" minLength={8} maxLength={240} required/></label>
+                    <button disabled={!!saving} className="btn secondary small">{saving===room.id?"Saving…":"Review decision"}</button>
                   </form>}
                   {room.resolutions.map((r,i)=><p key={i}>{new Date(r.at).toLocaleString("en-US")} · {r.action} · {r.reference??"Center"} · {r.reason} · {r.by.slice(0,8)}</p>)}
                 </details>
@@ -140,8 +164,8 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
         <button
           type="button"
           className="btn secondary small"
-          disabled={loading || page === 0}
-          onClick={() => setPage((value) => Math.max(0, value - 1))}
+          disabled={loading || !!saving || page === 0}
+          onClick={() => { directoryHeading.current?.focus(); setNotice(""); setPage((value) => Math.max(0, value - 1)); }}
         >
           <ChevronLeft size={16} /> Previous
         </button>
@@ -151,8 +175,8 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
         <button
           type="button"
           className="btn secondary small"
-          disabled={loading || !data?.hasMore}
-          onClick={() => setPage((value) => value + 1)}
+          disabled={loading || !!saving || !data?.hasMore}
+          onClick={() => { directoryHeading.current?.focus(); setNotice(""); setPage((value) => value + 1); }}
         >
           Next <ChevronRight size={16} />
         </button>

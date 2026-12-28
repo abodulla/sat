@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Menu } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { PublicThemeToggle } from "./PublicThemeToggle";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { PUBLIC_NAVIGATION } from "@/features/marketing/navigation";
@@ -19,11 +19,29 @@ export function PublicWebsiteHeader({
   onSignIn,
   onRegister,
 }: PublicWebsiteHeaderProps) {
-
-
   const summary = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    // Tapping a non-focusable surface may leave blur.relatedTarget null.
+    function dismiss(event: PointerEvent) {
+      const details = menu.current;
+      if (details?.open && !event.composedPath().includes(details)) details.open = false;
+    }
+    document.addEventListener("pointerdown", dismiss, true);
+    return () => document.removeEventListener("pointerdown", dismiss, true);
+  }, []);
+
   const navigation = PUBLIC_NAVIGATION.map(({ href, label }) => (
-    <Link key={href} href={href} aria-current={activePath === href ? "page" : undefined} onClick={()=>{const details=summary.current?.parentElement;if(details instanceof HTMLDetailsElement) details.open=false;}}>
+    <Link
+      key={href}
+      href={href}
+      prefetch={false}
+      aria-current={activePath === href ? "page" : undefined}
+      onClick={() => {
+        if (menu.current) menu.current.open = false;
+      }}
+    >
       {label}
     </Link>
   ));
@@ -59,6 +77,7 @@ export function PublicWebsiteHeader({
           )}
         </div>
         <details
+          ref={menu}
           className="public-mobile-navigation"
           onBlur={(event) => {
             if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))

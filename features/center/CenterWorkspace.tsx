@@ -5,7 +5,7 @@ import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -94,6 +94,7 @@ export function CenterWorkspace({
     accountId ?? undefined,
   );
   const [email, setEmail] = useState("");
+  const searchField = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState("");
   const [branch, setBranch] = useState("");
   const [overviewVersion, refreshOverview] = useState(0);
@@ -474,7 +475,7 @@ export function CenterWorkspace({
                   </p>
                 </div>
                 <input
-                  className="center-class-search"
+                  ref={searchField} className="center-class-search"
                   aria-label="Search center classrooms"
                   placeholder="Search classroom or instructor"
                   value={filter}
@@ -512,7 +513,7 @@ export function CenterWorkspace({
                 {!visible.length && (
                   <p className="card role-operation-status" role="status">
                     {filter.trim()
-                      ? <>No shared classrooms match this search. <button type="button" className="btn ghost small" onClick={() => setFilter("")}>Clear search</button></>
+                      ? <>No shared classrooms match this search. <button type="button" className="btn ghost small" onClick={() => { setFilter(""); searchField.current?.focus(); }}>Clear search</button></>
                       : "No classrooms have been shared by your approved instructors yet."}
                   </p>
                 )}

@@ -1,4 +1,5 @@
 "use client";
+import { memo } from "react";
 import { Empty, buttonIcon } from "@/components/ui/StudioUI";
 import { displayDate } from "@/lib/client/format";
 import type { TestRecord } from "@/lib/core";
@@ -86,6 +87,13 @@ export function ScoreChart({
         </div>
       </div>
     );
+  return <RecordedScoreChart tests={tests} />;
+}
+
+// The empty state needs the current navigation callback. The populated chart
+// only depends on the records, even as the shell changes theme or drawer state.
+const RecordedScoreChart = memo(function RecordedScoreChart({ tests }: { tests: TestRecord[] }) {
+  const dates = tests.map(test => displayDate(test.date));
   const w = 700,
     h = 278,
     axisL = 50,
@@ -130,7 +138,7 @@ export function ScoreChart({
           strokeWidth="2"
         >
           <title>
-            {name} · {n} points on {displayDate(tests[i].date)}
+            {name} · {n} points on {dates[i]}
           </title>
         </circle>
       ))}
@@ -142,7 +150,7 @@ export function ScoreChart({
         className="chart-svg"
         viewBox={`0 0 ${w} ${h}`}
         role="img"
-        aria-label={`Score progression over ${tests.length} recorded tests. Latest on ${displayDate(latest.date)}, ${sumScore(latest)} total, ${latest.rw} Reading and Writing and ${latest.math} Math.`}
+        aria-label={`Score progression over ${tests.length} recorded tests. Latest on ${dates.at(-1)}, ${sumScore(latest)} total, ${latest.rw} Reading and Writing and ${latest.math} Math.`}
       >
         {[400, 800, 1200, 1600].map((n) => (
           <g key={n}>
@@ -169,7 +177,7 @@ export function ScoreChart({
           <text key={tests[i].id} x={x(i)} y={h-9}
             textAnchor={tests.length === 1 ? "middle" : !i ? "start" : i === tests.length-1 ? "end" : "middle"}
             className="graph-label">
-            {displayDate(tests[i].date).replace(/, \d{4}/, "")}
+            {dates[i].replace(/, \d{4}/, "")}
           </text>
         ))}
       </svg>
@@ -184,7 +192,7 @@ export function ScoreChart({
       </details>
     </div>
   );
-}
+});
 export function MistakeChart({
   totals,
 }: {

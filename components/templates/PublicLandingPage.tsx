@@ -97,7 +97,13 @@ export function PublicLandingPage({
   return (
     <div className="public-landing public-home" id="home">
       <a className="public-skip" href="#public-main">Skip to main content</a>
-      <PublicWebsiteHeader onSignIn={onSignIn} onRegister={onRegister} />
+      <PublicWebsiteHeader
+        onSignIn={() => {
+          window.history.replaceState(null, "", "/?entry=login");
+          onSignIn();
+        }}
+        onRegister={onRegister}
+      />
       <main id="public-main" tabIndex={-1}>
         <div className={styles.heroShell}>
           <section className={"public-main " + styles.hero} aria-labelledby="public-hero-title">
@@ -126,7 +132,7 @@ export function PublicLandingPage({
 
         <div className="public-main">
           <section className={styles.section} id="digital-sat" aria-labelledby="public-digital-title">
-            <div className={styles.statStrip} data-platinum-surface="card" aria-label="Digital SAT full practice format">{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+            <div className={styles.statStrip} data-platinum-surface="card" role="group" aria-label="Digital SAT full practice format">{[["98","Questions"],["4","Timed modules"],["134 min","Testing time"]].map(([value,label])=><div className={styles.stat} key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>01 / Exam format</span><h2 id="public-digital-title">Practice the Digital SAT format</h2>

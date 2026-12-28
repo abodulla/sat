@@ -168,16 +168,20 @@ export function PlanView({
         {week.map(day => {
           const tasks = weekTasks.filter(task => task.scheduledFor === day);
           const finished = tasks.filter(task => task.done).length;
-          const available = preferences.weekdayMinutes[dateAt(day).getDay()];
+          const date = dateAt(day);
+          const available = preferences.weekdayMinutes[date.getDay()];
           const scheduled = minutesFor(tasks);
           const selected = filter === "day" && day === selectedDay;
+          const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
+          const progress = `${finished}/${tasks.length} done`;
+          const minutes = `${scheduled}/${available} min`;
           return <button key={day} type="button" aria-current={day === today ? "date" : undefined} aria-pressed={selected}
-            aria-label={displayDate(day) + ", " + finished + " of " + tasks.length + " tasks complete, " + scheduled + " minutes planned, " + available + " minutes available"}
+            aria-label={`${weekday} ${date.getDate()} ${progress} ${minutes}, ${displayDate(day)}. ${finished} of ${tasks.length} tasks complete, ${scheduled} minutes planned, ${available} minutes available.`}
             className="planner-day" onClick={() => selectDay(day)}>
-            <small>{dateAt(day).toLocaleDateString("en-US", { weekday: "short" })}</small>
-            <strong>{dateAt(day).getDate()}</strong>
-            <span>{finished}/{tasks.length} done</span>
-            <span data-overbooked={scheduled > available}>{scheduled}/{available} min</span>
+            <small>{weekday}</small>{" "}
+            <strong>{date.getDate()}</strong>{" "}
+            <span>{progress}</span>{" "}
+            <span data-overbooked={scheduled > available}>{minutes}</span>
             <span className="planner-day-progress" aria-hidden="true">
               <span style={{ width: (tasks.length ? 100 * finished / tasks.length : 0) + "%" }} />
             </span>

@@ -96,6 +96,9 @@
 }
 
 .public-footer__navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   font-size: 11px;
   color: var(--public-muted);
   font-weight: 700;

@@ -1,4 +1,5 @@
 "use client";
+import loadPage from "next/dynamic";
 import { PersonalLibrary } from "@/features/library/PersonalLibrary";
 import {AcademicCalendar} from "@/features/center/AcademicCalendar";
 import {LessonDesk} from "@/features/classrooms/LessonDesk";
@@ -28,18 +29,14 @@ import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
 import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
 import { InstructorDashboard } from "@/features/dashboard/InstructorDashboard";
 import { StudentDashboard } from "@/features/dashboard/StudentDashboard";
-import { AdminUsersPanel } from "@/features/admin/AdminUsersPanel";
 import { ServiceBulletin } from "@/features/admin/ServiceBulletin";
-import { AdminOperationsPage } from "@/features/admin/AdminOperationsPage";
-import { AdminBillingPanel } from "@/features/admin/AdminBillingPanel";
 import { BillingWorkspace } from "@/features/billing/BillingWorkspace";
 import { ClassroomWorkspacePage, type ClassroomScreen } from "@/features/classrooms/ClassroomWorkspacePage";
 import { DynamicPage } from "@/features/dynamic/DynamicPage";
 import { StudentAssignmentsPage } from "@/features/classrooms/StudentAssignmentsPage";
 import { TeacherQuestionBankPage } from "@/features/classrooms/TeacherQuestionBankPage";
 import { IncomingConnections } from "@/features/connections/IncomingConnections";
-import { ParentWorkspace, type ParentScreen } from "@/features/parent/ParentWorkspace";
-import { CenterWorkspace } from "@/features/center/CenterWorkspace";
+import type { ParentScreen } from "@/features/parent/ParentWorkspace";
 import { MethodologyPanel } from "@/features/academy/MethodologyPanel";
 import { AddTestView } from "@/features/studio/views/AddTestView";
 import { ClassroomsView } from "@/features/studio/views/ClassroomsView";
@@ -59,6 +56,33 @@ import { StudentTeachersView } from "@/features/studio/views/StudentTeachersView
 import { StudentMessagesView } from "@/features/studio/views/StudentMessagesView";
 import { StudentNotificationsView } from "@/features/studio/views/StudentNotificationsView";
 import type { useStudioController } from "@/features/studio/useStudioController";
+
+// Keep role-specific tools out of the initial public, auth and learner bundle.
+// The same component identity is retained across theme and layout changes.
+function loadingPage() {
+  return <StudioLoading>Loading workspace page…</StudioLoading>;
+}
+
+const AdminOperationsPage = loadPage(
+  () => import("@/features/admin/AdminOperationsPage").then(module => module.AdminOperationsPage),
+  { loading: loadingPage },
+);
+const AdminUsersPanel = loadPage(
+  () => import("@/features/admin/AdminUsersPanel").then(module => module.AdminUsersPanel),
+  { loading: loadingPage },
+);
+const AdminBillingPanel = loadPage(
+  () => import("@/features/admin/AdminBillingPanel").then(module => module.AdminBillingPanel),
+  { loading: loadingPage },
+);
+const ParentWorkspace = loadPage(
+  () => import("@/features/parent/ParentWorkspace").then(module => module.ParentWorkspace),
+  { loading: loadingPage },
+);
+const CenterWorkspace = loadPage(
+  () => import("@/features/center/CenterWorkspace").then(module => module.CenterWorkspace),
+  { loading: loadingPage },
+);
 
 type StudioController = ReturnType<typeof useStudioController>;
 
@@ -225,7 +249,7 @@ export function WorkspacePageContent({
         <AdminOperationsPage screen="centers" accountId={accountId}/>
       )}
       {accountRole === "admin" && page === "admin-classrooms" && (
-        <AdminOperationsPage screen="classrooms" />
+        <AdminOperationsPage screen="classrooms" accountId={accountId} />
       )}
       {accountRole === "admin" && page === "admin-content" && (
         <>

@@ -1,6 +1,6 @@
 "use client";
 import {DateInput} from "@/components/molecules/DateInput";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BookOpen, ShieldCheck } from "lucide-react";
 import type { ConsentLink } from "@/features/connections/types";
 import type { ParentAssignmentSummary } from "@/lib/domain/consent-summaries";
@@ -23,11 +23,13 @@ function timestamp(value: string | null) {
 export function ParentAssignments({ child }: { child: ConsentLink }) {
   const [status, setStatus] = useState("all");
   const [until,setUntil]=useState("");
+  const searchField = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [dateReset, setDateReset] = useState(0);
   const [invalidDate, setInvalidDate] = useState(false);
   function clearFilters() {
     setQuery("");
+    searchField.current?.focus();
     setStatus("all");
     setUntil("");
     setInvalidDate(false);
@@ -91,7 +93,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
           <label className="field">
             <span>Find an assignment</span>
             <input
-              type="search"
+              ref={searchField} type="search"
               value={query}
               placeholder="Assignment or classroom"
               onChange={(event) => setQuery(event.target.value)}

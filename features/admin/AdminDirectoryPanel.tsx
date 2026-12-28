@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Alert} from "@/components/atoms/Alert";
 import {request} from "@/lib/client/api";
 import type {AccountRole} from "@/lib/roles";
@@ -14,6 +14,7 @@ type DirectoryResponse={
 export function AdminDirectoryPanel({onSelect,revision=0,busy}:{
   onSelect:(email:string)=>void|Promise<void>;revision?:number;busy:boolean;
 }) {
+  const directoryHeading = useRef<HTMLHeadingElement>(null);
   const [page,setPage]=useState(0);
   const [data,setData]=useState<DirectoryResponse|null>(null);
   const [error,setError]=useState("");
@@ -29,12 +30,16 @@ export function AdminDirectoryPanel({onSelect,revision=0,busy}:{
   },[page,revision,retry]);
   return <section className="card" aria-label="Admin account directory">
     <div className="card-title">
-      <div><h3><UsersRound size={19}/> Registered accounts</h3>
+      <div><h3 ref={directoryHeading} tabIndex={-1}><UsersRound size={19}/> Registered accounts</h3>
         <p className="muted">If an account is missing, search by its registered email above.</p></div>
-      {data&&<span className="tag">{data.totalIndexed} indexed</span>}
+      {data&&<div className="role-actions">
+        <span className="tag">{data.totalIndexed} indexed</span>
+        <button type="button" className="btn secondary small" disabled={loading}
+          onClick={()=>{ directoryHeading.current?.focus(); setRetry(value=>value+1); }}>Refresh directory</button>
+      </div>}
     </div>
     {error&&<><Alert>{error}</Alert>
-      <button type="button" className="btn secondary small" onClick={()=>setRetry(value=>value+1)}>Retry directory</button>
+      <button type="button" className="btn secondary small" onClick={()=>{ directoryHeading.current?.focus(); setRetry(value=>value+1); }}>Retry directory</button>
     </>}
     {loading?<p className="muted" role="status">Loading registered accounts…</p>:
       data?.users.length?<div className="role-list">
@@ -49,12 +54,12 @@ export function AdminDirectoryPanel({onSelect,revision=0,busy}:{
       </div>:data&&<p className="muted">No accounts on this page.</p>}
     <div className="role-actions" style={{alignItems:"center",justifyContent:"space-between"}}>
       <button type="button" className="btn secondary small" disabled={loading||page===0}
-        onClick={()=>setPage(p=>Math.max(0,p-1))}>
+        onClick={()=>{ directoryHeading.current?.focus(); setPage(p=>Math.max(0,p-1)); }}>
         <ChevronLeft size={16}/> Previous
       </button>
       <span className="muted" aria-live="polite">Page {page+1}</span>
       <button type="button" className="btn secondary small" disabled={loading||!data?.hasMore}
-        onClick={()=>setPage(p=>p+1)}>
+        onClick={()=>{ directoryHeading.current?.focus(); setPage(p=>p+1); }}>
         Next <ChevronRight size={16}/>
       </button>
     </div>

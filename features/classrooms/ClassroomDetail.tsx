@@ -2,7 +2,7 @@
 import { TeachingEvidence } from "./TeachingEvidence";
 import { InstructorTools } from "./InstructorTools";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -94,6 +94,7 @@ export function ClassroomDetail(props: Props) {
         : (focusSection ?? "enrollment");
   const workFilter = focusSection === "overdue" || focusSection === "late" ? focusSection : "";
   const [active, setActive] = useState<Section>(entrySection);
+  const searchField = useRef<HTMLInputElement>(null);
   const [rosterSearch, setRosterSearch] = useState("");
   const matches = room.members.filter(m => m.name.toLowerCase().includes(rosterSearch.trim().toLowerCase()));
   const [composing, setComposing] = useState(focusSection === "compose");
@@ -218,12 +219,12 @@ export function ClassroomDetail(props: Props) {
           {room.members.length ? (
             <>
             <label className="field">Search enrolled students
-              <input type="search" value={rosterSearch} onChange={e => setRosterSearch(e.target.value)} />
+              <input ref={searchField} type="search" value={rosterSearch} onChange={e => setRosterSearch(e.target.value)} />
             </label>
             {!matches.length && (
               <p role="status">
                 No matching students.{" "}
-                <button type="button" className="btn ghost small" onClick={() => setRosterSearch("")}>
+                <button type="button" className="btn ghost small" onClick={() => { setRosterSearch(""); searchField.current?.focus(); }}>
                   Clear search
                 </button>
               </p>

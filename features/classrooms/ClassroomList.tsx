@@ -59,6 +59,7 @@ export function ClassroomList({
   openRoom,
 }: DirectoryProps) {
   const teaches = accountRole === "instructor";
+  const searchField = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [formOpen, setFormOpen] = useState(false);
@@ -311,7 +312,7 @@ export function ClassroomList({
               <Search size={16} />
               <input
                 type="search"
-                aria-label="Search classrooms"
+                ref={searchField} aria-label="Search classrooms"
                 value={query}
                 placeholder="Search classrooms"
                 onChange={(event) => setQuery(event.target.value)}
@@ -438,6 +439,7 @@ export function ClassroomList({
                   if (hasFilters) {
                     setFilter("all");
                     setQuery("");
+                    searchField.current?.focus();
                   } else {
                     setFormOpen(true);
                     firstField.current?.focus();

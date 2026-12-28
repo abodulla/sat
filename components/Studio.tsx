@@ -143,8 +143,21 @@ export default function Studio() {
       restoreDesktopToggle.current = false;
       if (desktop.matches) document.getElementById("workspace-desktop-toggle")?.focus({ preventScroll: true });
     }
+    // Chromium can blur a disappearing control before reporting the media
+    // change. Remember it only during that transition, never on a normal Tab.
+    let wasDesktop = desktop.matches;
+    let blurred: Element | null = null;
+    function captureResizeBlur(event: FocusEvent) {
+      if (!event.relatedTarget && event.target instanceof Element &&
+          event.target.closest("#workspace-desktop-toggle, #workspace-mobile-toggle, #workspace-navigation") &&
+          desktop.matches !== wasDesktop) {
+        blurred = event.target;
+      }
+    }
     function adaptNavigation() {
-      const active = document.activeElement;
+      const active = document.activeElement === document.body ? blurred : document.activeElement;
+      blurred = null;
+      wasDesktop = desktop.matches;
       const toggle = navigationToggle(desktop.matches);
       if (desktop.matches && mobileOpen) {
         restoreDesktopToggle.current = true;
@@ -155,8 +168,12 @@ export default function Studio() {
         toggle?.focus({ preventScroll: true });
       }
     }
+    document.addEventListener("focusout", captureResizeBlur);
     desktop.addEventListener("change", adaptNavigation);
-    return () => desktop.removeEventListener("change", adaptNavigation);
+    return () => {
+      document.removeEventListener("focusout", captureResizeBlur);
+      desktop.removeEventListener("change", adaptNavigation);
+    };
   }, [mobileOpen, setMobileOpen]);
 
   if (mode === "loading")

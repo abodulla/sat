@@ -11,7 +11,9 @@ import type { ExamWorkspace } from "./navigation";
 export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Page)=>void;role:AccountRole|null;workspace:ExamWorkspace|null}) {
   const [open,setOpen]=useState(false);
   const [query,setQuery]=useState("");
-  const [selected,setSelected]=useState(0);
+  // Focus describes the initial result. Reserve live speech for changes.
+  const [selection,setSelected]=useState<number | null>(null);
+  const selected = selection ?? 0;
   const trigger=useRef<HTMLButtonElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const dialog=useRef<HTMLDivElement>(null);
@@ -20,14 +22,18 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
 
   // The shell also renders on timer ticks and draft changes. Only search
   // when the dialog is open and its query or available destinations change.
+  const pages = useMemo(
+    () => open ? searchNavigation("", role, workspace) : [],
+    [open, role, workspace],
+  );
   const results = useMemo(
-    () => open ? searchNavigation(query, role, workspace) : [],
-    [open, query, role, workspace],
+    () => open && query ? searchNavigation(query, role, workspace) : pages,
+    [open, query, role, workspace, pages],
   );
 
   function resetSearch() {
     setQuery("");
-    setSelected(0);
+    setSelected(null);
   }
 
   useEffect(()=>{
@@ -121,14 +127,20 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 placeholder="Find a page or tool..."
                 aria-label="Search SAT Studio pages"
                 aria-controls="command-results"
-                aria-describedby="command-selection"
+                aria-describedby="command-instructions"
                 onChange={event=>{setQuery(event.target.value);setSelected(0);}}
                 onKeyDown={keyDown}/>
               <button type="button" className="command-close" onClick={()=>setOpen(false)}
                 aria-label="Close search"><X size={18}/></button>
             </div>
+            <span id="command-instructions" hidden>
+              {pages.length > 0 && `The full list starts with ${pages[0].label}. `}
+              Use Up and Down to choose a page, Enter to open it, or Escape to close search.
+            </span>
             <span id="command-selection" className="command-announcement" role="status" aria-atomic="true">
-              {results[selected] ? results[selected].label + ", " + (selected + 1) + " of " + results.length : "No matching pages"}
+              {selection !== null && (results[selected]
+                ? results[selected].label + ", " + (selected + 1) + " of " + results.length
+                : "No matching pages")}
             </span>
             <div className="command-results" id="command-results" ref={resultsList}>
               {results.length===0 ? (
@@ -147,7 +159,7 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
                 </button>;
               })}
             </div>
-            <div className="command-foot">
+            <div className="command-foot" aria-hidden="true">
               <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
               <span><kbd>Enter</kbd> open</span>
               <span><kbd>Esc</kbd> close</span>

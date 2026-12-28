@@ -47,7 +47,7 @@ All 292 workspace navigation cases exercised 320, 360, 390, 768, 1024, 1366 and 
 - The shared WCAG 2.0, 2.1 and 2.2 A/AA tag scan used axe-core 4.14.1. Public and account entry pages plus the online offline-practice redirect were scanned at 320 px dark and 1366 px light. The role sweep scanned all 73 destinations in each theme and layout at desktop width.
 - The one rule reported by the workspace scan was label-content-name-mismatch on all seven weekly agenda buttons in each configuration. The accessible name now begins with the visible text. Explicit whitespace separates the weekday, date, counts and minutes even when grid styling supplies the visual separation. The final production build passed `testWeeklyAgenda(page)` at all eight widths and returned zero axe violations on the planner at 320 and 1366 px in both modes and themes. The other 288 workspace cases had no axe violations in the main sweep.
 - The automated checks included keyboard navigation, focus restoration, accessible names, contrast rules, motion preferences and target sizing. The dedicated role suites also exercised CSS zoom at 200%. Screenshot sampling included 320 px layouts in each theme and mode. The public menu now dismisses when the user taps a non-focusable surface outside it.
-- These are local browser checks. Physical touch devices, screen reader speech and gesture behavior, forced colors and Safari on macOS and iOS still need a human review. Automated results do not establish WCAG conformance.
+- These are local browser checks. Physical touch devices, screen reader listening and gestures, Windows contrast themes and Safari on macOS and iOS still need human review. Automated results do not establish WCAG conformance.
 
 ## Firefox and WebKit follow-up
 
@@ -84,6 +84,36 @@ The original Firefox and WebKit sweeps each covered 2,656 screen and width combi
 - WebKit repeated all 16 signed-out screens in both themes at 320 and 1366 px, including the earlier theme timeout on Refunds. The Chromium public suite passed with first-frame label and first-click assertions. Chromium also passed all 20 overview reflow cases and the dedicated workspace test across the nine Parent destinations in Studio AI dark and ten Learning Center destinations in Dynamic light.
 - All 89 focused tests passed. Type checking, the production build and the exam asset scan passed. The final scan found none of 1,539 private explanations in 175 client assets. Intermediate builds warned about multiple lockfiles in the disposable test directory. The final build ran from the repository. No dependency or configuration changes were made.
 
+## Forced colors and screen readers
+
+This follow-up started at `3699b5858d007ccfa61ac11c347e176422654cc9`. Chromium 156 ran on loopback with disposable accounts, reduced motion and Playwright forced-colors emulation. Light and dark system palettes were paired with the corresponding site themes. The local Orca 48.1 screen reader used AT-SPI 2.56.2 in a private Linux virtual display with automatic continuous reading turned off. Checks inspected Orca's generated speech text. No synthesized audio was played or evaluated.
+
+### Findings and fixes
+
+- Quick navigation used its changing live result as the search field's description. Orca repeated each arrow-key selection and combined the footer key hints into one string. The input now describes the keys in a sentence. A separate status reports the selected page and position. The visible footer stays in place. Help search had the same issue with its live count.
+- After navigation, Orca said only “main content.” Each shell now names the main landmark from its visible page heading. In both layouts, Orca identified Practice, My Children, My Classrooms, Instructors and User Management after opening them from search.
+- The active navigation item, selected result, chosen layout and pressed controls lost their distinctions when custom fills and shadows disappeared. System-color outlines, underlines and a double border on the checked layout separate selection from keyboard focus. In Studio AI the phone drawer had a transparent background over the dashboard. The drawer and sticky headers now use an opaque system surface.
+- Color samples disappeared from the recorded-score legend while the lines remained colored. In forced colors the overview and Score Progress now use matching solid, dashed and dotted samples for Total, Reading & Writing and Math. The named charts and expandable tables remain available.
+
+### Forced-colors verification
+
+| Screen and theme combinations | Light | Dark | Total |
+| --- | --- | --- | --- |
+| Studio AI, all five roles | 75 | 75 | 150 |
+| Dynamic, all five roles | 75 | 75 | 150 |
+| Public and account entry | 16 | 16 | 32 |
+
+The width and accessibility-tree sweep covered 332 cases and 996 screen and width combinations, including the two direct student entries. The two Administrator dark-theme runs interrupted at the breakpoint were repeated in full. No horizontal overflow above two pixels or unnamed main destination remained. The sweep used the first production build with the new navigation labels and forced-color styles. The focused reruns below covered subsequent changes. Counts overlap.
+
+- The screen sweep inspected Playwright accessibility snapshots and document and main-region widths at 320, 768 and 1366 CSS pixels. The workspace check compared the main landmark name with the visible title. The public preview test moved focus away from a pressed button and checked that the selection remained visible. The role test checked the current destination, selected tabs, focused search field and highlighted result.
+- The targeted axe-core A/AA scan checked five states per layout and palette. These were the populated score chart with data table, workspace picker, section score comparison, mobile drawer and quick search. Initially 12 of 20 scans flagged contrast. For example, axe used the original keycap color against a white system background while Chromium reported black text. Explicit system colors resolved the discrepancy. All 20 scans passed on the rebuilt styles. The interface continues to respect user color overrides.
+- A keyboard run on the administrator overview exposed an intermittent focus loss in both layouts when the window narrowed from 781 to 780 px. Chromium sometimes blurred the hidden button before the media-query event. The shell now remembers the departing control during the breakpoint change and preserves unrelated focus. The fixed build passed 12 consecutive Administrator resize cycles per mode with the dark forced palette.
+- Orca checks included the student skip link, search shortcut, arrow navigation, Enter, drawer and Escape. The four other roles opened the second quick-search result in both layouts. In the final student transcripts each Down arrow produced one new selection announcement, followed on Enter by “main content Practice” in both modes. The public check covered the required email field, invalid input and the Help search and guide disclosure. The Help query “exam history” produced one count announcement and focus reached the first matching guide.
+
+On the final build the focused drawer and quick-search checks passed all 20 role, layout and theme combinations. The public preview, Help, first-frame theme and invitation-gate regressions passed. All 89 focused tests, type checking, the production build and the client asset scan passed. The latter checked 175 JavaScript assets for 1,539 private explanations. The isolated production copies produced a Next.js workspace-root warning from extra scratch lockfiles. Application files matched the checkout.
+
+The checks do not certify WCAG conformance. Windows High Contrast, NVDA, JAWS, VoiceOver, TalkBack, speech quality, Braille output and touch gestures remain unverified. No hosted validation, deployment or combined regression suite was run for this follow-up.
+
 ## Performance
 
 | Observation | Before | After |
@@ -110,5 +140,6 @@ Use the Playwright version in the validation workflow and Chromium with a produc
 
 - Run `node scripts/test-public-ui.mjs "$LOOPBACK_URL"` against the disposable server.
 - In the isolated browser fixture, open an authenticated page for each approved role. Call `testWorkspaceUI(page, role, mode, theme, inspect)` from `scripts/test-workspace-ui.mjs` with the app role, `ai` or `dynamic`, and `light` or `dark`. The optional inspection callback runs on each destination before the width sweep. The sweep checks which navigation button is rendered. Run the exported `testNavigationReflow(page)` separately on an authenticated overview to isolate the keyboard and breakpoint checks. Use a separate empty invited student for `testScoreChart(page)`.
+- The exports in `scripts/test-forced-colors-ui.mjs` use a loopback Playwright page with `forcedColors` set to `active`. Exercise `testForcedPreview` on Home and `testGuideAnnouncements` on public Help. For each role run `testForcedDrawer` and `testForcedNavigation` on the overview. Use `checkNamedDestination` as the workspace inspection callback. With two recorded results, run `testForcedChart` on Overview and again with its second argument set to true on Score Progress after selecting Sections.
 - Call `testPartnerUI({ base, cookies, mode })` from `scripts/test-partner-ui.mjs` with two fresh eligible fixture learners per mode. The deterministic replay intercepts only the block response after the fixture processes it. The real concurrent reproduction used a temporary gate in local fixture storage.
 - Use the exports in `scripts/test-role-ui.mjs` with the corresponding isolated administrator, instructor and family fixtures. Keep real account identifiers, cookies, screenshots and fixture state out of the repository.

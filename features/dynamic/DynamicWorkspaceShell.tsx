@@ -498,7 +498,7 @@ export function DynamicWorkspaceTopbar({
               <ChevronRight size={12} />
             </span>
           )}
-          <h1>{title}</h1>
+          <h1 id="workspace-page-title">{title}</h1>
         </div>
       </div>
       <div className="dynamic-topbar__tools">

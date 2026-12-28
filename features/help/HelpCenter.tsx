@@ -27,7 +27,7 @@ export function HelpCenter({
   const searchId = useId();
   const firstGuide = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
-  const feedbackId = useId();
+  const instructionsId = useId();
   const searching = Boolean(query.trim());
   const clearSearch = () => {
     setQuery("");
@@ -68,13 +68,16 @@ export function HelpCenter({
             {isWorkspace ? "What do you need help with?" : "Help & guides"}
           </Title>
           <label htmlFor={searchId}>Search guides</label>
+          <span id={instructionsId} hidden>
+            Press Enter to focus the first matching guide or Escape to clear the search.
+          </span>
           <div className="help-center__search">
             <Search size={18} aria-hidden="true" />
             <input
               ref={search}
               type="search"
               id={searchId}
-              aria-describedby={feedbackId}
+              aria-describedby={instructionsId}
               enterKeyHint="go"
               value={query}
               placeholder="Try exam history"
@@ -101,7 +104,7 @@ export function HelpCenter({
               </button>
             )}
           </div>
-          <div id={feedbackId} role="status" className="help-center__feedback">
+          <div role="status" className="help-center__feedback">
             {(searching || linkedOnly) &&
               (resultCount
                 ? `${resultCount} ${resultCount === 1 ? "guide" : "guides"} found.`

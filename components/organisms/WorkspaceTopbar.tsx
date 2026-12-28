@@ -104,7 +104,7 @@ export function WorkspaceTopbar({
           )}
         </button>
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
-          <h1>{title}</h1>
+          <h1 id="workspace-page-title">{title}</h1>
           {accountRole !== "student" && <p>{role} workspace</p>}
         </div>
       </div>

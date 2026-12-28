@@ -30,16 +30,16 @@ function ScoreTrend({ records, target, mode }: {
     ? (left + right) / 2 : left + index * (right - left) / (records.length - 1);
   const y = (value: number) => bottom - (value - min) / (max - min) * (bottom - top);
   const series = mode === "total"
-    ? [{ label: "Total", color: totalColor, values: records.map(sumScore) }]
+    ? [{ key: "total", label: "Total", color: totalColor, values: records.map(sumScore) }]
     : [
-      { label: "Reading & Writing", color: rwColor, values: records.map(t => t.rw) },
-      { label: "Math", color: mathColor, values: records.map(t => t.math) },
+      { key: "reading", label: "Reading & Writing", color: rwColor, values: records.map(t => t.rw) },
+      { key: "math", label: "Math", color: mathColor, values: records.map(t => t.math) },
     ];
   const ticks = mode === "total" ? [400, 700, 1000, 1300, 1600] : [200, 350, 500, 650, 800];
   const labelIndexes = Array.from(new Set([0, Math.floor((records.length - 1) / 2), records.length - 1]));
   return <div className="analytics-trend">
     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", marginBottom: 8 }}>
-      {series.map(s => <span key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
+      {series.map(s => <span data-series={s.key} key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
         <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 3, background: s.color }} />{s.label}
       </span>)}
       {mode === "total" && <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--v2-muted)" }}>
@@ -53,7 +53,7 @@ function ScoreTrend({ records, target, mode }: {
       </g>)}
       {mode === "total" && target >= min && target <= max &&
         <line x1={left} x2={right} y1={y(target)} y2={y(target)} stroke="var(--analytics-amber)" strokeWidth="1.5" strokeDasharray="6 5" />}
-      {series.map(s => <g key={s.label + ":" + records.map(t => t.id).join(",") + ":" + s.values.join(",")}>
+      {series.map(s => <g data-series={s.key} key={s.label + ":" + records.map(t => t.id).join(",") + ":" + s.values.join(",")}>
         {records.length > 1 && <>
           {mode === "total" && <path className="analytics-trend__area" d={`M ${x(0)} ${bottom} L ${s.values.map((value, i) => x(i) + " " + y(value)).join(" L ")} L ${x(records.length - 1)} ${bottom} Z`} />}
           <polyline className="analytics-trend__line sat-chart-draw" pathLength="100" style={{ stroke: s.color }}

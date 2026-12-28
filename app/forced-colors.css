@@ -1,0 +1,92 @@
+/* System palettes can give active and inactive controls identical fills.
+   Keep selection inside the control and keyboard focus outside it. */
+@media (forced-colors: active) {
+  :is(button, a, [role="tab"], [role="option"]):is(
+    [aria-current]:not([aria-current="false"]),
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ),
+  .role-layout .command-result.selected {
+    &:not(:focus-visible) {
+      outline: 3px solid ButtonText !important;
+      outline-offset: -4px !important;
+    }
+    text-decoration: underline !important;
+    text-underline-offset: 0.16em;
+  }
+
+  html body :is(button, a, summary, input, textarea, select, [tabindex], [contenteditable]):focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  .role-layout.role-student .main {
+    background-image: none !important;
+  }
+
+  #workspace-navigation[role="dialog"] {
+    background: Canvas !important;
+    border-inline-end: 2px solid CanvasText;
+  }
+
+  .role-layout :is(.topbar, .dynamic-topbar),
+  .public-header {
+    background: Canvas !important;
+  }
+
+  dialog[open] button:enabled,
+  .role-layout button:enabled,
+  .role-layout button:enabled kbd {
+    color: ButtonText !important;
+  }
+
+  #workspace-page-title,
+  #dynamic-workspace-label,
+  .role-layout .command-foot kbd {
+    color: CanvasText;
+  }
+
+  .role-layout .command-dialog,
+  dialog[open] {
+    background: Canvas !important;
+    border: 2px solid CanvasText !important;
+  }
+
+  :is(.score-chart, .analytics-trend) [data-series] circle {
+    fill: CanvasText !important;
+    stroke: Canvas !important;
+  }
+
+  /* The SVGs normalize each series to a path length of 100. */
+  :is(.score-chart, .analytics-trend) [data-series] polyline {
+    animation: none !important;
+    stroke: CanvasText !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  :is(.score-chart, .analytics-trend) [data-series="reading"] polyline {
+    stroke-dasharray: 3 2 !important;
+  }
+
+  :is(.score-chart, .analytics-trend) [data-series="math"] polyline {
+    stroke-dasharray: 0.2 2.5 !important;
+  }
+
+  .score-chart__key [data-series] i,
+  .analytics-trend [data-series] > span[aria-hidden] {
+    width: 26px !important;
+    height: 0 !important;
+    border-radius: 0 !important;
+    border-top: 3px solid CanvasText;
+  }
+
+  :is(.score-chart__key, .analytics-trend) [data-series="reading"] > :is(i, span[aria-hidden]) {
+    border-top-style: dashed;
+  }
+
+  :is(.score-chart__key, .analytics-trend) [data-series="math"] > :is(i, span[aria-hidden]) {
+    border-top-style: dotted;
+  }
+}

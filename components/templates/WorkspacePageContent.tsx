@@ -171,7 +171,7 @@ export function WorkspacePageContent({
   };
 
   return (
-    <main id="workspace-main-content" className="content" tabIndex={-1}>
+    <main id="workspace-main-content" aria-labelledby="workspace-page-title" className="content" tabIndex={-1}>
       <DynamicPage active={dynamic} page={page} data={data} navigate={navigate} accountName={controller.accountName}>
       {accountRole === "student" && controller.examHistoryError && (
         <StudioError

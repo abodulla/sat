@@ -108,13 +108,13 @@ const RecordedScoreChart = memo(function RecordedScoreChart({ tests }: { tests: 
     axisL + (tests.length === 1 ? plotW / 2 : (i / (tests.length - 1)) * plotW);
   const y = (n: number) => top + plotH - ((n - min) / (max - min)) * plotH;
   const series = [
-    {name: "Total", values: tests.map(sumScore), color: "var(--appearance-chart-total, var(--v2-accent))"},
-    {name: "Reading & Writing", values: tests.map(test => test.rw), color: "var(--appearance-chart-rw, var(--score-reading))"},
-    {name: "Math", values: tests.map(test => test.math), color: "var(--appearance-chart-math, var(--score-math))"},
+    {key: "total", name: "Total", values: tests.map(sumScore), color: "var(--appearance-chart-total, var(--v2-accent))"},
+    {key: "reading", name: "Reading & Writing", values: tests.map(test => test.rw), color: "var(--appearance-chart-rw, var(--score-reading))"},
+    {key: "math", name: "Math", values: tests.map(test => test.math), color: "var(--appearance-chart-math, var(--score-math))"},
   ];
   const latest = tests.at(-1)!;
-  const draw = ({name, values: vals, color}: typeof series[number]) => (
-    <g key={color+":"+vals.join(",")}>
+  const draw = ({key, name, values: vals, color}: typeof series[number]) => (
+    <g data-series={key} key={color+":"+vals.join(",")}>
       <polyline
         className="sat-chart-draw"
         pathLength="100"
@@ -182,7 +182,7 @@ const RecordedScoreChart = memo(function RecordedScoreChart({ tests }: { tests: 
         ))}
       </svg>
       <div className="score-chart__key">
-        {series.map(({name, color, values}) => <span key={name}>
+        {series.map(({key, name, color, values}) => <span data-series={key} key={name}>
           <i aria-hidden="true" style={{background:color}} />{name} <strong>{values.at(-1)}</strong>
         </span>)}
       </div>

@@ -46,6 +46,7 @@ import "@/features/academy/student-study-guide.css";
 import "@/features/studio/views/mistake-mastery-design.css";
 import "@/features/studio/views/student-analytics.css";
 import "@/features/studio/student-ui.css";
+import "./forced-colors.css";
 
 export const metadata: Metadata = {
   applicationName: "SAT Studio",

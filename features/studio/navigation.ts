@@ -209,7 +209,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "billing",
         label: "Plans & Billing",
         icon: CreditCard,
-        keywords: "payment history plans prepaid pass egypt egp paymob refund orders",
+        keywords: "payment history plans prepaid pass egypt egp paymob refunds orders",
       },
       {
         id: "settings",
@@ -462,7 +462,7 @@ export function navigationForRole(
             id: "instructor-gradebook",
             label: "Gradebook",
             icon: ListChecks,
-            keywords: "submissions grading scores export filtered gradebook csv",
+            keywords: "submissions grading scores marks export filtered gradebook csv",
           },
           {
             id: "instructor-feedback",
@@ -546,7 +546,7 @@ export function navigationForRole(
             id: "parent-assignments",
             label: "Assignment Overview",
             icon: ClipboardCheck,
-            keywords: "homework quizzes completion status",
+            keywords: "homework quizzes completion status consent",
           },
           {
             id: "parent-notifications",
@@ -558,7 +558,7 @@ export function navigationForRole(
             id: "billing",
             label: "Plans & Gifts",
             icon: Gift,
-            keywords: "parent gifts payment history plans prepaid pass children paymob egp refund orders",
+            keywords: "parent gifts payment history plans prepaid pass children paymob egp refunds orders",
           },
         ],
       },
@@ -601,7 +601,7 @@ export function navigationForRole(
             id: "center-classrooms",
             label: "Center Classrooms",
             icon: School,
-            keywords: "shared classrooms courses sections resources templates approvals",
+            keywords: "shared classrooms courses sections resources templates approvals attendance enrollment management proposals",
           },
           {
             id: "center-performance",
@@ -613,7 +613,7 @@ export function navigationForRole(
             id: "center-calendar",
             label: "Calendar",
             icon: CalendarDays,
-            keywords: "sessions lessons events timetable reserve room reservations bookings",
+            keywords: "sessions lessons events timetable schedule reserve room reservations bookings",
           },
           {
             id: "center-reports",

@@ -140,6 +140,17 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         const top = await quickStart.evaluate(button => button.getBoundingClientRect().top + window.scrollY);
         assert.ok(top < viewport.height - 44, "Students can start a practice set from the first mobile screen");
       }
+      if (id === "dashboard" && variant === "ai" && viewport.width >= 1210) {
+        const panels = await main.locator(".hybrid-student-top-panels, .student-score-card, .student-overall-progress")
+          .evaluateAll(nodes => nodes.map(node => {
+            const { top, right, bottom, left } = node.getBoundingClientRect();
+            return { top, right, bottom, left };
+          }));
+        assert.equal(panels.length, 3);
+        const [tasks, score, progress] = panels;
+        assert.ok(tasks.bottom <= score.top && Math.abs(score.top - progress.top) <= 1 &&
+          score.right <= progress.left, `AI ${theme} ${device} score and progress share the row below study tasks`);
+      }
       if (id === "dashboard" && variant === "ai" && device === "tablet") {
         const title = await root.locator(".student-topbar-page h1").evaluate(element => {
           const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight);

@@ -389,3 +389,30 @@ body:has(.role-layout .command-overlay) {
   outline: 2px solid var(--v2-accent);
   outline-offset: 3px;
 }
+
+/* Keep the page search overlay above both desktop sidebars. */
+.role-layout:not([data-exam-session="active"]) :is(.topbar, .dynamic-topbar):has(.command-overlay) {
+  z-index: 100;
+}
+.role-layout .command-empty {
+  padding: clamp(12px, 4vh, 32px) 8px;
+  line-height: 1.5;
+}
+.role-layout .command-empty strong { color: var(--v2-foreground); }
+.command-retry {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.command-retry button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--v2-border);
+  border-radius: var(--studio-radius-control);
+  background: var(--v2-subtle);
+  color: var(--v2-foreground);
+  font-weight: 650;
+}
+.command-retry button:hover { background: var(--v2-selection); }

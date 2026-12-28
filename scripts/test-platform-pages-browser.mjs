@@ -178,6 +178,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     await page.getByRole("button", { name: "Jump to first guide" }).click();
     assert.ok(await page.locator(".help-center summary", { hasText: "refund or billing review" })
       .evaluate(node => node === document.activeElement));
+    for (const [query, question] of [
+      ["forgotten password", "password reset link"],
+      ["class code", "join a classroom"],
+      ["lost changes", "saving pauses"],
+      ["unscheduled task", "add one task"],
+    ]) {
+      await input.fill(query);
+      await page.locator(".help-center summary", { hasText: question }).waitFor();
+    }
     await input.fill("staff approvals?");
     await page.locator(".help-center summary", { hasText: "Who reviews staff requests?" }).waitFor();
     await page.getByRole("button", { name: "Clear your search" }).press("Enter");
@@ -709,7 +718,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           url: "**/api/dashboard/instructor-review",
           loading: "Loading classroom overview",
           error: "Classroom overview unavailable",
-          content: ".dash-stats",
+          content: ".dash-stats, .instructor-overview-v4 .role-start",
         },
         parent: {
           url: "**/api/consent-links?kind=parent",
@@ -721,7 +730,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           url: "**/api/consent-links?kind=center",
           loading: "Loading your center records",
           error: "Learning center records unavailable",
-          content: ".role-operation-metrics",
+          content: ".role-operation-metrics, .center-workspace .role-start",
         },
       };
       if (overviewRequests[role]) {
@@ -765,6 +774,16 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         }
       }
 
+      if (role === "instructor") {
+        // An unavailable summary must not make the real roster look caught up.
+        await page.route(overviewRequests.instructor.url, route =>
+          route.fulfill({ status: 403, json: { error: "Review unavailable" } }), { times: 1 });
+        await main.locator(".teaching-banner-quiet").click();
+        await main.getByText(/Feedback summary unavailable/).waitFor();
+        assert.equal(await main.locator(".instructor-feedback-clear").count(), 0);
+        await main.locator(".teaching-banner-quiet").click();
+        await main.getByText(/Feedback summary unavailable/).waitFor({ state: "hidden" });
+      }
       const entries = await nav.locator(".nav-btn").allTextContents();
       const expected = {
         student: 23,
@@ -1000,7 +1019,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 23, instructor: 7, parent: 11, center: 6, admin: 8 };
+      const expectedLinks = { student: 24, instructor: 7, parent: 11, center: 6, admin: 8 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1109,26 +1128,40 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         name: "Search SAT Studio pages",
       });
       await search.fill("missing page zzz");
-      await page.locator(".command-empty").getByText("No matching pages").waitFor();
+      assert.ok(await page.evaluate(() =>
+        document.elementFromPoint(50, 100)?.closest(".command-overlay") != null
+      ), role + " page search must cover the sidebar");
+      const noPages = page.locator(".command-empty");
+      await noPages.getByText("No matching pages").waitFor();
+      await noPages.getByRole("button", { name: "Show all pages" }).press("Enter");
+      assert.equal(await search.inputValue(), "");
+      assert.ok(await search.evaluate(node => node === document.activeElement));
+      assert.equal(await page.locator(".command-result").count(), entries.length + 1);
+      await search.fill("missing page zzz");
+      await noPages.getByRole("button", { name: "Help & guides" }).press("Enter");
+      await heading("Help & guides").waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
+      await page.keyboard.press("Control+k");
+      await search.fill("missing page zzz");
       await search.press("Escape");
       const trigger = topbar.getByRole("button", { name: /Find a page/ });
       await page.waitForFunction(() => document.activeElement?.classList.contains("command-trigger"));
       await trigger.press("Enter");
-      const selected = page.locator(".command-result.selected");
-      await selected.getByText("Overview", { exact: true }).waitFor();
+      const selectedPage = page.locator(".command-result.selected");
+      await selectedPage.getByText("Overview", { exact: true }).waitFor();
       assert.equal(await search.inputValue(), "");
       await search.press("ArrowDown");
-      await selected.getByText(entries[1].trim(), {exact:true}).waitFor();
+      await selectedPage.getByText(entries[1].trim(), {exact:true}).waitFor();
       const firstResult = page.locator(".command-result").first();
       await firstResult.hover();
       assert.notEqual(await firstResult.evaluate(node => getComputedStyle(node).borderColor),
-        await selected.evaluate(node => getComputedStyle(node).borderColor),
+        await selectedPage.evaluate(node => getComputedStyle(node).borderColor),
         "Hover must leave the keyboard selection distinct");
       await search.press("ArrowUp");
-      await selected.getByText("Overview", {exact:true}).waitFor();
+      await selectedPage.getByText("Overview", {exact:true}).waitFor();
       if (role === "student") await capture(page, "student-page-search-dark");
       await search.fill(academicQuery);
-      await selected.getByText(academicTitle, { exact: true }).waitFor();
+      await selectedPage.getByText(academicTitle, { exact: true }).waitFor();
       await search.fill("help & guides");
       await search.press("Enter");
       await main
@@ -1143,6 +1176,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
 
       if (role === "student") {
         await page.keyboard.press("Control+k");
+        await search.fill("question");
+        await selectedPage.getByText("Question Bank", { exact: true }).waitFor();
         await search.fill("question bank");
         await search.press("Enter");
         await main.getByRole("heading", { name: "Question Bank", exact: true, level: 2 }).waitFor();
@@ -1704,6 +1739,12 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await page.route(pattern, route => route.fulfill({ json: { view: "outgoing", serverTime: Date.now(), links: teachers } }));
         try {
           await openFromSearch("Center Classrooms");
+          const roomSearch = main.getByLabel("Search center classrooms");
+          await roomSearch.fill("missing classroom");
+          await main.getByText("No shared classrooms match this search.").waitFor();
+          await main.getByRole("button", { name: "Clear search", exact: true }).click();
+          assert.equal(await roomSearch.inputValue(), "");
+          assert.ok(await roomSearch.evaluate(node => node === document.activeElement));
           await main.locator("summary", { hasText: "Propose a classroom" }).click();
           const teacher = main.getByLabel("Responsible instructor");
           const send = main.getByRole("button", { name: "Propose managed classroom" });
@@ -1801,6 +1842,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await dueBy.press("Tab");
         assert.equal(await dueBy.inputValue(), "01/01/2025");
         await main.getByRole("button", { name: "Clear filters", exact: true }).click();
+        assert.ok(await assignmentSearch.evaluate(node => node === document.activeElement));
         assert.equal(await assignmentSearch.inputValue(), "");
         assert.equal(await submissionFilter.inputValue(), "all");
         assert.equal(await dueBy.inputValue(), "");
@@ -1874,6 +1916,9 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await main.getByLabel("Student's SAT Studio email").waitFor();
       }
       if (role === "admin") {
+        await openFromSearch("Overview");
+        await main.getByRole("button", { name: /^View activity/ }).press("Enter");
+        await main.locator("#admin-permission-activity:focus").waitFor();
         for (const screen of ["Role Permissions", "Security Center"]) {
           await openFromSearch(screen);
           await heading(screen).waitFor();

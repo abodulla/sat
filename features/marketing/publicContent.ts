@@ -50,11 +50,11 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Reading & Writing",
-            body: "In the full simulation, each module gives you 32 minutes to read short passages, evaluate evidence and edit sentences.",
+            body: "The full simulation has two Reading & Writing modules. In each, you have 32 minutes to answer 27 questions about passages, evidence and sentence structure.",
           },
           {
             title: "Math",
-            body: "Each full-length Math module gives you 35 minutes to solve multiple-choice questions and enter numeric answers.",
+            body: "Each of the two Math modules gives you 35 minutes for 22 questions. Choose from the options or enter a numeric answer.",
           },
         ],
       },
@@ -78,7 +78,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Review answers",
-            body: "Compare your responses with the explanations in each module. Use missed questions to choose a topic for your next practice set.",
+            body: "Review each module’s explanations. In Mistake-to-Mastery, filter questions by SAT section, topic or review type to choose what to practice next.",
           },
           {
             title: "Revisit your results",
@@ -116,7 +116,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Study Planner",
-            body: "Set your study days and available minutes. Preview a seven-day plan before adding tasks to Calendar.",
+            body: "Add a single task or set your study days and available minutes. Preview a seven-day plan before adding tasks to Calendar.",
           },
           {
             title: "Lessons and mistakes",
@@ -151,7 +151,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   teachers: {
     navLabel: "Teachers",
     title: "Teach SAT preparation in your own classroom",
-    lead: "Organize rosters, assignments and feedback in one workspace. Request instructor access through an invitation.",
+    lead: "Organize rosters, assignments and feedback in one workspace. Teaching tools require administrator approval.",
     sections: [
       {
         id: "teacher-onboarding",
@@ -159,7 +159,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Request instructor access",
-            body: "Open your instructor invitation and verify your email. Your first sign-in submits a request for administrator approval. Check the status in Profile & Settings.",
+            body: "Register with your instructor invitation and verify your email. Your first sign-in submits your request. Already have a student account? Request instructor access in Profile & Settings.",
           },
           {
             title: "Review enrollment",
@@ -187,7 +187,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Grade submissions",
-            body: "Review submitted work, release feedback and check disputed answers against the question each learner saw.",
+            body: "Review submissions in Gradebook. Open Feedback to check disputed answers against the question each learner saw.",
           },
           {
             title: "Use classroom analytics",
@@ -334,7 +334,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Access follows permission",
-            body: "Students choose what to share with each parent. Instructors decide which classroom tasks a learning center can manage.",
+            body: "Students can stop sharing with a parent without losing their records. Instructors decide which classroom tasks a learning center can manage.",
           },
           {
             title: "Independent SAT practice",

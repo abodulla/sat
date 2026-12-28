@@ -1,7 +1,7 @@
 /* SAT Studio Hybrid: real family and center workspaces.
    Consistent light/dark theme; no numerical workflow stepper. */
 .role-layout[data-workspace-theme] .family-workspace,
-.role-layout[data-workspace-theme] .center-workspace {min-width:0}
+.role-layout[data-workspace-theme] .center-workspace {min-width:0;overflow-wrap:anywhere}
 .role-layout .family-greeting,
 .role-layout .center-welcome {
   display:grid;justify-items:start;gap:11px;padding:27px 29px;
@@ -57,6 +57,12 @@
   border:1px solid var(--v2-border);background:var(--v2-subtle);
 }
 .role-layout .family-notices .tag { white-space:normal; }
+.role-layout .family-notices small,
+.role-layout .center-performance-row small {
+  display:block;
+  font-size:13px;
+  color:var(--v2-muted);
+}
 .role-layout .family-insight h3{
   display:inline-flex;align-items:center;gap:8px;
   font-size:17px;color:var(--v2-foreground);font-weight:820;
@@ -157,6 +163,17 @@
 }
 .role-layout .center-calendar-row small{color:var(--v2-muted);font-size:11px;}
 @media(max-width:760px){
+  .role-layout .family-stat-grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8rem,45%)),1fr));
+    gap:10px;
+  }
+  .role-layout .family-stat-grid>.card {padding:12px;gap:5px;}
+  .role-layout .family-insight {padding:16px;}
+  .role-layout .center-workspace .role-operation-metrics {gap:8px;}
+  .role-layout .center-workspace .role-operation-metrics > .card {
+    flex-direction:row;align-items:center;padding:10px 14px;
+  }
+  .role-layout .center-workspace .role-operation-metrics .card span {font-size:13px;}
   .role-layout .family-shortcuts,.role-layout .center-highlight-grid{grid-template-columns:1fr;}
   .role-layout .family-greeting,.role-layout .center-welcome{padding:20px 18px;}
   .role-layout .family-link-form form{align-items:stretch;flex-direction:column;}

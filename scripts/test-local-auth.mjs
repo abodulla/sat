@@ -1768,6 +1768,9 @@ async function run() {
         .getByRole("heading", { name: "Workspace temporarily unavailable" })
         .waitFor();
       assert.equal(await recoveryPage.locator(".role-layout").count(), 0);
+      const help = recoveryPage.getByRole("navigation", { name: "Account assistance" });
+      assert.equal(await help.getByRole("link", { name: "Account help" }).getAttribute("href"), "/help#accounts");
+      assert.equal(await help.getByRole("link", { name: "Support options" }).getAttribute("href"), "/help#contact-support");
       await recoveryPage
         .getByRole("button", { name: "Retry session check" })
         .click();

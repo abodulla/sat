@@ -103,6 +103,7 @@ export function CenterWorkspace({
     (item) => item.status === "approved" && item.classrooms,
   );
   const shared = approved.flatMap((link) => link.classrooms ?? []);
+  const pendingInvitations = links.filter(link => link.status === "pending").length;
   const branches = new Map(shared.flatMap(room => room.branch ? [[room.branch.id,room.branch.name] as const] : []));
   const branchId = ["performance","reports","overview"].includes(screen) ? branch : "";
   const classroomId = screen === "performance" ? selected : "";
@@ -206,9 +207,9 @@ export function CenterWorkspace({
             <CenterAlerts key={accountId + ":" + overviewVersion} accountId={accountId} links={approved} overview={screen==="overview"} branch={branchId} />}
           {screen === "overview" && !approved.length && accountId && (
             <RoleStart role="center" accountId={accountId} navigate={navigate}
-              pending={links.some((link) => link.status === "pending")} />
+              pending={pendingInvitations > 0} />
           )}
-          {(screen === "overview" || screen === "students") && <div className="role-operation-metrics">
+          {(screen === "students" || (screen === "overview" && approved.length > 0)) && <div className="role-operation-metrics">
             <div className="card">
               <span>
                 <Users size={15} /> Approved instructors
@@ -230,15 +231,17 @@ export function CenterWorkspace({
           </div>}
           {screen === "overview" && (
             <>
-              <div className="card family-insight">
+              {approved.length > 0 && <div className="card family-insight">
                 <h3>Upcoming classes</h3>
                 <p>{classrooms.flatMap(room=>room.events).filter(event=>Date.parse(event.endsAt ?? event.startsAt)>=Date.now()).length} scheduled events
                   {capacityRooms.length > 0 && <> · {capacityRooms.reduce((n,room)=>n+room.students,0)} of {capacityRooms.reduce((n,room)=>n+(room.capacity ?? 0),0)} seats filled in classes with enrollment access</>}
                 </p>
-                {!branchId && <p>{links.filter(link=>link.status==="pending").length} instructor invitations awaiting a response</p>}
-              </div>
+              </div>}
+              {!branchId && pendingInvitations > 0 && (
+                <p>{pendingInvitations} instructor {pendingInvitations === 1 ? "invitation" : "invitations"} awaiting a response</p>
+              )}
               <div className="center-highlight-grid">
-                {linked.length > 0 && <button
+                {approved.length > 0 && <button
                   className="card center-action"
                   type="button"
                   onClick={() => navigate("center-instructors")}
@@ -272,7 +275,7 @@ export function CenterWorkspace({
                   <ChartColumnIncreasing size={21} />
                   <strong>Teaching activity</strong>
                   <p>
-                    See combined activity counts without identifying learners.
+                    Compare instructor activity and review attendance totals.
                   </p>
                   <span>
                     Open performance <ArrowRight size={15} />
@@ -286,7 +289,7 @@ export function CenterWorkspace({
                   <CalendarDays size={21} />
                   <strong>Center calendar</strong>
                   <p>
-                    See scheduled events from classrooms shared by approved instructors.
+                    Find upcoming sessions and export teaching dates.
                   </p>
                   <span>
                     Open calendar <ArrowRight size={15} />
@@ -327,9 +330,7 @@ export function CenterWorkspace({
                 <div>
                   <h3>Instructor invitations</h3>
                   <p>
-                    {linked.length} accepted ·{" "}
-                    {links.filter((item) => item.status === "pending").length}{" "}
-                    pending.
+                    {linked.length} accepted · {pendingInvitations} pending.
                   </p>
                 </div>
               </div>
@@ -475,19 +476,31 @@ export function CenterWorkspace({
                   </p>
                 </div>
                 <input
-                  ref={searchField} className="center-class-search"
+                  type="search"
+                  ref={searchField}
+                  className="center-class-search"
                   aria-label="Search center classrooms"
                   placeholder="Search classroom or instructor"
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                 />
               </div>
+              {filter.trim() && (
+                <div className="role-operation-section-head">
+                  <p role="status">
+                    {visible.length
+                      ? `Shared classrooms shown · ${visible.length} of ${classrooms.length}`
+                      : "No shared classrooms match this search."}
+                  </p>
+                  <button type="button" className="btn ghost small" onClick={() => {
+                    setFilter("");
+                    searchField.current?.focus();
+                  }}>Clear search</button>
+                </div>
+              )}
               <div className="center-class-grid">
                 {visible.map((room) => (
                   <article className="card center-class-card" key={room.id}>
-                    <span className="role-operation-eyebrow">
-                      SAT CLASSROOM
-                    </span>
                     <h3>{room.name}</h3>
                     <p>Instructor: {room.instructorName}</p>
                     <dl>
@@ -510,11 +523,9 @@ export function CenterWorkspace({
                     </dl>
                   </article>
                 ))}
-                {!visible.length && (
+                {!classrooms.length && !filter.trim() && (
                   <p className="card role-operation-status" role="status">
-                    {filter.trim()
-                      ? <>No shared classrooms match this search. <button type="button" className="btn ghost small" onClick={() => { setFilter(""); searchField.current?.focus(); }}>Clear search</button></>
-                      : "No classrooms have been shared by your approved instructors yet."}
+                    No classrooms have been shared by your approved instructors yet.
                   </p>
                 )}
               </div>
@@ -566,7 +577,10 @@ export function CenterWorkspace({
                     <div className="center-performance-row" key={item.id}>
                       <span>
                         <Building2 size={18} />
-                        <strong>{item.name ?? "Instructor"}</strong>
+                        <span>
+                          <strong dir="auto">{item.name || item.email}</strong>
+                          {item.name && <small dir="ltr">{item.email}</small>}
+                        </span>
                       </span>
                       <p>
                         {items.length} classrooms ·
@@ -685,25 +699,14 @@ export function CenterWorkspace({
               <section className="card family-insight">
                 <h3>Instructor connection notices</h3>
                 <p className="muted">
-              Instructors can end a connection at any time. Each classroom requires separate approval for reporting.
+                  Instructors can end a connection at any time. Each classroom requires separate approval for reporting.
                 </p>
-                <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                <div className="family-notices">
                   {links.map((link, i) => (
-                    <div
-                      key={link.id || i}
-                      style={{
-                        padding: "10px 14px",
-                        borderRadius: 8,
-                        background: "var(--v2-subtle)",
-                        border: "1px solid var(--v2-border)",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                      }}
-                    >
+                    <div key={link.id || i}>
                       <span>
-                        Instructor invitation:{" "}
-                        <strong>{link.name || link.email}</strong>
+                        <strong dir="auto">{link.name || link.email}</strong>
+                        {link.name && <small dir="ltr">{link.email}</small>}
                       </span>
                       <span
                         className={`tag ${link.status === "approved" ? "lime" : link.status === "pending" ? "amber" : ""}`}

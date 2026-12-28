@@ -33,7 +33,6 @@ export function WorkspaceTopbar({
     mobileOpen,
     setMobileOpen,
     page,
-    navigate,
     openDestination,
     activeTrack,
     accountRole,
@@ -115,7 +114,7 @@ export function WorkspaceTopbar({
           </span>
         )}
         <CommandPalette
-          onNavigate={navigate}
+          onNavigate={openDestination}
           role={accountRole}
           workspace={activeTrack}
         />

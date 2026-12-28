@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DailyBriefing } from "@/features/admin/Briefing";
 import {accessEventLabel} from "@/lib/domain/admin-activity";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,UserRoundCog,Users} from "lucide-react";
+import {ArrowRight,Activity,Database,KeyRound,RefreshCcw,ShieldCheck,Users} from "lucide-react";
 import {DashboardHeader} from "./components/DashboardHeader";
 import {DashboardStat} from "./components/DashboardStat";
 import {DashboardPanel} from "./components/DashboardPanel";
@@ -49,13 +49,17 @@ export function AdminDashboard({navigate,accountId,ai}:{accountId?:string|null;a
   const directory=data?.directory;
   const adminAccess=data?.overview.canManageAdmins;
   const approvals=data?.approvals;
+  const awaitingReview=Boolean(approvals?.requests.length);
   const activity=data?.activity;
   return <div className="dash-page dash-page--admin">
     <DashboardHeader tone="admin" eyebrow="ADMIN / SAT STUDIO"
       title="Platform control center"
       description="Review access requests, manage accounts and check service status."
       actions={<>
-        <button type="button" className="btn primary" onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
+        {awaitingReview && <button type="button" className="btn primary" onClick={()=>navigate("admin-approvals")}>
+          <ShieldCheck size={17}/> Review staff requests
+        </button>}
+        <button type="button" className={awaitingReview?"btn ghost":"btn primary"} onClick={()=>navigate("admin-users")}><Users size={17}/> Manage accounts <ArrowRight size={16}/></button>
         <button type="button" className="btn ghost" disabled={loading} onClick={()=>{refresh();reload(n=>n+1)}}><RefreshCcw size={16}/> Refresh</button>
       </>}
       aside={<div className="dash-feature-kpi"><span>ADMIN ACCESS</span>
@@ -92,13 +96,13 @@ export function AdminDashboard({navigate,accountId,ai}:{accountId?:string|null;a
           </div>)}</div>}
         <p className="dash-subtext">Older accounts may be missing from this list. Search by exact email in User Management.</p>
       </DashboardPanel>
-      <DashboardPanel title="Administration workflow" detail="Review access, manage users and verify permission changes">
+      <DashboardPanel title="Administration workflow">
         <DashboardWorkflow steps={[
           {
             id:"requests",title:"Review staff access requests",
-            description:adminAccess?"Review instructor and administrator requests.":"Review instructor requests.",
-            context:approvals?`${approvals.requests.length} request${approvals.requests.length===1?"":"s"} on this page`:"Approvals unavailable",
-            attention:Boolean(approvals?.requests.length),
+            description:adminAccess?"Instructor and administrator applications.":"Instructor applications only.",
+            context:approvals?.hasMore?"More accounts to check in Staff Approvals":approvals?`${approvals.requests.length} pending`:"Approvals unavailable",
+            attention:awaitingReview,
             actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
           },
           {
@@ -115,7 +119,7 @@ export function AdminDashboard({navigate,accountId,ai}:{accountId?:string|null;a
           },
           {
             id:"audit",title:"Inspect permission activity",
-            description:"Review recent account role changes without exposing student workspaces.",
+            description:"Check recent role, access and profile changes.",
             context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
             actionLabel:"View activity",onAction:()=>{
               const activityPanel=document.getElementById("admin-permission-activity");

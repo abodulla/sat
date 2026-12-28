@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { searchNavigation } from "./navigation";
 import type { Page } from "./model";
@@ -54,17 +54,14 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
     window.addEventListener("keydown",handle);
     return()=>window.removeEventListener("keydown",handle);
   },[]);
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if (!open) return;
     const returnFocus = trigger.current;
     input.current?.focus();
     return () => {
-      if (navigating.current) {
-        document.getElementById("workspace-main-content")?.focus({ preventScroll: true });
-        navigating.current = false;
-      } else {
-        returnFocus?.focus({ preventScroll: true });
-      }
+      // Both shells use openDestination to focus the page after navigation.
+      if (!navigating.current) returnFocus?.focus({ preventScroll: true });
+      navigating.current = false;
     };
   },[open]);
   useEffect(() => {
@@ -146,7 +143,14 @@ export function CommandPalette({onNavigate,role,workspace}:{onNavigate:(page:Pag
               {results.length===0 ? (
                 <div className="command-empty">
                   <strong>No matching pages</strong>
-                  <span>Try Settings or Help & guides.</span>
+                  <span>Try a shorter page name or look up a task in Help.</span>
+                  <div className="command-retry">
+                    <button type="button" onClick={() => {
+                      resetSearch();
+                      input.current?.focus();
+                    }}>Show all pages</button>
+                    <button type="button" onClick={() => choose("help")}>Help &amp; guides</button>
+                  </div>
                 </div>
               ) : results.map((item,i)=>{
                 const Icon=item.icon;

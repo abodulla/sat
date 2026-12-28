@@ -444,3 +444,16 @@ test("academic guides and page search agree for each authorized workspace", () =
     }
   }
 });
+
+test("page names precede keyword matches without hiding related destinations", () => {
+  const questions = searchNavigation("question", "student").map(item => item.id);
+  assert.deepEqual(questions, ["question-bank", "bookmarks", "exams"]);
+  assert.equal(searchNavigation("practice", "student")[0].id, "practice");
+  assert.equal(searchNavigation("assignment", "student")[0].id, "student-assignments");
+  assert.equal(searchNavigation("attendance", "center")[0].id, "center-classrooms");
+  for (const role of ["student", "parent", "instructor", "center", "admin"] as const) {
+    const refunds = searchNavigation("refund", role).map(item => item.id);
+    assert.deepEqual(refunds, role === "admin" ? ["admin-billing"] :
+      role === "parent" || role === "student" ? ["billing"] : []);
+  }
+});

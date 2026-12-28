@@ -545,7 +545,8 @@ function FamilyView({
                   key={c.id}
                 >
                   <span>
-                    Active connection with <strong>{c.name || c.email}</strong>
+                    <strong dir="auto">{c.name || c.email}</strong>
+                    {c.name && <small dir="ltr">{c.email}</small>}
                   </span>
                   <span className="tag lime">
                     {c.permissions?.scores || c.permissions?.activity

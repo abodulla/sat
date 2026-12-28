@@ -37,9 +37,17 @@
   line-height: 1.2;
 }
 
+.studio-entry__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 16px;
+}
+
 .studio-entry__link {
   display: inline-flex;
-  margin-top: 16px;
+  align-items: center;
+  min-height: 44px;
   padding-block: 7px;
   color: var(--studio-accent);
   font-weight: 700;

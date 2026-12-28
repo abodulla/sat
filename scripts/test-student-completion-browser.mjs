@@ -298,7 +298,21 @@ export async function runStudentCompletionBrowser({
       ["Calendar", completedTitle, "Reading & Writing"],
       ["Study Planner", manualTitle, "Math"],
     ]) {
-      if (view !== "Calendar") await navigate(student, "MY PROGRESS", view);
+      if (view !== "Calendar") {
+        await navigate(student, "MY PROGRESS", view);
+        const tasks = student.getByRole("region", { name: "Study tasks", exact: true });
+        const newTask = tasks.getByRole("button", { name: "New task", exact: true });
+        const draft = tasks.getByLabel("New study task", { exact: true });
+        await newTask.press("Enter");
+        assert.ok(await draft.evaluate(input => document.activeElement === input));
+        await draft.fill("Planner draft");
+        const filter = tasks.getByLabel("Study task filter");
+        await filter.selectOption("all");
+        await newTask.press("Enter");
+        assert.equal(await draft.inputValue(), "Planner draft");
+        await draft.clear();
+        await filter.selectOption("day");
+      }
       await student.getByRole("article").filter({ hasText: title })
         .getByRole("button", { name: "Practice topic" }).click();
       const setup = student.locator(".practice-builder");
@@ -859,6 +873,19 @@ export async function runStudentCompletionBrowser({
     await builder.getByRole("button",{name:"Reading & Writing",exact:true}).click();
     assert.equal(await builder.getByLabel("Topic",{exact:true}).inputValue(),"all");
     assert.equal(await builder.getByLabel("Skill",{exact:true}).inputValue(),"all");
+    const mixed = builder.getByRole("button", { name: "Mixed practice", exact: true });
+    await mixed.click();
+    const topic = builder.getByLabel("Topic", { exact: true });
+    await topic.selectOption("Algebra");
+    await summary.getByText("Math", { exact: true }).waitFor();
+    await builder.getByText("This topic limits your set to Math · Algebra.").waitFor();
+    await topic.selectOption("all");
+    await builder.getByLabel("Skill", { exact: true }).selectOption("transitions");
+    await mixed.click();
+    assert.equal(await builder.getByLabel("Skill", { exact: true }).inputValue(), "transitions");
+    await summary.getByText("Reading & Writing", { exact: true }).waitFor();
+    await summary.getByText("Expression of Ideas", { exact: true }).waitFor();
+    await builder.getByText("This skill limits your set to Reading & Writing · Expression of Ideas.").waitFor();
     const originalViewport=history.viewportSize();
     await history.setViewportSize({width:390,height:844});
     assert.ok(await builder.evaluate(element=>element.getBoundingClientRect().right<=window.innerWidth+2),

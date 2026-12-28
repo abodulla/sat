@@ -93,7 +93,8 @@
 }
 @container (max-width: 235px) {
   .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 7px; }
-  .row small { grid-column: 2; }
+  .row small { grid-column: 2; overflow-wrap: anywhere; }
+  .flowItem span { overflow-wrap: anywhere; }
 }
 @media (max-width: 1020px) {
   .triple { grid-template-columns: minmax(0, 1fr); }

@@ -123,6 +123,38 @@
 .dash-workflow__action:hover{background:#304962;border-color:#89b9cf}
 .dash-workflow__action:focus-visible{outline:3px solid #b8ff88;outline-offset:3px}
 .dash-scroll-anchor{scroll-margin-top:100px;min-width:0}
+.role-layout[data-workspace-theme] .dash-page--admin .dash-scroll-anchor:focus-visible {
+  outline: 3px solid var(--v2-accent);
+  outline-offset: 4px;
+  border-radius: 17px;
+}
+.role-layout[data-workspace-theme] :is(.dash-page--admin, .dash-page--instructor) .dash-stat p {
+  color: var(--v2-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 920px) {
+  .role-layout[data-workspace-theme] .dash-page--admin .dash-header {
+    padding: 18px;
+    gap: 14px;
+  }
+  .role-layout[data-workspace-theme] .dash-page--admin .dash-feature-kpi {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: center;
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .dash-page--admin .dash-feature-kpi > strong {
+    grid-area: 1 / 1 / span 3;
+    display: flex;
+  }
+  .role-layout[data-workspace-theme] .dash-page--admin .dash-feature-kpi small {
+    font-size: 13px;
+  }
+}
 .dash-header__content>p{font-size:14px;line-height:1.65}
 .dash-panel__head p,.dash-list__main p,.dash-stat p,.dash-subtext{font-size:12.5px;line-height:1.6}
 .dash-list__main strong,.dash-stat__label{font-size:13px}

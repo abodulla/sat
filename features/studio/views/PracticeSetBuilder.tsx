@@ -34,14 +34,14 @@ export function PracticeSetBuilder({
   offlinePractice,practice,setPractice,practiceBusy,beginPractice,openDiagnostic,changeData,showToast,
 }:Props) {
   const [numericPracticeOpened,setNumericPracticeOpened]=useState(false);
-  const selectedSkill=satSkills(practice.section,practice.category).find(skill=>skill.id===practice.skill);
+  const skills=satSkills(practice.section,practice.category);
+  const selectedSkill=skills.find(skill=>skill.id===practice.skill);
   const selectedTopic=selectedSkill?.domain ?? practice.category;
-  const selectedSubject=selectedTopic==="all"?practice.section:satSkills("all",selectedTopic)[0]?.section;
+  const selectedSubject=selectedTopic==="all"?practice.section:selectedSkill?.section ?? skills[0]?.section;
   const subject=SUBJECTS.find(item=>item.id===selectedSubject)??SUBJECTS[2];
   const categories=practice.section==="rw"?RW_CATEGORIES:
     practice.section==="math"?MATH_CATEGORIES:[...RW_CATEGORIES,...MATH_CATEGORIES];
-  const skills=satSkills(practice.section,practice.category);
-  const skillLabel=skills.find(skill=>skill.id===practice.skill)?.label??"All skills";
+  const skillLabel=selectedSkill?.label??"All skills";
   const difficultyLabel=DIFFICULTIES.find(item=>item.id===practice.difficulty)?.label??"All levels";
   const available = practice.freshOnly ? undefined : practice.practiceTotal;
   const sessionSize = available === undefined ? practice.count : Math.min(available, practice.count);
@@ -118,6 +118,11 @@ export function PracticeSetBuilder({
               </div>
             </div>
           </div>
+          {(practice.section !== selectedSubject || practice.category !== selectedTopic) && (
+            <p className="practice-builder__availability" role="status">
+              {selectedSkill ? "This skill" : "This topic"} limits your set to {subject.title} · {selectedTopic}.
+            </p>
+          )}
         </section>
 
         <section className="card practice-builder__card" aria-labelledby="practice-settings-title">

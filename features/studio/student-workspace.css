@@ -508,6 +508,27 @@
   gap: 8px;
   margin-top: 8px;
 }
+.student-planner .planner-task-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(45%, 185px)), 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  background: var(--v2-subtle);
+  border: 1px solid var(--v2-border);
+  border-radius: 12px;
+}
+.student-planner .planner-task-form .field {
+  min-width: 0;
+  margin: 0;
+}
+.student-planner .planner-task-form .analytics-note {
+  align-self: center;
+}
+.student-planner .planner-checklist h3[tabindex],
+.student-planner .planner-task-form #task-new {
+  scroll-margin-block: 8rem;
+}
 .student-planner-empty {
   padding: 12px;
   border-radius: 9px;

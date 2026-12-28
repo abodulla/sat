@@ -39,7 +39,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
       <PublicWebsiteHeader activePath={`/${pageKey}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
         <PublicHeroVisual title={page.title} lead={page.lead} {...hero} eyebrow={hero.eyebrow} preview={<PlatinumPublicPreview pageKey={pageKey} />} actions={<>
-          <a className="public-button public-button--primary public-button--large" href="/?entry=register">Create account <ArrowRight size={17} aria-hidden="true" /></a>
+          <a className="public-button public-button--primary public-button--large" href="/?entry=register">Use an invitation <ArrowRight size={17} aria-hidden="true" /></a>
           <a className="public-button public-button--outline public-button--large" href={next.href}>{next.label}</a>
         </>} />
         <nav className="public-page-index" id="page-content" aria-label="Sections on this page">
@@ -51,7 +51,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
         {pageKey==="families"&&<FamilySharing/>}
         {pageKey === "students" ? <StudentFeatureShowcase /> : <>
           {page.sections.map(({ id, title, cards }, index) => (
-            <section className={styles.section} id={id} key={id} aria-labelledby={`${id}-title`}>
+            <section className={styles.section} id={id} key={id} tabIndex={-1} aria-labelledby={`${id}-title`}>
               <div className={styles.heading}>
                 <span className={styles.number} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <h2 id={`${id}-title`}>{title}</h2>
@@ -66,14 +66,14 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
         </>}
         {page.links && (
           <section className="public-detail-section" aria-labelledby="public-official-links">
-            <div className={styles.heading}><BookOpen size={24} aria-hidden="true" /><h2 id="public-official-links">External resources</h2></div>
+            <div className={styles.heading}><BookOpen size={24} aria-hidden="true" /><h2 id="public-official-links" tabIndex={-1}>External resources</h2></div>
             <div className={styles.grid + " " + (page.links.length > 2 ? styles.quad : "")}>
               {page.links.map(({ href, label, description }, index) => <VisualResourceLink key={href} href={href} title={label} description={description} icon={RESOURCE_ICONS[index % RESOURCE_ICONS.length]} tone={index % 2 ? "teal" : "blue"} />)}
             </div>
           </section>
         )}
         {page.questions && (
-          <section className="public-detail-section public-detail-faq" id="frequently-asked-questions" aria-labelledby="public-faq-title">
+          <section className="public-detail-section public-detail-faq" id="frequently-asked-questions" tabIndex={-1} aria-labelledby="public-faq-title">
             <h2 id="public-faq-title">Common questions</h2>
             <div className="public-faq-list">
               {page.questions.map(({ question, answer }) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}

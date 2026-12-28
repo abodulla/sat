@@ -113,17 +113,17 @@ export function PublicLandingPage({
                 Plan your next <span>SAT study session.</span>
               </h1>
               <p>
-                Try a timed exam or practice one skill. Review the questions you missed and add a follow-up task to your study plan.
+                Start with a 16-question diagnostic or a timed exam. Review missed questions and schedule your next practice session.
               </p>
               <div className={styles.actions}>
                 <button type="button" className="public-button public-button--primary public-button--large" onClick={onRegister}>
-                  Create an account <ArrowRight size={18} aria-hidden="true" />
+                  Use an invitation <ArrowRight size={18} aria-hidden="true" />
                 </button>
                 <a href="/digital-sat" className="public-button public-button--outline public-button--large">
                   Explore the Digital SAT
                 </a>
               </div>
-              <div className={styles.micro}><span><CheckCircle2 size={15} aria-hidden="true"/> Focused practice</span><span><LockKeyhole size={15} aria-hidden="true"/> Personal study records</span></div>
+              <div className={styles.micro}><span><CheckCircle2 size={15} aria-hidden="true"/> Invitation-only beta</span><span><LockKeyhole size={15} aria-hidden="true"/> Personal study records</span></div>
             </div>
 
             <StudyPreview />
@@ -164,7 +164,7 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>02 / Study tools</span><h2 id="public-student-title">From practice to a plan</h2>
-                <p>Use the examples below to explore exams, mistake review, planning and progress.</p>
+                <p>Choose a tool to review your work or plan your next session.</p>
               </div>
               <a href="/students" className="public-text-link">
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />
@@ -177,7 +177,7 @@ export function PublicLandingPage({
 
           <section className={styles.section} aria-labelledby="public-audience-title">
             <div className={styles.lead}>
-              <div><span className={styles.eyebrow}>03 / Connected learning</span><h2 id="public-audience-title">Study with support</h2><p>You control family access. Classwork stays separate from your own practice.</p></div>
+              <div><span className={styles.eyebrow}>03 / Connected learning</span><h2 id="public-audience-title">Study with support</h2><p>Choose what each parent can see. Sharing assignment summaries requires separate approval.</p></div>
             </div>
             <div className={styles.audience}>
               <div id="teachers">
@@ -192,7 +192,7 @@ export function PublicLandingPage({
           <section className={styles.end} data-platinum-surface="card" id="resources" aria-labelledby="public-resources-title">
             <div>
               <h2 id="public-resources-title">About SAT Studio</h2>
-              <p>SAT Studio is an independent study workspace for Digital SAT practice, planning and classroom learning.</p>
+              <p>Find study resources, account help and guidance on what stays private.</p>
             </div>
             <div className={styles.endLinks}>
               <a href="/about"><ArrowRight size={18} aria-hidden="true"/><span>How SAT Studio works</span><ArrowRight size={15} aria-hidden="true"/></a>

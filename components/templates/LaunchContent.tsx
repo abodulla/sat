@@ -55,6 +55,7 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
           <section
             className={styles.section}
             id="planned-passes"
+            tabIndex={-1}
             aria-labelledby="planned-passes-title"
           >
             <div className={styles.heading}>
@@ -134,7 +135,7 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
             </section>
           </section>
         ) : (
-          <div className={styles.policyLayout} id="policy-contents">
+          <div className={styles.policyLayout} id="policy-contents" tabIndex={-1}>
             <nav
               className={styles.policyNav}
               data-platinum-surface="card"
@@ -156,6 +157,7 @@ export function LaunchContent({ launchPage }: { launchPage: LaunchPage }) {
                     data-platinum-surface="card"
                     key={title}
                     id={`policy-${index + 1}`}
+                    tabIndex={-1}
                     aria-labelledby={`policy-title-${index + 1}`}
                   >
                     <span className={styles.icon}>

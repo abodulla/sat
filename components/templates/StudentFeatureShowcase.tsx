@@ -156,6 +156,7 @@ export function StudentFeatureShowcase() {
         <section
           className={styles.section + (index === 1 ? " " + styles.routine : index === 2 ? " " + styles.classrooms : "")}
           id={id}
+          tabIndex={-1}
           key={id}
           aria-labelledby={id + "-title"}
         >

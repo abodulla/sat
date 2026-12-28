@@ -45,7 +45,14 @@ async function checkQuickNavigation(page) {
   await search.press("ArrowDown");
   await search.fill("missing destination zzzz");
   await dialog.getByText("No matching pages", { exact: true }).last().waitFor();
+  // Backward Tab wraps to the last action and stays inside the dialog.
   await search.press("Shift+Tab");
+  const help = dialog.getByRole("button", { name: "Help & guides", exact: true });
+  const reset = dialog.getByRole("button", { name: "Show all pages", exact: true });
+  assert.ok(await help.evaluate(el => el === document.activeElement));
+  await help.press("Shift+Tab");
+  assert.ok(await reset.evaluate(el => el === document.activeElement));
+  await reset.press("Shift+Tab");
   assert.equal(await dialog.getByRole("button", { name: "Close search" })
     .evaluate(el => el === document.activeElement), true);
   await page.keyboard.press("Escape");

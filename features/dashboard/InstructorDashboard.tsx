@@ -38,7 +38,7 @@ type FeedbackSummary = {
 };
 type InstructorData = {
   rooms: InstructorRoomSnapshot[];
-  questions: BankQuestion[];
+  questions: BankQuestion[] | null;
   feedback: FeedbackSummary | null;
 };
 
@@ -55,7 +55,7 @@ async function loadInstructorData(
       signal,
     ).catch((error: unknown) => {
       if (error instanceof ApiError && [403, 429].includes(error.status))
-        return { questions: [] };
+        return null;
       throw error;
     }),
     dashboardJson<FeedbackSummary>(
@@ -69,7 +69,7 @@ async function loadInstructorData(
   ]);
   if (
     !Array.isArray(classrooms.classrooms) ||
-    !Array.isArray(bank.questions) ||
+    (bank !== null && !Array.isArray(bank.questions)) ||
     (review !== null &&
       (!Array.isArray(review.rooms) ||
         !Number.isFinite(review.awaitingFeedback) ||
@@ -81,7 +81,7 @@ async function loadInstructorData(
     rooms: classrooms.classrooms.filter(
       (room) => !room.role || room.role === "teacher",
     ),
-    questions: bank.questions.filter((item) => item.exam === "sat"),
+    questions: bank?.questions.filter((item) => item.exam === "sat") ?? null,
     feedback: review,
   };
 }
@@ -156,9 +156,17 @@ export function InstructorDashboard({
     (count, room) => count + (room.assignments ?? 0),
     0,
   );
-  const publishedBank =
-    data?.questions.filter((item) => item.status === "published").length ?? 0;
+  const publishedBank = data?.questions?.filter((item) => item.status === "published").length;
   const reviewCount = feedback?.awaitingFeedback ?? 0;
+  const toolDetails = {
+    classrooms: rooms.length === 1 ? "1 class" : `${rooms.length} classes`,
+    students: pending === 1 ? "1 request" : `${pending} requests`,
+    assignments: publishedActivities === 1 ? "1 activity" : `${publishedActivities} activities`,
+    bank: publishedBank === undefined ? "Count unavailable" : `${publishedBank} published`,
+    analytics: !feedback ? "Count unavailable" : feedback.submittedTotal === 1
+      ? "1 submission" : `${feedback.submittedTotal} submissions`,
+    calendar: "Open calendar",
+  };
   const attention = [
     pending > 0 && `${pending} enrollment request${pending === 1 ? "" : "s"}`,
     reviewCount > 0 && `${reviewCount} submission${reviewCount === 1 ? "" : "s"} awaiting feedback`,
@@ -166,7 +174,7 @@ export function InstructorDashboard({
   // Feedback already has a dedicated queue with a gradebook link for each class.
   const priorities = instructorPriorities(rooms, [], 7);
   const statusDescription = rooms.length
-    ? attention || "No pending enrollments or feedback reviews."
+    ? attention || (feedback ? "No pending enrollments or feedback reviews." : "No pending enrollment requests.")
     : "Create your first classroom to accept students and assign work.";
 
   return (
@@ -178,7 +186,7 @@ export function InstructorDashboard({
           </span>
           <h2>Teaching overview</h2>
           {data && alerts!=="none" && <p role="status">{alerts==="all" ? statusDescription :
-            alerts==="feedback" ? reviewCount + " awaiting feedback" : `${pending} pending enrollment request${pending===1?"":"s"}`}</p>}
+            alerts==="feedback" ? (feedback ? reviewCount + " awaiting feedback" : "Feedback count unavailable") : `${pending} pending enrollment request${pending===1?"":"s"}`}</p>}
           <div className="teaching-banner-actions">
             <button
               type="button"
@@ -255,8 +263,8 @@ export function InstructorDashboard({
               tone="lime"
               icon={<MessageSquareText size={20} />}
               label="Awaiting feedback"
-              value={reviewCount}
-              detail="Auto-graded submissions to review"
+              value={feedback ? reviewCount : "—"}
+              detail={feedback ? "Auto-graded submissions to review" : "Count unavailable"}
             />
           </div>
 
@@ -344,7 +352,9 @@ export function InstructorDashboard({
                 </button>
               }
             >
-              {feedback?.awaitingFeedback ? (
+              {!feedback ? (
+                <p className="dash-empty">Feedback summary unavailable. Open gradebooks to check a class or refresh the overview later.</p>
+              ) : feedback.awaitingFeedback ? (
                 <div className="instructor-feedback-rows">
                   {feedback.rooms
                     .filter(
@@ -463,18 +473,6 @@ export function InstructorDashboard({
             <div className="instructor-toolkit-grid">
               {TEACHING_TOOLS.map((item) => {
                 const Icon = item.icon;
-                const detail =
-                  item.id === "classrooms" && data
-                    ? `${rooms.length} classes`
-                    : item.id === "students" && data
-                      ? `${pending} requests`
-                      : item.id === "assignments" && data
-                        ? `${publishedActivities} activities`
-                        : item.id === "bank" && data
-                          ? `${publishedBank} published`
-                          : item.id === "analytics" && feedback
-                            ? `${feedback.submittedTotal} submissions`
-                            : null;
                 return (
                   <button
                     type="button"
@@ -488,7 +486,7 @@ export function InstructorDashboard({
                     <strong>{item.label}</strong>
 
                     <span className="instructor-toolkit-link">
-                      {detail ?? "Open workspace"} <ArrowUpRight size={14} />
+                      {toolDetails[item.id]} <ArrowUpRight size={14} />
                     </span>
                   </button>
                 );

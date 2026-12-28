@@ -78,6 +78,7 @@ export function PlanView({
     if (planSetup) focusPlanSetup();
   }, [planSetup]);
   const checklistHeading = useRef<HTMLHeadingElement>(null);
+  const taskTitle = useRef<HTMLInputElement>(null);
   const focusChecklist = useRef(false);
   const calendar = useStudyCalendar({ data, onChange: changeData, onToast: showToast, onFocus: focusPractice }, coursework.items);
   const preferences = studyPreferences(data);
@@ -110,7 +111,7 @@ export function PlanView({
     return (day === null && item.status === "open") || (day !== null && day >= today) || commitmentOccursOnDate(item, today);
   });
   const selectedCommitments = coursework.items.filter(item => commitmentOccursOnDate(item, selectedDay));
-  const dueReviews = spacedReviewSchedule(data).filter(r => r.status === "due").slice(0, 4);
+  const dueReviews = spacedReviewSchedule(data).filter(r => r.status === "due");
   const filterCount = (id: TaskFilter) => id === "day" ? data.tasks.filter(t => t.scheduledFor === selectedDay).length
     : id === "upcoming" ? upcomingTasks.length : id === "overdue" ? overdue.length
     : id === "unscheduled" ? unscheduled.length : id === "completed" ? data.tasks.filter(t => t.done).length : data.tasks.length;
@@ -146,6 +147,7 @@ export function PlanView({
     setTaskText("");
     if (taskDate) selectDay(taskDate);
     else setFilter("unscheduled");
+    checklistHeading.current?.focus();
     showToast("Study task added. Account save pending.");
   }
 
@@ -206,28 +208,20 @@ export function PlanView({
           <div><h3 ref={checklistHeading} tabIndex={-1}>{filter === "day" ? selectedDay === today ? "Today's study tasks" : displayDate(selectedDay) : filters.find(item => item.id === filter)?.label}</h3>
             <p>{visibleTasks.length} {visibleTasks.length === 1 ? "task" : "tasks"} · {visibleTasks.filter(t => t.done).length} complete</p></div>
         </div>
-        <label className="analytics-source"><span>Show</span><span><select value={filter} onChange={event => setFilter(event.target.value as TaskFilter)} aria-label="Study task filter">
-          {filters.map(item => <option value={item.id} key={item.id}>{item.label} ({filterCount(item.id)})</option>)}
-        </select><ChevronDown size={15} aria-hidden="true" /></span></label>
+        <div className="analytics-controls">
+          <label className="analytics-source"><span>Show</span><span><select value={filter} onChange={event => setFilter(event.target.value as TaskFilter)} aria-label="Study task filter">
+            {filters.map(item => <option value={item.id} key={item.id}>{item.label} ({filterCount(item.id)})</option>)}
+          </select><ChevronDown size={15} aria-hidden="true" /></span></label>
+          {visibleTasks.length > 0 && <button type="button" className="btn secondary small" disabled={locked}
+            onClick={() => taskTitle.current?.focus()}>
+            <Plus size={16} aria-hidden="true" /> New task
+          </button>}
+        </div>
         {locked && <p className="notice" role="alert">Resolve the workspace sync conflict before editing tasks.</p>}
-        <form onSubmit={createTask} style={{ display: "grid", gap: 10, padding: 14, border: "1px solid var(--v2-border)", borderRadius: 12, background: "var(--v2-subtle)" }}>
-          <label className="field" style={{ margin: 0 }}><span>New study task</span>
-            <input id="task-new" required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={taskText} onChange={event => setTaskText(event.target.value)} />
-          </label>
-          <label className="field" style={{ margin: 0 }}><span>Topic</span>
-            <select aria-label="Task category" disabled={locked} value={taskCategory} onChange={event => setTaskCategory(event.target.value)}>
-              {STUDY_TOPICS.map(category => <option key={category}>{category}</option>)}
-            </select>
-          </label>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 10 }}>
-            <label className="field" style={{ margin: 0 }}><span>Study date (optional)</span><DateInput min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={setTaskDate} /></label>
-            <label className="field" style={{ margin: 0 }}><span>Minutes (optional)</span><input type="number" min={1} max={240} step={1} disabled={locked} value={taskMinutes} onChange={event => setTaskMinutes(event.target.value)} /></label>
-          </div>
-          <p className="analytics-note">Leave the date blank to add an unscheduled checklist task.</p>
-          <button type="submit" className="btn primary" disabled={locked}><Plus size={16} aria-hidden="true" /> Add study task</button>
-        </form>
         <StudySchedule accountId={accountId} day={selectedDay} data={data} onChange={changeData} onToast={showToast} locked={locked} />
-        {visibleTasks.length === 0 ? <div className="analytics-chart-empty" style={{ minHeight: 120 }}><ListChecks size={27} aria-hidden="true" /><p>{filter === "day" ? "Nothing scheduled for this day. Add a task or build a study plan." : "No tasks in this view."}</p></div> :
+        {visibleTasks.length === 0 ? <p className="student-planner-empty">
+          {filter === "day" ? "Nothing scheduled for this day. Add a task below or build a study plan." : "No tasks in this view."}
+        </p> :
           <div style={{ display: "grid", gap: 8 }}>
             {visibleTasks.map(task => {
               const assignment = task.generatedPlan?.kind === "assignment" ? task.generatedPlan : null;
@@ -263,6 +257,20 @@ export function PlanView({
               </article>;
             })}
           </div>}
+        <form onSubmit={createTask} className="planner-task-form">
+          <label className="field"><span>New study task</span>
+            <input ref={taskTitle} id="task-new" required minLength={3} maxLength={120} disabled={locked} placeholder="e.g. Review linear equations" value={taskText} onChange={event => setTaskText(event.target.value)} />
+          </label>
+          <label className="field"><span>Topic</span>
+            <select aria-label="Task category" disabled={locked} value={taskCategory} onChange={event => setTaskCategory(event.target.value)}>
+              {STUDY_TOPICS.map(category => <option key={category}>{category}</option>)}
+            </select>
+          </label>
+          <label className="field"><span>Study date (optional)</span><DateInput min="1900-01-01" max="2200-12-31" disabled={locked} value={taskDate} onChange={setTaskDate} /></label>
+          <label className="field"><span>Minutes (optional)</span><input type="number" min={1} max={240} step={1} disabled={locked} value={taskMinutes} onChange={event => setTaskMinutes(event.target.value)} /></label>
+          <p className="analytics-note">Leave the date blank to keep the task unscheduled.</p>
+          <button type="submit" className="btn primary" disabled={locked}><Plus size={16} aria-hidden="true" /> Add study task</button>
+        </form>
       </section>
 
       <aside className="analytics-aside">
@@ -331,8 +339,8 @@ export function PlanView({
           difficulty: "all", skill,
         })} />
       <section className="card" style={{ marginBottom: 18 }}>
-        <div className="card-title"><h3>Spaced review due</h3><span className="tag">{dueReviews.length} SKILLS TO REVISIT</span></div>
-        <p className="muted">Review intervals are estimates based on your previous answers, not official SAT metrics.</p>
+        <div className="card-title"><h3>Spaced review due</h3><span className="tag">{dueReviews.length} {dueReviews.length === 1 ? "TOPIC" : "TOPICS"}</span></div>
+        <p className="muted">Your previous answers determine when a topic comes up for review.</p>
         {dueReviews.length ? <div className="academy-stack">{dueReviews.map(item => <div className="academy-row" key={item.section + item.category}>
           <div><strong>{item.category}</strong><small className="muted" style={{ display: "block" }}>Due {displayDate(item.dueOn)} · last practiced {displayDate(item.lastPracticed)}</small></div>
           <button type="button" className="btn primary small" onClick={() => focusPractice(item.category)}>Review now</button>

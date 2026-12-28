@@ -2,6 +2,28 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
+## Finding a task and recovering from an interruption
+
+This review includes the concurrent accessibility and performance updates through `067bd27` on `dev-compined-workspaces`. The twelve public routes already include Help, pricing, privacy, terms and refunds. The 68 menu positions are shared across five role menus. Keep the existing destinations and support options. A separate contact page would repeat them. Both AI Workspace and Dynamic Workspace use the same page search.
+
+- **Public pages and Help** now explain invitation-only access, simulator pacing, practice review and individual sharing choices. The mobile section index has larger targets. Keyboard users can follow links to focusable sections. Search Help for “forgotten password”, “lost changes”, “class code” or “unscheduled task”. The new planner guide brings the student count to 24 contextual links.
+- **Shared controls** offer Show all pages and Help when page search has no results. Escape returns to the trigger. Choosing a destination focuses main content. Failed session checks link to account and support guidance. Billing distinguishes test orders from passes and keeps past orders accessible when checkout is closed.
+- **Students** can check their tasks before filling in a new one, jump to the form, change filters without losing a draft and see all due review topics. Mixed practice explains how a topic or skill narrows the session. The bank already carries subject, domain, difficulty, skill and limit independently of text search. My Teachers already uses per-learner identifiers to separate instructors who share a name.
+- **Instructors** see unavailable counts when feedback or bank access fails. Pending enrollments and available classroom information remain usable.
+- **Parents** can identify approved learners with matching names and return to the search field after clearing assignment filters. The separate assignment grant still controls access.
+- **Learning centers** see onboarding before any instructors have approved a connection. Search shows the number of shared classes found and returns focus after clearing. Instructor notices distinguish matching names. Reporting and management still require classroom-specific approval.
+- **Administrators** see a staff review shortcut when there are pending requests, a more compact access summary and a visible focus indicator when jumping to recent permission changes.
+
+The changes leave the active exam runner, questions, scoring, authorization and storage contracts intact. Registration remains invitation-only. Live checkout and community access stay closed. Before launch, confirm hosted mail and identity, restore procedures, AI service behavior, Paymob merchant testing and reconciliation, approved terms, pricing, support and academic rights. College Board’s structure page returned HTTP 403 during this review. Module counts and durations describe the simulator.
+
+### Local checks for this review
+
+- On top of `067bd27`, TypeScript, all 879 unit tests, the production build and the private explanation scan passed. The scan compared 175 browser assets with 1,539 protected explanations. The source audit flagged 11 candidates for manual review. The content register passed with 2,046 records, including 144 legacy records missing rights declarations.
+- Chromium checked all twelve public routes and the login, registration, verification and reset screens. The 73 role destinations including Help passed in both designs and both themes, for 292 visits. Each visit checked eight widths from 320 to 1920 px. Forced-color checks covered the public preview, guide announcements, menu selection, drawer and keyboard destination focus. These checks do not establish screen-reader or physical-device compatibility.
+- The first desktop screenshot showed an empty space beside the score card. Keeping the score and progress cards adjacent below study tasks fixed it. The student browser suite checks their placement in both themes. A page-search assertion initially referenced a shadowed variable. The revised check confirms that “question” selects Question Bank. The instructor check simulates a denied feedback summary and verifies recovery after refresh.
+- During this batch, the production dependency audit found no vulnerabilities. The isolated API suite and the 53 local mail policy cases plus HTTP and Chromium authentication journeys passed. The browser tests used temporary accounts and simulated email, payment and model services. No test orders or test accounts were created in hosted services.
+- The full Chromium workers (`--core` and `--phase-2`) passed on the combined changes through `3699b58`. This included 1,024 student viewport checks, the 98-question SAT and compact exam, break recovery, numeric Math, history, draft retention, consent withdrawal, classroom workflows and billing. The newer `067bd27` changes received the focused accessibility and page checks above. GitHub validation for the final revision is separate.
+
 ## Academic Help and workspace review
 
 This batch starts from `0d6abce` on `dev-compined-workspaces`. That revision already had the twelve public routes, Help in both workspace designs, role-specific navigation, recovery confirmations, planner disclosures and exam history. Question Bank already carried section, topic, difficulty, skill and limit into Practice. My Teachers already used learner-specific opaque groups for instructors with matching names. Keep these contracts and the current consent checks.
@@ -16,7 +38,7 @@ Use the existing `/help` page and workspace Help. The two new topics are Answer 
 | Learning center | compare academic periods | Select a classroom with reporting access. Compare published assignments by period and expand the explanation of participation, attendance and mastery. Small groups remain protected. |
 | Administrator | owner briefing, learning outcomes, grade revision | Check the current queue in Overview. Reset outcomes to 30 days and all classroom work without changing the separate activity chart. Personal answer reviews require the primary administrator. |
 
-Help has 23 student, 7 instructor, 11 parent, 6 center and 8 administrator contextual links. Use Back to search to return to the same query. On the student, instructor and administrator Help pages, Answer disputes opens the review panel and moves focus to its summary. Support requests remain a separate action for all five roles.
+At that revision, Help had 23 student, 7 instructor, 11 parent, 6 center and 8 administrator contextual links. Use Back to search to return to the same query. On the student, instructor and administrator Help pages, Answer disputes opens the review panel and moves focus to its summary. Support requests remain a separate action for all five roles.
 
 ### Responsive and keyboard checks
 

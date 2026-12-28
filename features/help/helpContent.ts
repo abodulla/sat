@@ -25,13 +25,13 @@ export const HELP_TOPICS: readonly {
       },
       {
         question: "Where is my verification or password reset link?",
-        keywords: "recovery",
+        keywords: "recovery forgotten password missing email",
         answer:
           "Check your inbox and spam folder. Verification links expire after 24 hours and password reset links after 15 minutes. Each works once. On the sign-in screen, choose Resend verification email or Forgot password? If the link was saved locally, follow the mailbox instructions on the computer running SAT Studio.",
       },
       {
         question: "Why can’t I sign in after registering?",
-        keywords: "login log in signup",
+        keywords: "login log in signup sign up",
         answer:
           "Verify your email before signing in. If delivery is unavailable, a verification link cannot be sent. Check the sign-in screen again when delivery is restored, then choose Resend verification email. Keep your password and verification link private.",
       },
@@ -104,7 +104,7 @@ export const HELP_TOPICS: readonly {
     guides: [
       {
         question: "What should I do if saving pauses?",
-        keywords: "cloud sync conflict",
+        keywords: "cloud sync conflict paused lost changes",
         answer:
           "Check the save status at the top of the student workspace and keep the tab open. If you see Save failed, check your connection and choose Retry saving. For a version conflict, choose Download unsaved copy before Load latest saved version. The copy may include a private exam resume token. Loading the saved version replaces edits in this tab.",
       },
@@ -139,6 +139,7 @@ export const HELP_TOPICS: readonly {
         destination: "classrooms",
         role: "student",
         question: "How do I join a classroom?",
+        keywords: "class code enrollment",
         answer:
           "In My Classrooms, choose Join classroom. Enter your teacher’s join code and select Request to join. Review any center enrollment disclosure before confirming. Check My Teachers for approval. Your personal practice stays separate from classroom activity.",
       },
@@ -411,6 +412,12 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "plan",
+        question: "How do I add one task or find an unscheduled task?",
+        answer:
+          "In Study Planner, use New task to skip an existing list. Enter a title and choose a topic. Clear the date to keep the task off your calendar, then select Add study task. Choose Unscheduled in the study task filter to find it later.",
+      },
+      {
+        destination: "plan",
         question: "How do I add a study plan to my calendar?",
         answer:
           "In Study Planner, choose Build study plan and set your availability. Select Generate my plan to save your available times and preview the tasks. Choose Apply study plan to schedule them. Marking a study task complete does not submit a classroom assignment.",
@@ -419,7 +426,7 @@ export const HELP_TOPICS: readonly {
         destination: "mistakes",
         question: "Where can I review missed or saved questions?",
         answer:
-          "Open Mistake-to-Mastery for missed questions from completed practice and exams. Open Saved Questions for bookmarks. To review an entire exam, choose the completed attempt in SAT Exams.",
+          "Use Mistake-to-Mastery to review missed, guessed, flagged or assisted answers from completed practice and exams. Retry bookmarks in Saved Questions without changing the original result. For a full exam review, open the completed attempt in SAT Exams.",
       },
       {
         question: "When are AI tools available?",

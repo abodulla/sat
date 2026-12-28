@@ -556,7 +556,7 @@ export function BillingWorkspace({
           </button>
         </div>
         {catalog && !loading && !canCheckout && (
-          <p className={styles.note}>Online payments are not open yet. Available passes will appear here when checkout opens.</p>
+          <p className={styles.note}>Online payments are not open yet. You can still review past orders below.</p>
         )}
         {catalog?.mode === "test" && (
           <p className={styles.note}><strong>Test payments</strong> Test orders do not activate paid access.</p>
@@ -794,9 +794,9 @@ export function BillingWorkspace({
                       : "Your billing details"}
                   </h3>
                   <p className="muted" style={{ margin: "8px 0 20px" }}>
-                    Enter payment details on Paymob. Each prepaid pass has its own term
-                    starting at payment confirmation. Buying another pass does not
-                    extend an existing one.
+                    {catalog.mode === "test"
+                      ? "Use test details only. A confirmed test order will not start or extend a pass."
+                      : "Enter payment details on Paymob. Each pass starts at payment confirmation and runs independently of any existing pass."}
                   </p>
                   {role === "parent" &&
                   !recipients.length &&

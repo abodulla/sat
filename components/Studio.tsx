@@ -194,7 +194,11 @@ export default function Studio() {
             onRetry={controller.retrySessionLoad}
             retryLabel="Retry session check"
           />
-          <a href="/about" className="studio-entry__link">About SAT Studio</a>
+          <nav className="studio-entry__links" aria-label="Account assistance">
+            <a href="/help#accounts" className="studio-entry__link">Account help</a>
+            <a href="/help#contact-support" className="studio-entry__link">Support options</a>
+            <a href="/about" className="studio-entry__link">About SAT Studio</a>
+          </nav>
         </div>
       </main>
     );

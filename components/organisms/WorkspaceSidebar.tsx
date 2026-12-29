@@ -8,7 +8,7 @@ import {
   LogOut,
   PanelLeftClose,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HybridBrand } from "@/components/atoms/HybridBrand";
 import { HELP_NAVIGATION, navigationForRole } from "@/features/studio/navigation";
 import type { useStudioController } from "@/features/studio/useStudioController";
@@ -29,7 +29,7 @@ export function WorkspaceSidebar({
     mode,
     storageProvider,
     mobileOpen,
-    setMobileOpen,
+    dismissMobileMenu,
     page,
     openDestination,
     activeTrack,
@@ -44,14 +44,11 @@ export function WorkspaceSidebar({
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
   const sidebar = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (mobileOpen) closeButton.current?.focus();
+  useLayoutEffect(() => {
+    if (!mobileOpen) return;
+    sidebar.current?.scrollTo({ top: 0, behavior: "instant" });
+    closeButton.current?.focus({ preventScroll: true });
   }, [mobileOpen]);
-
-  function closeDrawer() {
-    setMobileOpen(false);
-    requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
-  }
 
   // A deep link never strands its active destination in a collapsed group.
   useEffect(() => {
@@ -95,7 +92,7 @@ export function WorkspaceSidebar({
         if (!mobileOpen) return;
         if (event.key === "Escape") {
           event.preventDefault();
-          closeDrawer();
+          dismissMobileMenu();
         }
         if (event.key === "Tab") {
           const buttons = Array.from(sidebar.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [])
@@ -127,7 +124,7 @@ export function WorkspaceSidebar({
           className="sidebar-close"
           ref={closeButton}
           type="button"
-          onClick={closeDrawer}
+          onClick={dismissMobileMenu}
           aria-label="Close menu"
         >
           ×

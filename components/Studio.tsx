@@ -306,10 +306,7 @@ export default function Studio() {
           Skip to main content
         </a>
         {controller.mobileOpen && (
-          <div className="workspace-nav-scrim" aria-hidden="true" onClick={() => {
-            controller.setMobileOpen(false);
-            requestAnimationFrame(() => document.getElementById("workspace-mobile-toggle")?.focus());
-          }} />
+          <div className="workspace-nav-scrim" aria-hidden="true" onClick={controller.dismissMobileMenu} />
         )}
         <Sidebar
           controller={controller}

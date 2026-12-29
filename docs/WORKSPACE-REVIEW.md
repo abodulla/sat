@@ -2,7 +2,33 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
-## Finding a task and recovering from an interruption
+## Phase 8A on the combined workspace branch
+
+The initial review used [b74cbf8](https://github.com/abodulla/sat/commit/b74cbf8805af22ce2605ede0ce34b5630aa619f4). That revision already includes the new planner, permission-aware Help, classroom revocation handling, filtered practice handoff and distinct per-learner instructor identifiers. The integrated version also includes the concurrent [restore and undo update](https://github.com/abodulla/sat/commit/2ac6c7baca622dc4ac522063392194552f25344c). The replacement warning distinguishes editable records from preserved practice and exam history. This pass keeps both designs and the invitation-only beta. The 12 public routes already cover support, pricing, terms, refunds and privacy. Use the existing Help page for support instead of adding a duplicate contact page.
+
+### Changes
+
+- **Public site and Help.** Public guides now link to sign-in, family permissions, refund support and study resources. The Digital SAT page explains section practice, single modules and personalized mini exams. Help describes approved extra time in the simulator. Students have 27 contextual guide actions, including links to SAT Exams and AI Study Tutor. Mobile footer links have larger touch targets.
+- **Shared navigation.** Dismissing either mobile menu restores focus after the underlying page becomes interactive. Opening a destination still focuses its content. Short Dynamic Workspace screens scroll the menu as a single list. Four nonstudent workspaces put display name, session identity and sign-out controls before the other settings, with stacked actions on phones.
+- **Student.** A temporary failure in the classroom directory leaves separately loaded parent requests and read state available. Retry identifies missing feeds. Clearing an empty Question Bank search reopens collapsed filters and returns focus to search. The eligible count excludes the text query. Explanation requests include the current account identifier. Escape dismisses a snapshot preview, clears the typed confirmation and returns focus to the selected backup. Restoring still requires explicit confirmation.
+- **Instructor.** Follow-up suggestions use the filtered roster and exclude learners with no assigned work. The report distinguishes unassigned work from missing released grades.
+- **Parent.** Assignment dates include the device time zone. The filter group has a name and empty results have one status message.
+- **Learning center.** The classroom selector identifies the error when a previously shared class disappears. Reset restores focus to that selector. Exports remain unavailable for the withdrawn class.
+- **Administrator.** Reviewers see the current role, requested role and date. Approval confirms the access period. A stale decision removes the old controls and focuses Refresh. A replacement request from the same person cannot inherit an expiry entered for an earlier request.
+
+### Verification on the combined branch
+
+- TypeScript and 881 unit tests passed with zero skipped. The production build passed. The client scan checked 175 JavaScript assets for 1,539 private explanations. The source audit identified 11 candidates for manual review. The production dependency audit reported no vulnerabilities.
+- The content register check passed for 2,046 records. It still lists 144 legacy records with missing rights declarations. Simulator details were checked against the application’s own question counts and durations.
+- Local authentication passed 53 policy cases plus HTTP and Chromium checks for invitations, registration, verification, recovery, session invalidation and account isolation.
+- A supplemental Chromium run used `testWorkspaceUI` with disposable accounts. All 73 role destinations including shared Help passed in both designs and both themes, totaling 292 visits at eight widths each (320–1920 px). A simulated staff request conflict at 320 px cleared the old form and left the replacement expiry empty.
+- Both browser integration workers passed on the initial implementation. The 1,024 student viewport checks included both themes and designs. The 98-question and compact journeys, classroom feedback, notification retries, staff conflicts, center revocation, profile conflicts, restore and simulated payment cases passed. Screenshot review covered phone, tablet, desktop and landscape navigation.
+- After incorporating the concurrent changes, the production build, client scan, typecheck, unit tests, isolated API suite and `--phase-8-ui` browser checks passed. The latter covered the public routes and all five roles, including the full navigation sweep and restore, reload, cancellation and undo in both designs. The isolated store recovery drill reported zero lost records and zero provider requests.
+- Two initial test failures matched digits from a fixture phone number and score inside random identifiers. The support test now compares every saved template field. The family test verifies learner identities separately and checks the remaining fields for private scores, including unexpected fields.
+
+Live checkout and community access remain closed. Hosted mail and identity, private storage and restore, AI provider behavior, merchant reconciliation, approved offers and policies, support staffing and academic rights still require separate verification. See the [release runbook](SAT-BETA-RELEASE-RUNBOOK.md).
+
+## Earlier review at b74cbf8
 
 This review includes the concurrent accessibility and performance updates through `067bd27` on `dev-compined-workspaces`. The twelve public routes already include Help, pricing, privacy, terms and refunds. The 68 menu positions are shared across five role menus. Keep the existing destinations and support options. A separate contact page would repeat them. Both AI Workspace and Dynamic Workspace use the same page search.
 

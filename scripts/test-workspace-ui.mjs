@@ -35,6 +35,11 @@ export async function testNavigationReflow(page) {
 async function checkQuickNavigation(page) {
   const trigger = page.locator(".command-trigger");
   const dialog = page.getByRole("dialog", { name: "Quick navigation" });
+  const behavior = await page.evaluate(() => ({
+    reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    scroll: getComputedStyle(document.documentElement).scrollBehavior,
+  }));
+  if (behavior.reduced) assert.equal(behavior.scroll, "auto");
   await page.evaluate(() => window.scrollTo(0, 300));
   const scroll = await page.evaluate(() => scrollY);
   await page.keyboard.press("Control+k");

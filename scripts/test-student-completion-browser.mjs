@@ -785,16 +785,42 @@ export async function runStudentCompletionBrowser({
         body: { studentId, body: followUp + " " + room.id },
       });
     }
+    // A directory outage must leave separately loaded requests and read status intact.
+    const classroomList = url => url.pathname === "/api/classrooms";
+    const parentRequests = url => url.pathname === "/api/consent-links" && url.searchParams.get("kind") === "parent";
+    const notificationStatus = url => url.pathname === "/api/student/notifications";
+    await student.route(classroomList, route => route.fulfill({
+      status: 503, json: { error: "Temporary directory failure" },
+    }));
+    await student.route(parentRequests, route => route.fulfill({
+      json: { kind: "parent", view: "incoming", serverTime: Date.now(), links: [{
+        id: "pending-example", status: "pending", email: "parent@example.test", requestedAt: new Date().toISOString(),
+      }] },
+    }));
+    await student.route(notificationStatus, route => route.fulfill({
+      json: { readIds: ["family-pending-example"] },
+    }));
+    await navigate(student, "PERSONAL", "Notifications");
+    const retryUpdates = student.getByRole("button", { name: "Retry updates", exact: true });
+    await retryUpdates.waitFor();
+    await student.getByRole("alert").filter({ hasText: "Could not load classroom updates." }).waitFor();
+    const parentAlert = student.getByRole("article").filter({ hasText: "Parent connection request" });
+    await parentAlert.waitFor();
+    await student.getByRole("button", { name: /^Unread \(/ }).click();
+    assert.equal(await parentAlert.count(), 0, "Read requests should stay out of the unread list.");
+    await student.unroute(classroomList);
+    await student.unroute(parentRequests);
+    await student.unroute(notificationStatus);
+
     // A missing classroom response must not produce an empty success state.
     // Retrying should restore its alerts without losing the other previews.
     const unavailableRoom = (url) => url.pathname === `/api/classrooms/${managed.id}`;
     await student.route(unavailableRoom, route => route.fulfill({
       status: 503, json: { error: "Temporary classroom failure" },
     }));
-    await navigate(student, "PERSONAL", "Notifications");
-    const retryUpdates = student.getByRole("button", { name: "Retry updates", exact: true });
+    await retryUpdates.click();
+    await student.getByRole("button", { name: "Open messages", exact: true }).first().waitFor();
     await retryUpdates.waitFor();
-    await student.getByRole("button", { name: /^Unread \(/ }).click();
     assert.equal(await student.getByRole("heading", { name: /caught up/i }).count(), 0);
     assert.equal(await student.getByRole("button", { name: "Mark all read" }).count(), 0);
     await student.unroute(unavailableRoom);
@@ -833,7 +859,6 @@ export async function runStudentCompletionBrowser({
       .filter({ hasText: unreadRoom.id === managed.id ? managed.name : secondRoomName })
       .getByRole("button", { name: "Open messages", exact: true });
     await followUpAlert.waitFor();
-    const classroomList = url => url.pathname === "/api/classrooms";
     const opened = [];
     const trackThread = request => {
       const url = new URL(request.url());

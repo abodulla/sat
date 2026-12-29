@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { project } from "./academic-calculation";
 import { personalChanges } from "./academic-records";
 import { emptyData, type Data } from "../core";
@@ -13,6 +14,12 @@ import { pruneMockExamHistory } from "../domain/mock-exams";
 import { logServiceWarning } from "./service-monitoring";
 
 const key = (id:string) => `workspace:${id}`;
+// The marker participates in the stored revision only. Never accept it
+// from a client or copy it to exports, academic history or daily archives.
+type StoredWorkspace = Data & { restoreNonce?: string };
+function progress({ restoreNonce: _nonce, ...data }: StoredWorkspace): Data {
+  return data;
+}
 async function archiveIfAvailable(userId:string, workspace:Data) {
   try {
     await archiveDailyWorkspace(userId,workspace);
@@ -24,7 +31,8 @@ async function archiveIfAvailable(userId:string, workspace:Data) {
 }
 export async function getWorkspace(userId: string): Promise<Data> {
   await examCompletions.recover(userId);
-  const data = (await kvGet<Data>(key(userId))) ?? emptyData();
+  const stored = (await kvGet<StoredWorkspace>(key(userId))) ?? emptyData();
+  const data = progress(stored);
   await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
   const archived = await examHistory.all(userId);
   return project(archived.length ? { ...data, mockExams: mergeExamHistory(archived, data.mockExams ?? []) } : data, await personalChanges(userId));
@@ -33,9 +41,10 @@ export async function getWorkspaceVersioned(userId: string) {
   await examCompletions.recover(userId);
   // Authentication and cloud revisions use the bounded stored workspace.
   // Learning services use getWorkspace; the browser loads history separately.
-  const data = (await kvGet<Data>(key(userId))) ?? emptyData();
+  const stored = (await kvGet<StoredWorkspace>(key(userId))) ?? emptyData();
+  const data = progress(stored);
   await examHistory.archiveWorkspace(userId, data.mockExams ?? []);
-  return {data:project(data,await personalChanges(userId)), revision:accountWorkspaceRevision(userId, data)};
+  return {data:project(data,await personalChanges(userId)), revision:accountWorkspaceRevision(userId, stored)};
 }
 export function assertWorkspaceRevisionAccount(userId: string, revision: unknown): asserts revision is string {
   switch (workspaceRevisionStatus(userId, revision)) {
@@ -56,40 +65,48 @@ export function assertWorkspaceRevisionAccount(userId: string, revision: unknown
 export async function saveWorkspaceVersioned(
   userId: string, workspace: Data, expectedRevision: string,
   authorizeChange?: (current: Data, next: Data) => Promise<void>,
+  prepareUndo?: (revision: string) => Promise<void>,
 ) {
   assertWorkspaceRevisionAccount(userId, expectedRevision);
-  const prior = await kvGet<Data>(key(userId));
-  const current = prior ?? emptyData();
-  workspace = project(workspace,await personalChanges(userId),true);
+  const prior = await kvGet<StoredWorkspace>(key(userId));
+  const current = progress(prior ?? emptyData());
+  workspace = project(progress(workspace),await personalChanges(userId),true);
   const persisted = workspace.mockExams
     ? { ...workspace, mockExams: pruneMockExamHistory(workspace.mockExams) }
     : workspace;
-  const currentRevision = accountWorkspaceRevision(userId, current);
-  const nextRevision = accountWorkspaceRevision(userId, persisted);
-  if (currentRevision !== expectedRevision && currentRevision !== nextRevision)
+  const currentRevision = accountWorkspaceRevision(userId, prior ?? current);
+  const contentRevision = accountWorkspaceRevision(userId, persisted);
+  const unchanged = contentRevision === (prior?.restoreNonce
+    ? accountWorkspaceRevision(userId, current) : currentRevision);
+  if (currentRevision !== expectedRevision && (!unchanged || prepareUndo))
     throw new ApplicationError(
       "Your workspace changed on another device. Download any unsaved data, then refresh before editing to avoid replacing newer work.",
       409,
     );
-  if (currentRevision !== nextRevision) await authorizeChange?.(current, persisted);
+  if (!unchanged) await authorizeChange?.(current, persisted);
   // Preserve both sides before a restore, import, or recent-cache reduction.
   // A failed archive prevents the primary write; retry safely repairs indexes.
   const candidates = mergeExamHistory(current.mockExams ?? [], workspace.mockExams ?? []);
   await examHistory.archiveWorkspace(userId, candidates);
   // Retries of an already-applied snapshot are idempotent: this can happen when
   // the network response is lost after a successful conditional write.
-  if (currentRevision === nextRevision) {
+  if (unchanged) {
     await archiveIfAvailable(userId,persisted);
     return currentRevision;
   }
+  // A failed or competing restore may leave a temporary checkpoint, but
+  // only the winning CAS publishes the revision capable of claiming it.
+  const next = prepareUndo ? { ...persisted, restoreNonce: randomUUID() } : persisted;
+  const revision = prepareUndo ? accountWorkspaceRevision(userId, next) : contentRevision;
+  await prepareUndo?.(revision);
   const saved = prior
-    ? await kvCompareAndSet(key(userId),prior,persisted)
-    : await kvSetNX(key(userId),persisted);
+    ? await kvCompareAndSet(key(userId),prior,next)
+    : await kvSetNX(key(userId),next);
   if (!saved)
     throw new ApplicationError(
       "Your workspace was updated elsewhere during saving. Refresh before editing again.",
       409,
     );
   await archiveIfAvailable(userId,persisted);
-  return accountWorkspaceRevision(userId, persisted);
+  return revision;
 }

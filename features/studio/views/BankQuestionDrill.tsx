@@ -120,7 +120,9 @@ export function BankQuestionDrill({quiet,accountId,initialIndex,onPosition,quest
     setPending(true);
     setError("");
     try{
-      const solution=await request<Solution>(`/api/questions/${encodeURIComponent(id)}/explanation`,"GET",undefined,{timeoutMs:12000});
+      const solution=await request<Solution>(`/api/questions/${encodeURIComponent(id)}/explanation`,"GET",undefined,{
+        timeoutMs:12000,accountId:accountId??undefined,
+      });
       if(!Number.isInteger(solution.correct)||solution.correct<0||solution.correct>=q.options.length||typeof solution.explanation!=="string"){
         throw Error("Invalid answer data.");
       }

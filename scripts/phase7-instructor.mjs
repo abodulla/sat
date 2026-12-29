@@ -147,6 +147,8 @@ export async function runInstructor({ request, base, cookieJars, adminId }) {
           p.getByRole("button", { name, exact: true });
         const show = async (p, name) =>
           p.locator("summary").filter({ hasText: name }).press("Enter");
+        const { instructorFilters } = await import("./test-role-ui.mjs");
+        await instructorFilters({ open, owner, title });
         const page = await open(owner, "instructor-analytics");
         await page
           .locator("#role-classroom-selection")

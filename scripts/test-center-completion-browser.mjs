@@ -397,6 +397,7 @@ export async function runCenterCompletionBrowser({
       assert.equal(await center.getByText("Managed SAT workshop", { exact: true }).count(), 0);
       assert.ok(await center.getByRole("button", { name: "Export calendar", exact: true }).isDisabled());
       await center.getByRole("button", { name: "Reset filters" }).click();
+      assert.ok(await roomFilter.evaluate(node => node === document.activeElement));
       assert.equal(await roomFilter.inputValue(), "");
       assert.equal(await center.getByRole("combobox", { name: "Event type" }).inputValue(), "all");
       assert.equal(await center.getByRole("combobox", { name: "Time period" }).inputValue(), "upcoming");

@@ -38,6 +38,18 @@ export function useStudioController(onSignedOut: () => void) {
     roomId:string;assignmentId?:string;section?:ClassroomSection;version:number;
   }|null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Restore focus only for explicit dismissal. Navigation focuses the new page,
+  // and switching to a desktop layout has its own breakpoint handling.
+  const returnToMenu = useRef(false);
+  function dismissMobileMenu() {
+    returnToMenu.current = true;
+    setMobileOpen(false);
+  }
+  useLayoutEffect(() => {
+    if (mobileOpen || !returnToMenu.current) return;
+    returnToMenu.current = false;
+    document.getElementById("workspace-mobile-toggle")?.focus({preventScroll: true});
+  }, [mobileOpen]);
   const [toastMessage, setToastMessage] = useState<{
     message: string;
     error: boolean;
@@ -469,6 +481,7 @@ export function useStudioController(onSignedOut: () => void) {
     toastMessage,
     mobileOpen,
     setMobileOpen,
+    dismissMobileMenu,
     page: visiblePage,
     navigate,
     openDestination,

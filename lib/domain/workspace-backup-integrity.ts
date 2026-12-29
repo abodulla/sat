@@ -2,7 +2,9 @@ import type { Data } from "./types.ts";
 import { safeWorkspaceBackupData } from "./workspace-backups.ts";
 import { workspaceRevision } from "./workspace-revisions.ts";
 
+export const DAILY_BACKUP_VERSION = 1;
 export type VerifiedDailyBackup = {
+  version?: typeof DAILY_BACKUP_VERSION;
   date:string;
   savedAt:string;
   revision:string;
@@ -20,6 +22,10 @@ export function verifyDailyWorkspaceBackup(
   if (!stored || typeof stored!=="object" || Array.isArray(stored))
     return null;
   const value=stored as Record<string,unknown>;
+  // The original daily format had no version field. Do not interpret a
+  // future format as today's data, even if its payload checksum is valid.
+  if (Object.hasOwn(value,"version") && value.version!==DAILY_BACKUP_VERSION)
+    return null;
   if (value.date!==expectedDate ||
       typeof value.savedAt!=="string" ||
       !Number.isFinite(Date.parse(value.savedAt)) ||
@@ -39,6 +45,7 @@ export function verifyDailyWorkspaceBackup(
     const sanitized=safeWorkspaceBackupData(data as Data);
     if(workspaceRevision(sanitized)!==value.revision)return null;
     return {
+      version:DAILY_BACKUP_VERSION,
       date:expectedDate,
       savedAt:value.savedAt,
       revision:value.revision,

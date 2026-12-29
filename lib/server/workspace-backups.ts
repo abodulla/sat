@@ -7,15 +7,9 @@ import {
   WORKSPACE_BACKUP_TTL_SECONDS,
 } from "../domain/workspace-backups.ts";
 import { workspaceRevision } from "../domain/workspace-revisions.ts";
-import { verifyDailyWorkspaceBackup } from "../domain/workspace-backup-integrity.ts";
+import { DAILY_BACKUP_VERSION, verifyDailyWorkspaceBackup, type VerifiedDailyBackup as Snapshot } from "../domain/workspace-backup-integrity.ts";
 import { kvGet, kvSetNX } from "./storage";
 
-type Snapshot = {
-  date: string;
-  savedAt: string;
-  revision: string;
-  data: Data;
-};
 const backupKey = (userId: string, date: string) =>
   `workspace-daily-backup:${userId}:${date}`;
 
@@ -31,6 +25,7 @@ export async function archiveDailyWorkspace(
   const date = now.toISOString().slice(0, 10);
   const data = safeWorkspaceBackupData(workspace);
   return kvSetNX(backupKey(userId, date), {
+    version: DAILY_BACKUP_VERSION,
     date,
     savedAt: now.toISOString(),
     revision: workspaceRevision(data),

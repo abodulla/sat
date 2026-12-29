@@ -87,6 +87,10 @@ test("daily backup read detects corruption without returning modified progress",
   const valid=verifyDailyWorkspaceBackup(backup,date);
   assert.equal(valid?.data.target,1460);
   assert.equal(valid?.revision,backup.revision);
+  assert.equal(valid?.version,1);
+  assert.deepEqual(verifyDailyWorkspaceBackup({...backup,version:1},date),valid);
+  for(const version of [null,0,2,"1",{}])
+    assert.equal(verifyDailyWorkspaceBackup({...backup,version},date),null);
   assert.notEqual(valid?.data,backup.data,"Export must be a safe copy.");
   const changed={...backup,data:{...data,target:1520}};
   assert.equal(verifyDailyWorkspaceBackup(changed,date),null,

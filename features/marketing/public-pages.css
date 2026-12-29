@@ -106,6 +106,19 @@
 
 .public-footer__navigation a:hover { color: var(--public-blue); }
 
+@media (max-width: 650px) {
+  .public-footer__navigation {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .public-footer__navigation a {
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .public-about-spotlight {
   scroll-margin-top: 100px;
   display: grid;

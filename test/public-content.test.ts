@@ -8,7 +8,10 @@ import {
 import { PUBLIC_NAVIGATION } from "../features/marketing/navigation.ts";
 import { publicSeoOrigin } from "../features/marketing/seo.ts";
 import {
+  CHOICE_MATH_PER_MODULE,
+  MINI_EXAM_MODULES,
   MOCK_EXAM_MODULES,
+  NUMERIC_MATH_PER_MODULE,
   SAT_PRACTICE_MODULES,
   SAT_BREAK_SECONDS,
 } from "../lib/domain/mock-exams.ts";
@@ -141,5 +144,43 @@ test("public timing and Help describe the running simulator", () => {
   for (const module of SAT_PRACTICE_MODULES) {
     const card = cards.find(item => item.title === (module.section === "math" ? "Math" : "Reading & Writing"));
     assert.ok(card?.body.includes(`${module.durationSeconds / 60} minutes`));
+  }
+});
+
+test("Help provides a path back to sign in without inviting public registration", () => {
+  const guides = (query: string) =>
+    searchHelpTopics(query).flatMap(({ guides }) => guides);
+  for (const query of ["password reset", "login", "forgotten password"]) {
+    assert.equal(guides(query)[0]?.publicLink?.href, "/?entry=login");
+  }
+  assert.ok(guides("").every(({ publicLink }) =>
+    !publicLink || (publicLink.href.startsWith("/") && !publicLink.href.includes("register")),
+  ));
+  assert.equal(guides("mini exam")[0]?.destination, "exams");
+  assert.equal(guides("compact timing")[0]?.destination, "exams");
+  assert.equal(guides("AI")[0]?.destination, "tutor");
+  assert.match(guides("extra time")[0]?.answer, /Extend practice time/);
+});
+
+test("public exam options and Help reflect section, mini and Math formats", () => {
+  const page = PUBLIC_PAGES["digital-sat"];
+  const math = page.sections.flatMap(section => section.cards)
+    .find(card => card.title === "Math");
+  assert.ok(math?.body.includes(`${CHOICE_MATH_PER_MODULE} multiple-choice`));
+  assert.ok(math?.body.includes(`${NUMERIC_MATH_PER_MODULE} numeric`));
+
+  const answers = page.questions?.map(({ answer }) => answer).join(" ");
+  for (const section of ["rw", "math"]) {
+    const modules = SAT_PRACTICE_MODULES.filter(module => module.section === section);
+    const count = modules.reduce((sum, module) => sum + module.count, 0);
+    const seconds = modules.reduce((sum, module) => sum + module.durationSeconds, 0);
+    assert.ok(answers?.includes(`${count} questions in ${seconds / 60} minutes`));
+  }
+  const miniGuide = searchHelpTopics("mini exam")[0]?.guides[0];
+  assert.equal(miniGuide?.publicLink?.href, "/digital-sat#frequently-asked-questions");
+  for (const module of Object.values(MINI_EXAM_MODULES)) {
+    const timing = `${module.count} questions in ${module.durationSeconds / 60} minutes`;
+    assert.ok(answers?.includes(timing));
+    assert.ok(miniGuide.answer.includes(timing));
   }
 });

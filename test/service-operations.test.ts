@@ -169,5 +169,8 @@ test("Simultaneous restore rehearsals use separate stores, preserve newer saves 
     recoveryRehearsal(at),
     recoveryRehearsal(at),
   ]);
-  assert.deepEqual(results, [expected, expected]);
+  for (const { elapsedMs, ...result } of results) {
+    assert.ok(Number.isInteger(elapsedMs) && elapsedMs! >= 0);
+    assert.deepEqual(result, expected);
+  }
 });

@@ -9,14 +9,14 @@ function submitted(item: ParentAssignmentSummary) {
   return item.status === "submitted" || item.status === "late";
 }
 
-function timestamp(value: string | null) {
-  if (!value) return "No deadline";
+function timestamp(value: string) {
   return new Date(value).toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZoneName: "short",
   });
 }
 
@@ -89,7 +89,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
         <h3>
           <BookOpen size={19} /> {child.name ?? "Your learner"}'s classroom work
         </h3>
-        <div className="family-filters">
+        <div className="family-filters" role="group" aria-label="Assignment filters">
           <label className="field">
             <span>Find an assignment</span>
             <input
@@ -128,7 +128,7 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             Clear filters
           </button>
         </div>
-        {!invalidDate && assignments.length > 0 && (
+        {filtered.length > 0 && (
           <p role="status">Showing {filtered.length} of {assignments.length} assignments</p>
         )}
         <div className="role-operation-cards">
@@ -162,14 +162,13 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
                 </span>
               </div>
               <p>
-                Due:{" "}
-                <time dateTime={item.dueAt ?? undefined}>
-                  {timestamp(item.dueAt)}
-                </time>
+                {item.dueAt
+                  ? <>Due <time dateTime={item.dueAt}>{timestamp(item.dueAt)}</time></>
+                  : "No deadline"}
               </p>
               {item.extended&&<p>Individual extension applied</p>}{item.summary&&<p>Released feedback · {item.summary}</p>}{item.submittedAt && (
                 <p>
-                  Submitted:{" "}
+                  Submitted{" "}
                   <time dateTime={item.submittedAt}>
                     {timestamp(item.submittedAt)}
                   </time>

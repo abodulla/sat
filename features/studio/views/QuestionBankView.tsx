@@ -107,6 +107,7 @@ export function QuestionBankView({
   const [nextOffset, setNextOffset] = useState<number | null>(null);
   const requestSequence = useRef(0);
   const searchInput = useRef<HTMLInputElement>(null);
+  const filterDetails = useRef<HTMLDetailsElement>(null);
   const locationHeading = useRef<HTMLHeadingElement>(null);
   const focusLocation = useRef(false);
   const filterKey = JSON.stringify([sectionFilter, categoryFilter, difficultyFilter, skillFilter, search]);
@@ -211,13 +212,14 @@ export function QuestionBankView({
 
   function clearSearch() {
     setSearchQuery("");
+    if (filterDetails.current) filterDetails.current.open = true;
     searchInput.current?.focus();
   }
 
   function resetFilters() {
     setDifficultyFilter("all");
     setSkillFilter("all");
-    setSearchQuery("");
+    clearSearch();
   }
 
   const topicLabel = categoryFilter==="all" ? "All topics" : categoryFilter;
@@ -289,7 +291,7 @@ export function QuestionBankView({
           </button>)}
         </div>
       ) : <>
-        <details className="card bank-library__filters bank-library__filter-disclosure" open>
+        <details ref={filterDetails} className="card bank-library__filters bank-library__filter-disclosure" open>
           <summary>Question filters <ChevronDown size={16} aria-hidden="true"/></summary>
           <div className="bank-library__field">
             <label htmlFor="question-bank-section">Section</label>
@@ -358,14 +360,13 @@ export function QuestionBankView({
           <p>{error}</p><button type="button" className="btn secondary small" onClick={()=>void loadQuestions(visibleQuestions.length>0&&nextOffset!==null?nextOffset:0)}><RefreshCw size={15} aria-hidden="true"/> Retry</button>
         </div>}
         {!isLoading&&currentResults&&!error&&visibleQuestions.length===0&&<div className="card bank-library__state">
-          <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3><p>{searchQuery.trim() ? "Try fewer words or reset your filters to browse the whole topic." : "Try another skill or difficulty level."}</p>
-          {searchQuery.trim() && <button type="button" className="btn secondary small" onClick={clearSearch}>
+          <FileQuestion size={31} aria-hidden="true"/><h3>No questions found</h3>
+          <p>{searchQuery.trim() && practiceTotal
+            ? `Try fewer words. ${practiceTotal} ${practiceTotal === 1 ? "question matches" : "questions match"} these filters without the search text.`
+            : "Try another topic, skill or difficulty level."}</p>
+          {searchQuery.trim() && practiceTotal ? <button type="button" className="btn secondary small" onClick={clearSearch}>
             Clear search and keep filters
-          </button>}
-          {hasFilters && <button type="button" className="btn secondary small" onClick={() => {
-            resetFilters();
-            searchInput.current?.focus();
-          }}>Reset filters</button>}
+          </button> : hasFilters && <button type="button" className="btn secondary small" onClick={resetFilters}>Browse whole topic</button>}
         </div>}
 
         {visibleQuestions.length>0&&<BankQuestionDrill quiet={!showStreaks(data.studyOptions)}

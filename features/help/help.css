@@ -173,6 +173,15 @@
 .help-center details {
   border-top: 1px solid var(--help-border);
 }
+.help-center__public-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+.help-center__public-link svg { flex: none; }
 .help-center summary {
   padding-block: 12px;
   cursor: pointer;

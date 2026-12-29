@@ -17,6 +17,7 @@ import { determineBadges } from "@/lib/academy";
 import type { ConsentResponse } from "@/features/connections/types";
 import { reminderEnabled, reminderLabels, type Reminder } from "@/lib/domain/study-options";
 import type { Data } from "@/lib/core";
+import { ApiError } from "@/lib/client/api";
 import type { Page } from "@/features/studio/model";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import type { RoomSummary, RoomDetail } from "@/features/classrooms/types";
@@ -82,7 +83,14 @@ export function StudentNotificationsView({
       setLoadError("");
       setStateError("");
       const list: NotificationItem[] = [];
-      let incomplete = false;
+      const unavailable = new Set<string>();
+      // A temporary outage in one feed should not hide updates from the others.
+      // Keep authorization and account errors on the existing failure path.
+      function failedFeed(name: string, error: unknown) {
+        if (error instanceof ApiError && error.status < 500) throw error;
+        unavailable.add(name);
+        return null;
+      }
 
       if (data.activeExam) {
         list.push({
@@ -131,7 +139,7 @@ export function StudentNotificationsView({
           id: `open-tasks-${openTasks.length}-${openTasks[0].id}`,
           type: "task",
           title: `${openTasks.length} open study task${openTasks.length === 1 ? "" : "s"}`,
-          description: `Next task: "${openTasks[0].title}". Continue with the next task in your study plan.`,
+          description: `Next task: "${openTasks[0].title}"`,
           date: "Study planner",
           actionLabel: "View planner",
           onAction: () => openStudyTask(openTasks[0].id),
@@ -140,12 +148,14 @@ export function StudentNotificationsView({
 
       try {
         const [classroomResponse, notificationState, family] = await Promise.all([
-          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal, accountId),
-          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal, accountId).catch(() => null),
-          dashboardJson<ConsentResponse>("/api/consent-links?kind=parent", abort.signal, accountId).catch(() => null),
+          dashboardJson<{ classrooms: RoomSummary[] }>("/api/classrooms", abort.signal, accountId)
+            .catch(error => failedFeed("classroom updates", error)),
+          dashboardJson<NotificationStateResponse>("/api/student/notifications", abort.signal, accountId)
+            .catch(error => failedFeed("read status", error)),
+          dashboardJson<ConsentResponse>("/api/consent-links?kind=parent", abort.signal, accountId)
+            .catch(error => failedFeed("parent requests", error)),
         ]);
         if (!live) return;
-        if (!notificationState || !family) setLoadError("Some family or read updates could not be loaded.");
         if (notificationState) setReadIds(new Set(notificationState.readIds ?? []));
         for (const link of family?.links ?? []) {
           if (link.status !== "pending") continue;
@@ -161,7 +171,7 @@ export function StudentNotificationsView({
         }
 
         // Only preview approved classrooms. The endpoints recheck current access.
-        const studentRooms = (classroomResponse.classrooms ?? []).filter(
+        const studentRooms = (classroomResponse?.classrooms ?? []).filter(
           (room) => room.role === "student" && room.status === "approved",
         );
         const messagePreviews = await Promise.all(
@@ -176,7 +186,7 @@ export function StudentNotificationsView({
               );
               return { room, unreadCount: Number(result.unreadCount ?? 0), lastMessage: result.thread.messages.at(-1) ?? null };
             } catch {
-              incomplete = true;
+              unavailable.add("message previews");
               return null;
             }
           }),
@@ -210,13 +220,17 @@ export function StudentNotificationsView({
               );
               return { room, detail: response.room };
             } catch {
-              incomplete = true;
+              unavailable.add("classroom updates");
               return null;
             }
           }),
         );
 
         if (!live) return;
+        if (unavailable.size) {
+          const missing = new Intl.ListFormat("en-US").format([...unavailable]);
+          setLoadError(`Could not load ${missing}.`);
+        }
         for (const result of roomDetails) {
           if (!result?.detail) continue;
           const { room, detail } = result;
@@ -257,7 +271,6 @@ export function StudentNotificationsView({
         );
       } finally {
         if (live) {
-          if (incomplete) setLoadError("Some classroom updates could not be loaded.");
           setItems(list);
           setLoading(false);
         }
@@ -409,7 +422,7 @@ export function StudentNotificationsView({
       {loadError && (
         <div className="card role-operation-status" role="alert">
           <p>{loadError}</p>
-          <button type="button" className="btn secondary small"
+          <button type="button" className="btn secondary small" disabled={savingReadState}
             onClick={() => setRetry(value => value + 1)}>
             Retry updates
           </button>

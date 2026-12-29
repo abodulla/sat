@@ -1,6 +1,6 @@
 "use client";
 import { DateInput } from "@/components/molecules/DateInput";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalendarDays, Download } from "lucide-react";
 import { request } from "@/lib/client/api";
 import { fileDownload } from "@/lib/client/download";
@@ -24,6 +24,7 @@ export function CenterSchedule({
   const [sessionsOnly, setSessionsOnly] = useState(false);
   const [period, setPeriod] = useState<"upcoming" | "past" | "all">("upcoming");
   const [roomId, setRoomId] = useState("");
+  const classroom = useRef<HTMLSelectElement>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -50,6 +51,7 @@ export function CenterSchedule({
     setInvalidTo(false);
     setFrom("");
     setTo("");
+    classroom.current?.focus();
   }
   async function exportCalendar() {
     if (exporting || !entries.length) return;
@@ -107,8 +109,8 @@ export function CenterSchedule({
           </h3>
           <p>
             {sessionsOnly
-              ? "Scheduled lessons and exams in connected classrooms."
-              : "Scheduled events in connected classrooms, including lessons, exams and deadlines."}{" "}
+              ? "Lessons and exams in classrooms shared with your center."
+              : "Lessons, exams and deadlines in classrooms shared with your center."}{" "}
             Times use your device's time zone.
           </p>
         </div>
@@ -122,7 +124,7 @@ export function CenterSchedule({
           {exporting ? "Preparing calendar…" : "Export calendar"}
         </button>
       </div>
-      <div className="family-filters calendar-filters">
+      <div className="family-filters calendar-filters" role="group" aria-label="Calendar filters">
         <label className="field">
           <span>Event type</span>
           <select
@@ -138,6 +140,9 @@ export function CenterSchedule({
         <label className="field">
           <span>Classroom</span>
           <select
+            ref={classroom}
+            aria-invalid={roomUnavailable}
+            aria-describedby={roomUnavailable ? "calendar-room-unavailable" : undefined}
             value={roomId}
             onChange={(event) => setRoomId(event.target.value)}
           >
@@ -182,7 +187,7 @@ export function CenterSchedule({
       </div>
       {roomId&&!roomUnavailable&&<p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {rooms.find(room=>room.id===roomId)?.name}</p>}
       {roomUnavailable && (
-        <p role="alert" className="dash-warning">
+        <p role="alert" className="dash-warning" id="calendar-room-unavailable">
           The selected classroom is no longer shared. Choose another classroom or reset the filters.
         </p>
       )}

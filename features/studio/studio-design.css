@@ -319,7 +319,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:has(.role-layout.role-student) { scroll-behavior: auto; }
+  html:has(.role-layout) { scroll-behavior: auto; }
   .studio-status__spinner { animation: none; }
 }
 

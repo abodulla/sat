@@ -114,7 +114,8 @@ function LearningReport({
   const roster = insights.students.filter((member) =>
     (!overdueOnly || member.overdue > 0) && member.name.toLowerCase().includes(query),
   );
-  const suggestions = classroomSupportSuggestions(insights.students);
+  // An excused or unassigned learner has no activity to start.
+  const suggestions = classroomSupportSuggestions(roster.filter((member) => member.assigned > 0));
   return (
     <section
       className="card teaching-insights class-results"
@@ -337,11 +338,11 @@ function LearningReport({
                     <th scope="row">{s.name}</th>
                     <td>
                       <span aria-hidden="true">Submitted</span>
-                      {s.submitted}/{s.assigned}
+                      {s.assigned ? `${s.submitted}/${s.assigned}` : "No assigned work"}
                     </td>
                     <td>
                       <span aria-hidden="true">Accuracy</span>
-                      {s.accuracy === null ? "No answers yet" : s.accuracy + "%"}
+                      {s.accuracy === null ? "No released grades" : s.accuracy + "%"}
                     </td>
                     <td>
                       <span aria-hidden="true">Due work</span>

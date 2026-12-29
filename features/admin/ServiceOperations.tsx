@@ -421,6 +421,7 @@ function Recovery({ state, save }: Props) {
                 Attempts restored {r.restored} · Retained {r.retained} ·
                 Revocations enforced {r.denied}. Stale rollback rejected.
                 Sending disabled.
+                {r.elapsedMs !== undefined && ` Verified in ${r.elapsedMs} ms. Duplicate restore rejected.`}
               </p>
             </article>
           ))}

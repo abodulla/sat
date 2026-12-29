@@ -1,6 +1,20 @@
 import type { ConsentLink } from "../../features/connections/types";
 import type { Office } from "./family-meetings";
 
+// Keep the distinguishing text at the start of narrow native selects.
+export function learnerLabels(connected: ConsentLink[]) {
+  const counts = new Map<string, number>();
+  for (const { name } of connected) {
+    const key = name?.trim().toLowerCase();
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return connected.map(({ name, email }) => {
+    const label = name?.trim();
+    if (!label) return email;
+    return counts.get(label.toLowerCase()) === 1 ? label : `${email} · ${label}`;
+  });
+}
+
 // A different guardian, learner, grant generation or expiring scope invalidates
 // in-flight detail requests and the assistant, even when only one grant changed.
 export function familyOverviewScope(

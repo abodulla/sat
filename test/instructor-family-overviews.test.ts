@@ -3,6 +3,7 @@ import test from "node:test";
 import { instructorTimetable } from "../lib/domain/instructor-overview.ts";
 import {
   familyOverviewScope,
+  learnerLabels,
   learnerAgenda,
   learnerSummary,
 } from "../lib/domain/parent-overview.ts";
@@ -15,6 +16,15 @@ import type { ConsentLink } from "../features/connections/types.ts";
 import type { Office } from "../lib/domain/family-meetings.ts";
 
 const now = new Date(2026, 8, 15, 8).getTime();
+test("learner picker shows email only for missing or ambiguous names", () => {
+  const first = { ...learner, name: "Jordan" };
+  const second = { ...learner, id: "second", email: "other@example.test" };
+  assert.deepEqual(learnerLabels([first, second]), ["Jordan", second.email]);
+  assert.deepEqual(learnerLabels([first, { ...second, name: " jordan " }]), [
+    first.email + " · Jordan",
+    second.email + " · jordan",
+  ]);
+});
 const hour = (offset: number) => new Date(now + 3600000 * offset).toISOString();
 const lesson = (id: string, offset: number, kind = "lesson") => ({
   id,

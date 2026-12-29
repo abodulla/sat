@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import { displayDateTime } from "@/lib/client/format";
 import type { Briefing, BriefingItem } from "@/lib/domain/admin-briefing";
-import { urgentReview } from "@/lib/domain/admin-overview";
+import { unassignedCase, urgentReview } from "@/lib/domain/admin-overview";
 import type { Page } from "@/features/studio/model";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import { setBriefingTarget } from "./briefing-target";
@@ -42,6 +42,7 @@ export function DailyBriefing({
     (i) =>
       filter === "All" ||
       i.category === filter ||
+      (filter === "Unassigned" && unassignedCase(i)) ||
       (filter === "Urgent" && urgentReview(i, value!.generatedAt)) ||
       (filter === "Overdue" && overdue(i)),
   );
@@ -113,6 +114,7 @@ export function DailyBriefing({
               "Overdue",
               "Approval",
               "Case",
+              "Unassigned",
               "Academic",
               "Responsibility",
               "Service",

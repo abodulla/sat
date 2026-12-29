@@ -4560,6 +4560,11 @@ async function runIsolated(...args) {
 }
 if (suite === "--core") {
   await runIsolated(process.argv[1], "--phase-7");
+  // Run once in both the CI split and local --all. The overview fixtures need
+  // fresh accounts with role drafts and the tutor provider disabled.
+  if (process.env.SAT_BROWSER_TESTS === "1") {
+    await runIsolated(process.argv[1], "--overviews");
+  }
 } else if (suite === "--phase-7") {
   await runIsolated("--experimental-strip-types", "scripts/phase7-admin.mjs");
   console.log("PASS Phase 7 integration across all five workspaces");

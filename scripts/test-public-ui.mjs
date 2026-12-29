@@ -3,6 +3,48 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { publicPaths } from "./test-platform-pages-browser.mjs";
 
+const requiredWidths = new Set([320, 390, 820, 1440]);
+const accountForms = new Map([
+  ["/?entry=login", "[data-auth-mode=login] #auth-password"],
+  ["/?entry=register", ".platinum-registration-form #auth-email"],
+  ["/?entry=verify", "#verification-email"],
+  ["/?entry=reset", "#reset-password"],
+]);
+
+async function checkLayout(page, path, theme, width) {
+  const label = `${path} ${theme} at ${width}`;
+  const issues = await page.locator(".public-landing").evaluate(async (root, { theme, width, form }) => {
+    const issues = [];
+    const visible = (node) => node && node.getBoundingClientRect().width > 0 && node.checkVisibility();
+    if (innerWidth !== width || getComputedStyle(root).colorScheme !== theme) issues.push("wrong viewport or theme");
+    for (const selector of ["header .public-theme-toggle", "main h1", "footer nav a", form || "#public-main"]) {
+      if (!visible(root.querySelector(selector))) issues.push("missing " + selector);
+    }
+    if (!form) {
+      const desktop = visible(root.querySelector(".public-desktop-nav a"));
+      const mobile = visible(root.querySelector(".public-mobile-navigation summary"));
+      if (desktop === mobile) issues.push("expected one navigation layout");
+    }
+    for (const area of ["header", "footer"]) {
+      const targets = [...root.querySelectorAll(`${area} :is(a, button, summary)`)].filter(visible);
+      const boxes = targets.map(node => node.getBoundingClientRect());
+      targets.forEach((node, i) => {
+        const box = boxes[i];
+        const name = node.getAttribute("href") || node.className || node.tagName;
+        if (box.width < 24 || box.height < 24) issues.push("small target " + name);
+        if (box.left < -1 || box.right > innerWidth + 1) issues.push("offscreen " + name);
+        if (boxes.slice(0, i).some(other => box.left < other.right - 1 && box.right > other.left + 1 &&
+          box.top < other.bottom - 1 && box.bottom > other.top + 1)) issues.push("overlapping " + name);
+      });
+    }
+    for (const image of [...root.querySelectorAll("img")].filter(visible)) {
+      try { await image.decode(); } catch { issues.push("broken image " + image.getAttribute("src")); }
+    }
+    return issues;
+  }, { width, theme, form: accountForms.get(path) });
+  assert.deepEqual(issues, [], label);
+}
+
 const base = new URL(process.argv[2]);
 assert.equal(base.protocol, "http:");
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
@@ -41,13 +83,16 @@ try {
   const active = (locator) => locator.evaluate((node) => node === document.activeElement);
   const ids = new Map();
   const links = new Set();
-  for (const path of [...publicPaths, "/?entry=login", "/?entry=register", "/?entry=verify", "/?entry=reset"]) {
+  const publicChecks = new Set();
+  const accountChecks = new Set();
+  for (const path of [...publicPaths, ...accountForms.keys()]) {
     console.log("Checking", path);
     await page.setViewportSize({ width: 320, height: 640 });
     const response = await page.goto(new URL(path, base).href);
     assert.equal(response.status(), 200, path);
     await page.locator("main h1").waitFor();
-    if (path.startsWith("/?entry=")) {
+    if (accountForms.has(path)) {
+      await page.locator(accountForms.get(path)).waitFor();
       // Each preceding screen finishes in dark mode.
       await page.waitForFunction(() => !!window.initialThemeButton);
       assert.deepEqual(await page.evaluate(() => window.initialThemeButton), ["dark", "Switch to light mode"], path);
@@ -72,13 +117,21 @@ try {
       if (await page.evaluate(() => document.documentElement.dataset.publicTheme) !== theme)
         await page.locator(".public-theme-toggle").click();
       await page.waitForFunction((value) => document.documentElement.dataset.publicTheme === value, theme);
-      for (const width of [320, 360, 390, 683, 768, 1024, 1366, 1920]) {
+      for (const width of [320, 360, 390, 683, 768, 820, 1024, 1366, 1440, 1920]) {
         await page.setViewportSize({ width, height: width === 683 ? 384 : 800 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 1, path + " " + theme + " at " + width + ": overflow " + overflow);
+        if (requiredWidths.has(width)) {
+          await checkLayout(page, path, theme, width);
+          const checks = accountForms.has(path) ? accountChecks : publicChecks;
+          checks.add(`${path} ${theme} ${width}`);
+        }
       }
     }
   }
+  assert.equal(publicChecks.size, 96);
+  assert.equal(accountChecks.size, 32);
+  console.log(`PASS: ${publicChecks.size}/96 public and ${accountChecks.size}/32 account layouts.`);
   assert.equal(artwork.size, 2, "Both desktop illustrations should load");
   for (const href of links) {
     const { pathname, hash } = new URL(href);

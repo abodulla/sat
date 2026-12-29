@@ -18,6 +18,16 @@ The admin home loads `GET /api/admin/overview` and `GET /api/admin/directory?pag
 
 Admin management is handled by `GET/POST /api/admin/users`. The authorized admin may grant or remove instructor roles and update student/staff profiles. Only the **primary admin** may grant, modify or revoke administrator roles; permission checks are enforced on the server.
 
+Review cards count approvals, catalog items and moderation incidents. The urgent filter covers the entire authorized daily briefing, including high-priority service alerts and overdue duties. The unassigned filter shows only open cases available to claim.
+
+The following measurements remain unavailable in both overview layouts.
+
+| Measurement | Evidence needed |
+| --- | --- |
+| Unique active users | An approved aggregate report that deduplicates authenticated accounts across the selected UTC period using a defined set of activity events. `/api/admin/analytics` retains daily event totals only, so repeated sign-ins cannot be distinguished. |
+| Platform uptime | A time series from an independent availability monitor with a defined interval, coverage and reporting window. `/api/admin/overview` times one storage read. Email and AI observations describe individual attempts. |
+| Last successful platform backup | An authenticated, read-only success timestamp from the backup job or storage provider for the current environment. `/api/admin/backups` reports recovery capabilities. Personal workspace snapshots and recovery drills cannot establish platform backup completion. |
+
 ## Parent and learning center
 
 Students choose which scores, study activity, assignment summaries, attendance and calendar details to share with each approved parent. They can set expiry dates or withdraw permissions.

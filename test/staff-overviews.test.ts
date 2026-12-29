@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { centerOverview, upcomingSlot } from "../lib/domain/center-overview.ts";
 import type { CenterRoomSummary } from "../lib/domain/consent-summaries.ts";
-import { reviewQueues } from "../lib/domain/admin-overview.ts";
+import { reviewQueues, unassignedCase, urgentReview } from "../lib/domain/admin-overview.ts";
 import { caseActions, dailyBriefing } from "../lib/domain/admin-briefing.ts";
 import { inspectRooms, takeRoomIntent } from "../features/center/room-intent.ts";
 
@@ -39,6 +39,18 @@ test("Center banner counts shared teaching events once and branch filters preser
   assert.equal(centerOverview(links,"removed",now).classrooms.length,0);
 });
 
+test("The timetable can cross midnight without adding tomorrow to the daily totals", () => {
+  const late = new Date(2026, 3, 3, 23, 30).getTime();
+  const north = room("a", "north");
+  north.events[0].startsAt = new Date(late + hour).toISOString();
+  const links = [{ id: "t", status: "approved", classrooms: [north] }];
+  const view = centerOverview(links, "north", late);
+  assert.equal(view.today.length, 0);
+  assert.equal(view.sessions[0].roomName, "a");
+  assert.equal(centerOverview(links, "south", late).sessions.length, 0);
+  assert.equal(centerOverview(links, "north", late + hour).today.length, 1);
+});
+
 test("Unconfirmed or stale room data never suggests a slot and location matching is exact", () => {
   const venue = {name:"A",capacity:8,equipment:"",accessible:true};
   const calendar = {
@@ -71,4 +83,20 @@ test("Admin counts include only actionable cases and classify urgency without do
     approvals:0, incidents:1, reviewer:"You", tickets:1, unassigned:1, urgent:1,
   });
   assert.equal(reviewQueues(undefined),null);
+});
+
+test("Admin briefing separates urgent service alerts from unassigned cases", () => {
+  const base = {owner:"other",summary:"",createdAt:"",revision:1,history:[]};
+  const rows = caseActions([
+    {...base,id:"help",kind:"support",status:"open"},
+    {...base,id:"claimed",kind:"incident",status:"assigned",assigned:"me"},
+  ],"me",new Map());
+  const briefing = dailyBriefing([...rows, {
+    id:"service:storage", category:"Service", title:"Storage", status:"Unavailable",
+    owner:"Unassigned", due:null, priority:"High", action:"Check integration", page:"admin-integrations",
+  }],now);
+  assert.deepEqual(briefing.items.filter(unassignedCase).map(item => item.id), ["case:help"]);
+  assert.deepEqual(briefing.items.filter(item => urgentReview(item,briefing.generatedAt)).map(item => item.id), ["service:storage"]);
+  assert.equal(reviewQueues(briefing)?.unassigned,1);
+  assert.equal(reviewQueues(briefing)?.urgent,1);
 });

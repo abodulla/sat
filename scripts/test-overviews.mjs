@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { approveFixtureCenter } from "./test-center-review.mjs";
@@ -78,6 +78,32 @@ export async function verifyOverviews({
       const page = await context.newPage();
       page.setDefaultTimeout(12000);
       await page.goto("/?view=dashboard");
+      if (role === "student") {
+        // Include the decorative backgrounds and empty-state artwork that
+        // might not occur in the populated fixtures below.
+        const scenes = (await readdir("public/overview")).filter((file) =>
+          file.endsWith(".svg"),
+        );
+        assert.ok(scenes.length >= 22);
+        await page.evaluate(
+          (paths) =>
+            Promise.all(
+              paths.map(async (path) => {
+                const image = new Image();
+                image.src = path;
+                await image.decode();
+                if (!image.naturalWidth || !image.naturalHeight)
+                  throw new Error("Empty illustration " + path);
+              }),
+            ),
+          [
+            ...scenes.map((file) => "/overview/" + file),
+            "/workspace-art/student-light.svg",
+            "/workspace-art/student-dark.svg",
+          ],
+        );
+        console.log("PASS overview illustrations", scenes.length + 2);
+      }
       for (const mode of ["dynamic", "ai"]) {
         if (role === "student") await switchStudentWorkspace(page, mode);
         else await page.locator("#role-mode-choice").selectOption(mode);
@@ -188,11 +214,13 @@ export async function verifyOverviews({
       equipment: "Board",
     });
   }
-  for (const [i, name] of [
+  const lessons = [
     "Algebra workshop",
     "Reading and Writing",
     "Advanced Math",
-  ].entries()) {
+  ];
+  const starts = [];
+  for (const [i, name] of lessons.entries()) {
     const { proposal } = await call(
       "center",
       "/api/center/classrooms",
@@ -229,8 +257,11 @@ export async function verifyOverviews({
         expectedRevision: (await call("center", path)).classroom.revision,
       });
     }
+    // Exercise bookings across hourly cells and leave a half-hour of
+    // headroom if the rolling timetable advances during the browser run.
     const start =
-      (Math.floor((now + 120000) / 1800000) + 1) * 1800000 + i * 3600000;
+      (Math.floor(now / 1800000) + 1) * 1800000 + 35 * 60000 + i * 3600000;
+    starts.push(start);
     await call("center", path, {
       action: "event",
       eventAction: "create",
@@ -339,6 +370,19 @@ export async function verifyOverviews({
             await page.locator(".ov-helper").count(),
             mode === "ai" ? 1 : 0,
           );
+          // Reflow equivalent of a 1440 × 950 desktop at 200% browser zoom.
+          // Unlike pinch zoom this also crosses the navigation breakpoint.
+          await page.setViewportSize({ width: 720, height: 475 });
+          await page.locator("#workspace-mobile-toggle").waitFor();
+          assert.ok(
+            await page.locator("#workspace-main-content").evaluate(
+              (main) =>
+                document.documentElement.scrollWidth <= innerWidth + 1 &&
+                main.scrollWidth <= main.clientWidth + 2,
+            ),
+            role + " " + mode + " double-size reflow",
+          );
+          await page.setViewportSize({ width: 1440, height: 950 });
           if (role === "instructor") {
             await button("Review class").click();
             await page.locator('[data-page="classrooms"]').waitFor();
@@ -422,13 +466,39 @@ export async function verifyOverviews({
               .getByText("North hall", { exact: false })
               .first()
               .waitFor();
-            assert.equal(await timetable.locator("td div").count(), 3);
+            const verifyBookings = async (indices) => {
+              const rows = await timetable.locator("tbody tr").evaluateAll((rows) =>
+                rows.map((row) => ({
+                  at: Date.parse(row.querySelector("th time").dateTime),
+                  cells: [...row.querySelectorAll("td")].map((cell) => ({
+                    labels: [...cell.querySelectorAll("div")].map(
+                      (item) => item.firstChild.textContent.trim(),
+                    ),
+                    continuation: cell.querySelector("small")?.textContent.startsWith("Continues until ") ?? false,
+                    available: !!cell.querySelector("button"),
+                  })),
+                })),
+              );
+              assert.equal(rows.length, 4);
+              for (const { at, cells } of rows) {
+                assert.deepEqual(cells, indices.map((i) => {
+                  const occupied = starts[i] < at + 3600000 && starts[i] + 2700000 > at;
+                  return {
+                    labels: occupied ? [lessons[i]] : [],
+                    continuation: occupied && starts[i] < at,
+                    available: !occupied,
+                  };
+                }));
+              }
+              assert.equal(await timetable.locator("td div:not([data-continuation])").count(), indices.length);
+            };
+            await verifyBookings([0, 1, 2]);
             for (const branch of branches) {
               await select.selectOption(branch);
               await timetable
                 .getByRole("columnheader", { name: hdr(branch) })
                 .waitFor();
-              assert.equal(await timetable.locator("td div").count(), 1);
+              await verifyBookings([branches.indexOf(branch)]);
               assert.equal(
                 await page.locator('.ov-card[aria-pressed="true"]').count(),
                 1,
@@ -465,6 +535,10 @@ export async function verifyOverviews({
           }
           if (role === "parent") {
             const select = page.locator("#family-child-selection");
+            assert.equal(
+              await select.locator("option:checked").innerText(),
+              "Jordan Rivera",
+            );
             if (mode === "ai")
               await page.locator("#overview-question").fill("private question");
             await select.selectOption(ids.sibling);
@@ -706,6 +780,14 @@ export async function verifyOverviews({
               });
               await suggestions.press("Enter");
               await page.locator(".ov-prompts button").first().waitFor();
+              if (role === "admin") {
+                await button("Find unassigned cases").click();
+                await button("Review unassigned cases").click();
+                await page
+                  .getByRole("group", { name: "Show queue" })
+                  .getByRole("button", { name: "Unassigned", pressed: true })
+                  .waitFor();
+              }
               await page
                 .getByRole("button", { name: "Hide questions" })
                 .click();

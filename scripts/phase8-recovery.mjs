@@ -72,6 +72,16 @@ export async function verifyRecovery({
   const exams = async () =>
     (await read("student", "/api/exams/history")).records;
   const readClass = async () => (await read("teacher", classroom)).room;
+  // R25 compares authenticated identities as well as their effective grants.
+  const identities = async () =>
+    Promise.all(
+      ["student", "teacher", "guardian-2", "managed-center", "admin"].map(
+        async (account) => {
+          const { id, role } = (await read(account, "/api/auth/me")).user;
+          return { id, role };
+        },
+      ),
+    );
   try {
     // Fork before making changes. The rest of the suite keeps its own grants.
     const live = structuredClone(source);
@@ -136,7 +146,13 @@ export async function verifyRecovery({
     const delta = changes(initial, live);
     assert.ok(delta.updated.length >= 3);
     const attempts = outbound();
+    const confirmed = await identities();
+    assert.deepEqual(
+      confirmed.map(({ role }) => role),
+      ["student", "instructor", "parent", "center", "admin"],
+    );
     const verify = async () => {
+      assert.deepEqual(await identities(), confirmed);
       assert.equal((await family()).status, "revoked");
       assert.equal((await family()).progress, undefined);
       await read("managed-center", centerPath, 403);
@@ -201,6 +217,7 @@ export async function verifyRecovery({
         assignments: course.assignments.length,
         submissions: course.submissions.length,
         revoked: 2,
+        roles: confirmed.length,
         lost: 0,
         providerRequests: 0,
       }),

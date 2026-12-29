@@ -76,7 +76,10 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
   };
   const open = async (viewport, cookie, locale = process.env.SAT_BROWSER_LOCALE ?? "ar-EG") => {
     const context = await browser.newContext({ baseURL: base, viewport, locale, timezoneId: "UTC" });
-    if (locale === "ar-EG") await context.addInitScript(() => localStorage.setItem("sat:menus:language", "ar"));
+    if (locale === "ar-EG") await context.addInitScript(origin => {
+      // The initial blank document has an opaque origin in some Chromium builds.
+      if (location.origin === origin) localStorage.setItem("sat:menus:language", "ar");
+    }, new URL(base).origin);
     if (cookie) {
       assert.match(cookie, /^sat_session_next=/);
       const pair = cookie.split(";")[0];
@@ -646,6 +649,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
     };
     async function checkRole([role, cookie]) {
       const { context, page } = await open(sizes.desktop, cookie);
+      page.setDefaultTimeout(30000);
       await page.goto("/");
       const layout = page.locator(".role-layout");
       const main = page.locator("#workspace-main-content");
@@ -1025,10 +1029,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       for (const width of [320, 410, 411, 540, 541]) {
         await page.setViewportSize({ width, height: 720 });
         await checkWidth(page, role + " Help at " + width);
-        assert.ok(await topbar.locator("button:visible").evaluateAll(buttons => buttons.every(button => {
-          const box = button.getBoundingClientRect();
-          return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
-        })));
+        assert.ok(await topbar.evaluate(bar => {
+          const buttons = [...bar.querySelectorAll("button")].filter(button => button.checkVisibility());
+          return buttons.length > 0 && buttons.every(button => {
+            const box = button.getBoundingClientRect();
+            return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
+          });
+        }), role + " Help controls at " + width);
       }
       await page.setViewportSize({ width: 390, height: 844 });
       const helpButton = topbar.getByRole("button", {
@@ -1831,11 +1838,13 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         const selector = main.getByLabel("Choose a connected learner");
         await openFromSearch("Overview");
         await selector.selectOption(ids[1]);
-        assert.match(await selector.locator("option:checked").innerText(), /browser-learner-1@example\.test/);
+        assert.equal(await selector.inputValue(), ids[1]);
+        assert.equal(await selector.locator("option:checked").innerText(), "Second learner");
         await main.getByRole("region",{name:"Weekly practice summary"}).getByText("Weekly practice for Second learner",{exact:true}).waitFor();
         await main.getByRole("button", { name: "Progress overview" }).click();
         await main.getByText("1400", { exact: true }).waitFor();
         assert.equal(await selector.inputValue(), ids[1]);
+        assert.match(await selector.locator("option:checked").innerText(), /browser-learner-1@example\.test/);
         // Hold a real permissioned HTTP result until *after* the student
         // removes scores. Its late arrival must never repopulate the view.
         const parentLinks = "**/api/consent-links?kind=parent";

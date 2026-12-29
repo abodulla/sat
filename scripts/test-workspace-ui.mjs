@@ -1,10 +1,60 @@
 // Use disposable, approved accounts from the loopback browser fixture.
 // The caller owns the browser, isolated context and current account.
 import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { HELP_NAVIGATION, navigationForRole } from "../features/studio/navigation.ts";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 
 const destinations = { student: 24, instructor: 14, admin: 16, parent: 9, center: 10 };
 const desktop = { width: 1366, height: 880 };
+const requiredWidths = [320, 390, 820, 1440];
+// End at the original desktop size for the next keyboard navigation check.
+const widths = [...requiredWidths, 360, 683, 768, 1024, 1920, desktop.width];
+
+function inspectLayout(main, { role, mode, theme, id, width }) {
+  const issues = [];
+  const shell = main.closest(".role-layout");
+  if (!shell?.classList.contains("role-" + role) ||
+    shell.dataset.workspaceVariant !== mode || shell.dataset.workspaceTheme !== theme ||
+    shell.dataset.page !== id || innerWidth !== width) issues.push("Unexpected workspace or viewport");
+  const overflow = Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth);
+  if (overflow > 2) issues.push(`Overflow by ${overflow}px`);
+  if (main.closest("[inert]") || !main.clientWidth) issues.push("Inaccessible main content");
+  for (const name of ["mobile", "desktop"]) {
+    const toggle = document.getElementById("workspace-" + name + "-toggle");
+    const visible = !!toggle?.getClientRects().length;
+    if (visible !== (name === "mobile" ? width <= 780 : width > 780)) issues.push(name + " navigation");
+    if (visible && (toggle.clientWidth < 24 || toggle.clientHeight < 24 || toggle.disabled))
+      issues.push(name + " navigation target");
+  }
+  for (const img of main.querySelectorAll("img")) {
+    if (img.complete && !img.naturalWidth && img.getClientRects().length) issues.push("Broken image");
+  }
+  for (const button of main.querySelectorAll("button")) {
+    if (!button.clientWidth || !button.textContent.trim()) continue;
+    const style = getComputedStyle(button);
+    const clipX = ["hidden", "clip"].includes(style.overflowX);
+    const clipY = ["hidden", "clip"].includes(style.overflowY);
+    if (!clipX && !clipY) continue;
+    // Decorative SVGs can intentionally bleed beyond a card (Question Bank).
+    // Test actual text lines, including wrapped labels inside child elements.
+    const box = button.getBoundingClientRect();
+    const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (text.nextNode()) {
+      if (!text.currentNode.textContent.trim()) continue;
+      range.selectNodeContents(text.currentNode);
+      if ([...range.getClientRects()].some(line =>
+        (clipX && (line.left < box.left - 1 || line.right > box.right + 1)) ||
+        (clipY && (line.top < box.top - 1 || line.bottom > box.bottom + 1)))) {
+        issues.push("Clipped button " + button.className);
+        break;
+      }
+    }
+  }
+  return issues;
+}
 
 // Run on a signed-in overview in either layout. Cross the breakpoint in
 // both directions while keyboard focus is inside and outside navigation.
@@ -108,34 +158,45 @@ export async function testWorkspaceUI(page, role, mode, theme, inspect) {
   await page.waitForFunction(() => document.activeElement?.id === "workspace-mobile-toggle");
   const names = await checkQuickNavigation(page);
   assert.equal(names.length, destinations[role]);
+  const pages = [...navigationForRole(role).flatMap(group => group.items), HELP_NAVIGATION];
+  assert.deepEqual(names, pages.map(item => item.label), role + " quick navigation");
   await page.setViewportSize(desktop);
   const seen = new Set();
-  for (const name of names) {
+  const checks = [];
+  for (const { id, label: name } of pages) {
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Quick navigation" });
     await dialog.getByRole("searchbox").fill(name);
     await dialog.getByRole("button", { name, exact: true }).press("Enter");
     await dialog.waitFor({ state: "hidden" });
     await main.locator("h2:visible,h3:visible").first().waitFor();
-    const id = await active.getAttribute("data-page");
+    assert.equal(await active.getAttribute("data-page"), id, name);
     assert.equal(new URL(page.url()).searchParams.get("view") ?? "dashboard", id, name);
     assert.ok(!seen.has(id), "Duplicate destination " + id);
     seen.add(id);
     await inspect?.(page, id);
-    for (const width of [320, 360, 390, 683, 768, 1024, 1920, desktop.width]) {
+    for (const width of widths) {
       await page.setViewportSize({ width, height: width === 683 ? desktop.height / 2 : desktop.height });
-      const { overflow, mobile, wide } = await main.evaluate(el => ({
-        overflow: Math.max(document.documentElement.scrollWidth - innerWidth, el.scrollWidth - el.clientWidth),
-        mobile: !!document.getElementById("workspace-mobile-toggle")?.getClientRects().length,
-        wide: !!document.getElementById("workspace-desktop-toggle")?.getClientRects().length,
-      }));
-      const screen = `${role} ${mode} ${theme} ${id} at ${width}px`;
-      assert.ok(overflow <= 2, `${screen} overflows by ${overflow}px`);
-      assert.equal(mobile, width <= 780, screen + " mobile navigation");
-      assert.equal(wide, width > 780, screen + " desktop navigation");
+      const issues = await main.evaluate(inspectLayout, { role, mode, theme, id, width });
+      checks.push({ id, width, issues });
+      if (issues.length && process.env.SAT_TEST_ARTIFACT_DIR) {
+        const folder = process.env.SAT_TEST_ARTIFACT_DIR;
+        await mkdir(folder, { recursive: true });
+        await page.screenshot({ path: join(folder, `layout-${role}-${mode}-${theme}-${id}-${width}.png`), fullPage: true });
+      }
     }
   }
   assert.ok(seen.has("help") && seen.has("settings") && seen.has("dashboard"));
+  const folder = process.env.SAT_TEST_ARTIFACT_DIR;
+  if (folder) {
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, `workspace-${role}-${mode}-${theme}.json`),
+      JSON.stringify({ role, mode, theme, requiredWidths, checks }, null, 2));
+  }
+  assert.deepEqual(checks.filter(check => check.issues.length), [], `${role} ${mode} ${theme} layout failures`);
+  const required = checks.filter(check => requiredWidths.includes(check.width)).length;
+  assert.equal(required, destinations[role] * 4);
+  console.log("PASS workspace layouts", role, mode, theme, required, "required,", checks.length - required, "additional");
   return [...seen];
 }
 

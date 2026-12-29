@@ -18,7 +18,7 @@ export function centerOverview(links: InstructorLink[], branch: string, now: num
   const day = new Date(now).toDateString();
   const today = sessions.filter(event => new Date(event.startsAt).toDateString() === day);
   return {
-    classrooms, today, instructors: instructors.size,
+    classrooms, sessions, today, instructors: instructors.size,
     enrolled: classrooms.reduce((n, room) => n + room.students, 0),
     seats: seats.length ? {
       count: seats.length,

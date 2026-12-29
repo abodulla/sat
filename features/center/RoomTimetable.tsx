@@ -82,7 +82,7 @@ export function RoomTimetable({
             {rows.map((at) => (
               <tr key={at}>
                 <th scope="row">
-                  {time(at)}
+                  <time dateTime={new Date(at).toISOString()}>{time(at)}</time>
                   {date(at) !== date(first) && <small>{date(at)}</small>}
                 </th>
                 {rooms.map((room, i) => {
@@ -101,10 +101,13 @@ export function RoomTimetable({
                               className={styles.booking}
                               key={b.id}
                               data-tone={i % 3}
+                              data-continuation={b.start < at || undefined}
                             >
                               {session?.roomName ?? "Reserved"}
                               <small>
-                                {time(b.start)} – {time(b.end)}
+                                {b.start < at
+                                  ? `Continues until ${time(b.end)}`
+                                  : `${time(b.start)} – ${time(b.end)}`}
                               </small>
                             </div>
                           );

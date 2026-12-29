@@ -20,6 +20,12 @@
   gap: clamp(10px, 1.4vw, 22px);
 }
 
+.public-header .public-desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
 .public-header .public-desktop-nav a,
 .public-footer__navigation a {
   color: var(--studio-muted);

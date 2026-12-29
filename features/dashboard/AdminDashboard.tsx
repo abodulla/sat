@@ -72,7 +72,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
   const queues=reviewQueues(data ? briefing.value : undefined);
   const urgent=queues?.urgent;
   const total = queues && data?.catalog ? queues.approvals + queues.incidents + data.catalog.pending : null;
-  const review={label: urgent ? "Review urgent cases" : "Open daily briefing",
+  const review={label: urgent ? "Review urgent items" : "Open daily briefing",
     onClick: () => briefing.showQueue(urgent ? "Urgent" : "All")};
   const retry={label:"Refresh overview",onClick:refresh};
   const insight=!queues ? "Refresh the daily briefing to check current priorities."
@@ -93,7 +93,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
       {label:"Find unassigned cases",answer:queues
         ? `${queues.unassigned} ${queues.unassigned === 1 ? "case is" : "cases are"} open and unassigned in your queue. Check urgency and conflicts before claiming a case.`
         : "Refresh your briefing to verify the case queue.",
-        action:queues ? {label:"Review cases",onClick:()=>briefing.showQueue("Case")} : retry},
+        action:queues ? {label:"Review unassigned cases",onClick:()=>briefing.showQueue("Unassigned")} : retry},
     ],
   }}>
   <div className={`dash-page dash-page--admin ov-stack ${styles.admin}`}>
@@ -108,9 +108,9 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
       <div className={`ov-copy ${styles.copy}`}>
         <div className={styles.reviews}>
           <strong>{total == null ? "—" : total.toLocaleString("en-US")} open {total === 1 ? "review" : "reviews"}</strong>
-          {!!urgent && <span className={styles.urgent}><TriangleAlert size={15}/> {urgent} urgent</span>}
+          {!!urgent && <span className={styles.urgent}><TriangleAlert size={15}/> {urgent} urgent in briefing</span>}
         </div>
-        {total === null && <p>{!queues ? "Checking your review queues and daily briefing." : "Some review counts are unavailable."}</p>}
+        {total === null && <p>{!queues && !error && !briefing.error ? "Checking your review queues and daily briefing." : "Some review counts are unavailable."}</p>}
         <div className="ov-actions">
           {data && <button type="button" className="btn primary" onClick={review.onClick}>{review.label} <ArrowRight size={17}/></button>}
           <button type="button" className={styles.refresh} aria-label="Refresh" title="Refresh" disabled={loading} onClick={refresh}><RefreshCcw size={17}/></button>

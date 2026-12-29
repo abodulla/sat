@@ -420,7 +420,7 @@ export function CenterOverview({
                         key={branch}
                         calendar={rooms.value}
                         branch={branch}
-                        sessions={today}
+                        sessions={filtered.sessions}
                         start={slot.start}
                         inspect={inspect}
                       />

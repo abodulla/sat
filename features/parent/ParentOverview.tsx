@@ -27,6 +27,7 @@ import type { FamilyResults } from "@/lib/domain/family-results";
 import type { Office } from "@/lib/domain/family-meetings";
 import {
   familyOverviewScope,
+  learnerLabels,
   learnerSummary,
   learnerAgenda,
 } from "@/lib/domain/parent-overview";
@@ -58,6 +59,7 @@ export function ParentOverview({
   refresh,
 }: Props) {
   const scope = familyOverviewScope(accountId, child);
+  const labels = learnerLabels(connected);
   const summary = learnerSummary(child);
   const { latest, target, change, activity, assignments, completed } = summary;
   const progressAction = {
@@ -179,11 +181,9 @@ export function ParentOverview({
                     Choose another learner
                   </option>
                 )}
-                {connected.map((item) => (
+                {connected.map((item, index) => (
                   <option key={item.id} value={item.id}>
-                    {connected.length === 1 && item.name
-                      ? item.name
-                      : [item.name, item.email].filter(Boolean).join(" · ")}
+                    {labels[index]}
                   </option>
                 ))}
               </select>

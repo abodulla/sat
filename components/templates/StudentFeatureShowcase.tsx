@@ -34,7 +34,10 @@ const features: Record<string, Feature> = {
     category: "Build a skill",
     icon: Target,
     preview: "practice",
-    actions: [{ label: "Open practice", view: "practice" }],
+    actions: [
+      { label: "Open Question Bank", view: "question-bank" },
+      { label: "Open practice", view: "practice" },
+    ],
   },
   "Start with a timed exam": {
     category: "Test your pacing",

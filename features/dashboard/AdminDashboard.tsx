@@ -151,7 +151,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
           },
           {
             id:"accounts",title:"Account permissions",
-            description:"Find an account by email and review its role.",
+            description:"Use the exact account email to check a role or change access.",
             context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
             actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
           },
@@ -164,7 +164,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
           {
             id:"audit",title:"Permission activity",
             description:"Check recent role, access and profile changes.",
-            context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
+            context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the accounts checked`:"Recent activity not available",
             actionLabel:"View activity",onAction:()=>{
               const activityPanel=document.getElementById("admin-permission-activity");
               const history=activityPanel?.closest("details");

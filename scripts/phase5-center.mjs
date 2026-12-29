@@ -409,9 +409,12 @@ export async function verifyCenter({
   await revoke();
   await edit(staff, stale, 403);
   assert.deepEqual((await call(staff, settings)).branches, []);
-  await grant(Date.now() + 1000);
+  // Leave time for the revision read, grant, invitation read and acceptance
+  // even when Chromium is running in another worker.
+  await grant(Date.now() + 5000);
   const expiring = (await call(staff, settings)).branches[0];
   await edit(staff, { revision: expiring.revision, action: "accept" });
+  assert.equal((await call(staff, settings)).branches[0].accepted, true);
   await delay(Math.max(0, expiring.expiresAt - Date.now() + 1));
   await edit(staff, { revision: await ownerRevision(), horizon: 7 }, 403);
   assert.deepEqual((await call(staff, settings)).branches, []);

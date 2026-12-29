@@ -231,11 +231,23 @@ export const HELP_TOPICS: readonly {
           "In Platform Analytics, choose the last 7 or 30 days and expand Daily activity. Each row breaks down the three event totals by UTC day. A person can generate several events. Today is still in progress.",
       },
       {
+        destination: "admin-users",
+        question: "How do I find an account by email?",
+        answer:
+          "In User Management, enter the exact registered email and choose Find user. Older accounts may be missing from the recent list. Confirm the email and current role before changing access.",
+      },
+      {
         destination: "admin-activity",
         question: "Where can I check a permission change?",
         keywords: "audit log actor history",
         answer:
           "Open Permission Activity and check Recent permission changes. Match the account, time and actor reference. Review the reason and outcome when listed. If more accounts exist beyond those reviewed, a missing entry does not rule out a change.",
+      },
+      {
+        destination: "instructor-analytics",
+        question: "Which students have overdue work?",
+        answer:
+          "In Class Analytics, choose a class. Under Student support overview, select Overdue work only. Clear the name filter or choose Reset overview to see the whole roster again. Check individual deadlines before following up.",
       },
       {
         destination: "instructor-analytics",
@@ -277,6 +289,12 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "parent-assignments",
+        question: "Why are assignments without deadlines missing?",
+        answer:
+          "In Assignment Overview, the Due by filter hides work without a deadline. Remove the date to keep your other filters, or choose Clear filters to see all shared work for the selected learner.",
+      },
+      {
+        destination: "parent-assignments",
         question: "Why is Assignment Overview empty for my child?",
         answer:
           "In My Children, check that the student has approved your connection. Select that learner in Assignment Overview. If sharing is off, the student can enable it in Parent Connections. Check My Children for expired permissions. Numeric results also require score sharing.",
@@ -286,6 +304,12 @@ export const HELP_TOPICS: readonly {
         question: "Where do instructors review center requests?",
         answer:
           "Open Center Invitations to review requests. Connecting alone shares no classroom data. Approve Aggregate reports separately to share class totals, attendance counts and scheduled events. Only grant the classroom controls you want the center to manage. Choose Revoke classroom management to end access to that class’s controls, or Revoke access to end the connection and all management access.",
+      },
+      {
+        destination: "center-classrooms",
+        question: "How do I correct an attendance mark?",
+        answer:
+          "In Center Classrooms, open a class with attendance permission. Choose Attendance, select the student and date, then compare the saved mark. Choose a different status or Clear mark, enter a correction reason and select Save attendance. An unmarked day is not an absence.",
       },
       {
         destination: "center-classrooms",
@@ -438,6 +462,12 @@ export const HELP_TOPICS: readonly {
       },
       {
         destination: "plan",
+        question: "Does completing a reminder submit my assignment?",
+        answer:
+          "Marking a study task complete updates your personal checklist only. In Study Planner, choose Completed and select Open classroom activity on the reminder. Check the assignment status and submit your work in the classroom.",
+      },
+      {
+        destination: "plan",
         question: "How do I add one task or find an unscheduled task?",
         answer:
           "In Study Planner, use New task to skip an existing list. Enter a title and choose a topic. Clear the date to keep the task off your calendar, then select Add study task. Choose Unscheduled in the study task filter to find it later.",
@@ -446,7 +476,7 @@ export const HELP_TOPICS: readonly {
         destination: "plan",
         question: "How do I add a study plan to my calendar?",
         answer:
-          "In Study Planner, choose Build study plan and set your availability. Select Generate my plan to save your available times and preview the tasks. Choose Apply study plan to schedule them. Marking a study task complete does not submit a classroom assignment.",
+          "In Study Planner, choose Build study plan and set your availability. Select Generate my plan to save your available times and preview the tasks. Choose Apply study plan to schedule them.",
       },
       {
         destination: "mistakes",
@@ -479,21 +509,32 @@ function guideWords(value: string) {
 }
 
 export function searchHelpTopics(query: string, include?: (guide: Guide) => boolean) {
-  const terms = guideWords(query);
-  if (!terms.length && query.trim()) return [];
+  const terms = guideWords(query.replace(/&/g, " and "));
+  if (!guideWords(query).length && query.trim()) return [];
+  // Keep stable topic groups, with the best direct match first for keyboard users.
   return HELP_TOPICS.flatMap((topic) => {
-    const guides = topic.guides.filter((guide) => {
-      if (include && !include(guide)) return false;
-      if (!terms.length) return true;
-      const words = guideWords(
-        [topic.title, guide.question, guide.answer, guide.keywords]
-          .join(" ")
-          .replace(/&/g, " and "),
-      );
-      return terms.every((term) => words.some((word) => word.startsWith(term)));
-    });
-    return guides.length ? [{ ...topic, guides }] : [];
-  });
+    const title = guideWords(topic.title.replace(/&/g, " and "));
+    const matches = topic.guides.flatMap((guide) => {
+      if (include && !include(guide)) return [];
+      const question = guideWords(guide.question.replace(/&/g, " and "));
+      const keywords = guideWords(guide.keywords ?? "");
+      const answer = guideWords(guide.answer.replace(/&/g, " and "));
+      let score = 0;
+      for (const term of terms) {
+        const matchesTerm = (word: string) => word.startsWith(term);
+        if (question.some(matchesTerm)) score += 3;
+        else if (keywords.some(matchesTerm)) score += 2;
+        else if (answer.some(matchesTerm)) score++;
+        else if (!title.some(matchesTerm)) return [];
+      }
+      return [{ guide, score }];
+    }).sort((a, b) => b.score - a.score);
+    if (!matches.length) return [];
+    return [{
+      score: matches[0].score,
+      topic: { ...topic, guides: matches.map(({ guide }) => guide) },
+    }];
+  }).sort((a, b) => b.score - a.score).map(({ topic }) => topic);
 }
 
 export const HELP_ACTIONS: Record<

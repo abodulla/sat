@@ -1119,7 +1119,14 @@ async function run() {
         assert.equal(await card.getByLabel("Target score",{exact:true}).count(),0);
         await card.getByRole("button",{name:"Continue",exact:true}).click();
         await card.getByRole("heading",{name:guide,exact:true}).waitFor();
-        await card.getByRole("checkbox").check();
+        const review = card.getByRole("checkbox");
+        assert.ok(await review.evaluate(input => input.required && input.validity.valueMissing));
+        // Let the panel settle after native validation before clicking the checkbox.
+        await card.locator(".platinum-registration-panel").evaluate(panel =>
+          Promise.all(panel.getAnimations().map(animation => animation.finished.then(() => true))),
+        );
+        await review.check();
+        assert.ok(await review.isChecked());
 
         await stepbar.getByRole("button",{name:"Return to step 2: Role",exact:true}).click();
         assert.equal(await card.locator(".platinum-registration-panel").getAttribute("data-direction"),"backward");

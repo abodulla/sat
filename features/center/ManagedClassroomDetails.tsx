@@ -404,8 +404,8 @@ export function ManagedClassroomDetails({
         <>
           <h4>Record attendance</h4>
           <p className="muted">
-            Choose a student and date to see the saved mark. Only mark an
-            absence you observed. Instructor notes stay private.
+            Choose a student and date to check the saved mark. An unmarked day does
+            not count as an absence. Instructor notes stay private.
           </p>
           <form className="center-record-form" onSubmit={saveAttendance}>
             <label className="field">
@@ -459,7 +459,15 @@ export function ManagedClassroomDetails({
                 {currentMark && <option value="clear">Clear mark</option>}
               </select>
             </label>
-            {currentMark&&<label className="field">Correction reason<input required minLength={4} maxLength={300} value={reason} onChange={e => setAttendanceDraft({ status, revision: room.revision, reason: e.target.value })}/></label>}
+            {currentMark && (
+              <div className="field">
+                <label htmlFor="attendance-reason">Correction reason</label>
+                <input id="attendance-reason" required minLength={4} maxLength={300} value={reason}
+                  aria-describedby="attendance-reason-hint"
+                  onChange={e => setAttendanceDraft({ status, revision: room.revision, reason: e.target.value })} />
+                <small id="attendance-reason-hint">Explain the change in 4–300 characters, including when clearing a mark.</small>
+              </div>
+            )}
             <button
               type="submit"
               className="btn primary"

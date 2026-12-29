@@ -500,10 +500,13 @@ export async function verifyFamily({
         const choose = layout.getByLabel("Choose a connected learner");
         await page.goto("/?view=dashboard");
         await choose.selectOption(first.id);
-        const score = layout.getByText("1250", { exact: true });
+        const score = layout.getByText("1,250", { exact: true });
+        // The overview groups thousands. Progress and report views can show
+        // the same total without a separator. Neither may survive withdrawal.
+        const privateScore = layout.getByText(/^1,?250$/);
         await score.waitFor();
         await choose.selectOption(second.id);
-        await score.waitFor({ state: "detached" });
+        await privateScore.waitFor({ state: "detached" });
         await checkLayout(page, "parent-overview", choose);
         const week = layout.getByRole("region", {
           name: "Weekly practice summary",
@@ -524,7 +527,7 @@ export async function verifyFamily({
           .getByRole("button", { name: "Refresh", exact: true })
           .click();
         await layout.getByText("Family connections unavailable").waitFor();
-        await score.waitFor({ state: "detached" });
+        await privateScore.waitFor({ state: "detached" });
         await layout
           .locator(".family-workspace")
           .getByRole("button", { name: "Retry", exact: true })
@@ -669,7 +672,7 @@ export async function verifyFamily({
           .getByText(/previous connection is no longer available/)
           .waitFor();
         assert.equal(await choose.inputValue(), "");
-        await score.waitFor({ state: "detached" });
+        await privateScore.waitFor({ state: "detached" });
         await call(
           guardian,
           "/api/account/report",

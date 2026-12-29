@@ -128,6 +128,9 @@ export function ParentAssignments({ child }: { child: ConsentLink }) {
             Clear filters
           </button>
         </div>
+        {until && !invalidDate && (
+          <p className="muted">Due by includes the selected day in your time zone. Clear the date to include work without a deadline.</p>
+        )}
         {filtered.length > 0 && (
           <p role="status">Showing {filtered.length} of {assignments.length} assignments</p>
         )}

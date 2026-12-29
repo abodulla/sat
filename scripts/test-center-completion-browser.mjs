@@ -304,7 +304,15 @@ export async function runCenterCompletionBrowser({
     await dateField.fill(attendanceInput);
     assert.equal(await mark.inputValue(), "present");
     await mark.selectOption("late");
-    await details.getByLabel("Correction reason").fill("Arrived after registration");
+    const reason = details.getByLabel("Correction reason", { exact: true });
+    assert.equal(await reason.getAttribute("aria-describedby"), "attendance-reason-hint");
+    await details.getByText(/Explain the change in 4–300 characters/).waitFor();
+    await reason.fill("Arrived after registration");
+    await center.setViewportSize({ width: 320, height: 720 });
+    await saveMark.scrollIntoViewIfNeeded();
+    assert.ok(await center.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+    await capture(center, "center-attendance-correction-320");
+    await center.setViewportSize({ width: 1440, height: 900 });
     const recorded = await mutation(center, path, "attendance", () =>
       details
         .getByRole("button", { name: "Save attendance", exact: true })

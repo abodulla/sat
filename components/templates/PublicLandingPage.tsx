@@ -164,7 +164,7 @@ export function PublicLandingPage({
             <div className={styles.lead}>
               <div>
                 <span className={styles.eyebrow}>02 / Study tools</span><h2 id="public-student-title">From practice to a plan</h2>
-                <p>Choose a tool to review your work or plan your next session.</p>
+                <p>Review a missed question, choose a related skill and schedule time to try again.</p>
               </div>
               <a href="/students" className="public-text-link">
                 Explore student tools <ArrowRight size={17} aria-hidden="true" />
@@ -181,10 +181,10 @@ export function PublicLandingPage({
             </div>
             <div className={styles.audience}>
               <div id="teachers">
-                <VisualFeatureCard title="For instructors" body="Manage your classrooms, build assignments, and give students feedback." feature={{ category: "Instructor workspace", visual: PUBLIC_HEROES.teachers.visual, action: { label: "Explore instructor tools", href: "/teachers" } }} />
+                <VisualFeatureCard title="For instructors" body="Approve enrollment, assign practice and give each learner feedback." feature={{ category: "Instructor workspace", visual: PUBLIC_HEROES.teachers.visual, action: { label: "Explore instructor tools", href: "/teachers" } }} />
               </div>
               <div id="families">
-                <VisualFeatureCard title="For parents and learning centers" body="Parents follow student-approved progress. Learning centers coordinate with instructors and manage approved classrooms." feature={{ category: "Connected learning", visual: PUBLIC_HEROES.families.visual, action: { label: "See how access works", href: "/families" } }} />
+                <VisualFeatureCard title="For parents and learning centers" body="Students choose what to share with each parent. Instructors approve what a center can manage in each class." feature={{ category: "Connected learning", visual: PUBLIC_HEROES.families.visual, action: { label: "See how access works", href: "/families" } }} />
               </div>
             </div>
           </section>

@@ -86,7 +86,7 @@ export const NAVIGATION_GROUPS: readonly NavigationGroup[] = [
         id: "question-bank",
         label: "Question Bank",
         icon: Layers,
-        keywords: "sat question bank explorer filter search questions",
+        keywords: "sat question bank explorer filter search questions skill difficulty",
       },
       {
         id: "concepts",
@@ -319,7 +319,7 @@ export function navigationForRole(
             id: "admin-users",
             label: "User Management",
             icon: Users,
-            keywords: "users directory accounts",
+            keywords: "users directory accounts find user exact email",
           },
           {
             id: "admin-roles",
@@ -474,7 +474,7 @@ export function navigationForRole(
             id: "instructor-analytics",
             label: "Class Analytics",
             icon: BarChart3,
-            keywords: "performance learning metrics insights reteaching outcomes corrective lesson independent checks",
+            keywords: "performance learning metrics insights overdue work reteaching outcomes corrective lesson independent checks",
           },
         ],
       },
@@ -546,7 +546,7 @@ export function navigationForRole(
             id: "parent-assignments",
             label: "Assignment Overview",
             icon: ClipboardCheck,
-            keywords: "homework quizzes completion status consent",
+            keywords: "homework quizzes completion status consent deadlines due by late",
           },
           {
             id: "parent-notifications",
@@ -601,7 +601,7 @@ export function navigationForRole(
             id: "center-classrooms",
             label: "Center Classrooms",
             icon: School,
-            keywords: "shared classrooms courses sections resources templates approvals attendance enrollment management proposals",
+            keywords: "shared classrooms courses sections resources templates approvals attendance correction mark enrollment management proposals",
           },
           {
             id: "center-performance",

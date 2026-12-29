@@ -68,7 +68,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Resume after an interruption",
-            body: "Reopen SAT Exams within 24 hours of starting. The module clock keeps running while you’re away.",
+            body: "Reopen SAT Exams within 24 hours of starting. The module clock keeps running while you’re away. Check the save status before leaving.",
           },
         ],
       },
@@ -114,7 +114,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Practice a topic",
-            body: "Choose a subject, topic, skill and difficulty. Submit your set to see explanations and save questions to revisit.",
+            body: "Choose a subject, topic, skill and difficulty in Question Bank. Text search narrows the list only. Select Set up practice to check how many questions match.",
           },
           {
             title: "Start with a timed exam",
@@ -203,7 +203,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Use classroom analytics",
-            body: "Use Class Analytics to compare submissions and accuracy by topic. Check follow-up lessons separately from original grades.",
+            body: "In Class Analytics, check overdue work and compare topics with at least three graded answers. Review follow-up lessons separately from original grades.",
           },
         ],
       },
@@ -243,7 +243,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
           },
           {
             title: "Create and manage approved classes",
-            body: "Propose a new classroom to a connected instructor. They decide which permissions to grant for enrollment, scheduling, attendance and reports.",
+            body: "Propose a class to a connected instructor. They can approve enrollment, scheduling, attendance and reports separately.",
           },
           {
             title: "Review enrollment disclosure",
@@ -274,7 +274,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   resources: {
     navLabel: "Resources",
     title: "SAT study resources",
-    lead: "Try a skill check, find a lesson or visit College Board for test information and official practice.",
+    lead: "Try a skill check or find a lesson here. Visit College Board for test information and official practice.",
     sections: [
       {
         id: "rw-domains",
@@ -324,7 +324,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
   about: {
     navLabel: "About",
     title: "About SAT Studio",
-    lead: "SAT Studio brings independent Digital SAT practice and classroom assignments into one workspace. Your personal study records stay separate from your classwork.",
+    lead: "Study independently or join an instructor’s class. Your personal practice and classroom grades stay separate.",
     sections: [
       {
         id: "mission",

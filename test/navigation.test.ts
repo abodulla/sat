@@ -457,3 +457,25 @@ test("page names precede keyword matches without hiding related destinations", (
       role === "parent" || role === "student" ? ["billing"] : []);
   }
 });
+
+test("Help puts a direct task first and page search respects the role", () => {
+  const cases = [
+    ["student", "reminder completing", "plan", "skill difficulty", "question-bank"],
+    ["instructor", "work overdue", "instructor-analytics", "overdue work", "instructor-analytics"],
+    ["parent", "without deadlines", "parent-assignments", "due by", "parent-assignments"],
+    ["center", "attendance correct", "center-classrooms", "attendance correction", "center-classrooms"],
+    ["admin", "find account email", "admin-users", "find user email", "admin-users"],
+  ] as const;
+  for (const [role, query, destination, shortcut, page] of cases) {
+    const first = searchHelpTopics(query)[0].guides[0];
+    assert.equal(first.destination, destination, query);
+    assert.equal(searchNavigation(shortcut, role)[0]?.id, page, shortcut);
+    for (const [other] of cases) {
+      const menu = new Map(navigationForRole(other).flatMap(group =>
+        group.items.map(item => [item.id, item.label] as const)));
+      assert.equal(guideDestination(first, other, menu)?.id, other === role ? destination : undefined);
+    }
+  }
+  assert.match(searchHelpTopics("assignment")[0].guides[0].question, /assignment/i);
+  assert.match(searchHelpTopics("attendance")[0].guides[0].question, /attendance/i);
+});

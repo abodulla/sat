@@ -57,16 +57,16 @@ export function CourseworkList({
             onClick={() =>
               onOpenClassroom(
                 item.roomId,
-                item.source === "assignment" && item.status === "open"
-                  ? item.id
-                  : undefined,
+                item.source === "assignment" ? item.id : undefined,
                 item.source === "event" ? "calendar" : "activities",
               )
             }
             style={{ marginTop: 10 }}
           >
-            {item.source === "assignment" && item.status === "open"
-              ? "Open assignment"
+            {item.source === "assignment"
+              ? item.status === "submitted"
+                ? "Review assignment"
+                : "Open assignment"
               : "Open classroom"}
           </button>
         </article>

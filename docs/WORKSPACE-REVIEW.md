@@ -2,6 +2,38 @@
 
 > **Branch policy:** Historical implementation branches and validation results in this document are evidence only. All current development and pushes must use `dev-compined-workspaces` exclusively; never push or merge into another branch. See [AGENTS.md](../AGENTS.md).
 
+## Local demo follow-up on the combined workspace
+
+This review started from [30e7d45](https://github.com/abodulla/sat/commit/30e7d45ba1398a158609ceabc701e591dc947d98) on `dev-compined-workspaces`. Keep both AI and Dynamic layouts, invitation-only registration, the separate guardian and classroom permissions, and closed checkout and community access.
+
+### Content and navigation
+
+The 12 public routes already cover the requested destinations. The existing `/help` and signed-in Support requests cover contact needs. A new contact page would duplicate them. The pricing and policy pages still need owner approval before a public launch. The homepage now gives a concrete review exercise. The student page links directly to Question Bank and Practice. At phone widths, repeated static illustrations give way to the actions and interactive examples. Public Help uses two columns for topics.
+
+Help ranks direct question matches above incidental mentions in an answer, keeps related guides together and retains the role filter. All five menus still use the existing permission checks. The new answers bring the total to 64 contextual actions across the five roles, in addition to the 12 getting-started shortcuts.
+
+| Role | Follow-up |
+| --- | --- |
+| Student | Completed and closed coursework links now pass the assignment ID, so the correct activity opens. A completed planner reminder leaves classroom submission separate. The Question Bank keeps section, difficulty and skill. Text search filters the list only. Teacher grouping still uses a per-learner identifier. |
+| Instructor | Help and page search lead to the overdue roster filter in Class Analytics. The empty states explain enrollment and the three-answer threshold for a topic. |
+| Parent | Assignment Overview explains that the date filter uses the local day and excludes undated work. Removing the date keeps the other filters. Sharing and numeric score release remain separate. |
+| Learning center | The form describes the reason required to correct or clear attendance. An unmarked day is distinct from an absence. The existing explicit learner choice, revision check and delegated access remain in force. |
+| Administrator | Account lookup is searchable by exact email. The activity summary identifies the accounts checked, and the new guide leads to User Management. |
+
+### Local checks for this follow-up
+
+The production dependency audit found no vulnerabilities. TypeScript, 901 unit tests, the production build and the client scan passed. The scan compared 175 browser assets against 1,539 private explanations. The advisory source scan listed 12 files for manual review. None were deleted. Content validation covered 2,046 records and flagged 144 legacy records with missing rights declarations. Human review of content rights and academic quality remains outstanding.
+
+The isolated API suite passed. Local authentication passed 53 email policy checks, HTTP tests and Chromium workflows for invited signup, verification, resend, password reset and session invalidation. All accounts, messages and payment events used disposable fixtures.
+
+Chromium passed 96 public and 32 account layout checks. The workspace matrix passed 2,920 checks covering 73 role destinations including Help, two layouts, two themes and ten widths from 320px to 1920px. The browser tests exercised keyboard Help search in all five roles, planner completion without a classroom submission, guardian access withdrawal during a pending report, attendance corrections at 320px and prepaid gift and refund workflows. The full 98-question and compact SAT journeys, break recovery, numeric answers, results, JSON import and snapshot restoration passed. Screenshot review included phone, tablet and desktop widths, both themes, long teacher names, assignment filters and exam launch.
+
+The combined local browser run stopped at an outdated parent score assertion. The overview now formats the test score as 1,250. The updated test expects that exact display and checks that both formatted and plain totals disappear when access changes. A focused rerun also exposed a one-second test grant expiring before acceptance. The fixture now allows five seconds, verifies acceptance and still requires a denial after expiry. Both family layouts and the grant checks passed on rerun. No production deadlines or access rules changed.
+
+The remaining browser suites passed separately with `--phase-5`, `--phase-7` and `--overviews`, including all 80 overview combinations. Use the GitHub Actions validation on the pushed revision for the complete run after these test changes.
+
+The simulator timings were checked against the repository's blueprint. The network restricted access to College Board and Khan Academy. Recheck official links from an allowed network. Hosted invitations, email, identity providers, AI, merchant callbacks, storage and recovery drills, operating support and approved commercial terms remain launch checks. The test fixtures do not establish provider availability.
+
 ## Phase 8A on the combined workspace branch
 
 The initial review used [b74cbf8](https://github.com/abodulla/sat/commit/b74cbf8805af22ce2605ede0ce34b5630aa619f4). That revision already includes the new planner, permission-aware Help, classroom revocation handling, filtered practice handoff and distinct per-learner instructor identifiers. The integrated version also includes the concurrent [restore and undo update](https://github.com/abodulla/sat/commit/2ac6c7baca622dc4ac522063392194552f25344c). The replacement warning distinguishes editable records from preserved practice and exam history. This pass keeps both designs and the invitation-only beta. The 12 public routes already cover support, pricing, terms, refunds and privacy. Use the existing Help page for support instead of adding a duplicate contact page.

@@ -281,14 +281,14 @@ function LearningReport({
         </div>
       ) : (
         <p className="muted">
-          A topic appears here after three graded answers in that topic.
+          A topic appears after three graded answers.
         </p>
       )}
       <div className="hr" />
       <h4>Student support overview</h4>
       {!insights.students.length ? (
         <p className="muted">
-          Approve students to begin tracking classroom learning.
+          Approve enrollment to see each learner’s assigned work and released grades.
         </p>
       ) : (
         <>

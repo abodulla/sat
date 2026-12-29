@@ -208,3 +208,23 @@
 .heroShell .heroFrame { background: var(--platinum-card); border-color: var(--platinum-rim); }
 .helpPublic .helpTile { background: var(--platinum-card); }
 .helpPublic .helpTile:hover { background: var(--studio-selection); }
+
+/* Keep the live example and page actions within reach on small screens. */
+@media (max-width: 640px) {
+  .card > .panel { display: none; }
+  .card, .resource { gap: 10px; border-radius: 16px; }
+  .card > .action { min-height: 44px; }
+  .helpPublic .helpTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-block: 0;
+  }
+  .helpTile .icon { display: none; }
+  .helpPublic .helpTile {
+    padding: 10px;
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .helpTile small { font-size: 12px; }
+}

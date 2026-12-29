@@ -1055,7 +1055,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
       }), "Navigating to Help stole focus from guide search");
       const guideLinks = main.locator(".help-center details button");
       const links = await guideLinks.allTextContents();
-      const expectedLinks = { student: 27, instructor: 7, parent: 11, center: 6, admin: 8 };
+      const expectedLinks = { student: 28, instructor: 8, parent: 12, center: 7, admin: 9 };
       assert.equal(links.length, expectedLinks[role], role + " contextual guide actions");
       for (const link of links)
         assert.ok(entries.some(label => link.trim() === "Go to " + label.trim()), role + " " + link);
@@ -1067,6 +1067,25 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         admin: ["directory", "Learning Centers"],
       }[role];
       const guideSearch = main.getByRole("searchbox", { name: "Search guides" });
+      const [lookup, destination] = {
+        student: ["completing a reminder", "Study Planner"],
+        instructor: ["overdue work", "Class Analytics"],
+        parent: ["without deadlines", "Assignment Overview"],
+        center: ["correct attendance", "Center Classrooms"],
+        admin: ["find account email", "User Management"],
+      }[role];
+      await guideSearch.fill(lookup);
+      await guideSearch.press("Enter");
+      await page.keyboard.press("Space");
+      await page.keyboard.press("Tab");
+      const action = main.locator(".help-center details[open]").getByRole("button", {
+        name: "Go to " + destination, exact: true,
+      });
+      assert.ok(await action.evaluate(node => node === document.activeElement));
+      await checkWidth(page, role + " contextual Help action");
+      await page.keyboard.press("Enter");
+      await heading(destination).waitFor();
+      await helpButton.click();
       const reviews = main.getByRole("button", { name: "Answer disputes", exact: true });
       if (["student", "instructor", "admin"].includes(role)) {
         await reviews.press("Enter");
@@ -1903,11 +1922,15 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await dueBy.fill("01/01/2025");
         await dueBy.press("Tab");
         assert.equal(await dueBy.inputValue(), "01/01/2025");
+        const dateHint = main.getByText(/Clear the date to include work without a deadline/);
+        await dateHint.waitFor();
+        await checkWidth(page, "Parent due date guidance");
         await main.getByRole("button", { name: "Clear filters", exact: true }).click();
         assert.ok(await assignmentSearch.evaluate(node => node === document.activeElement));
         assert.equal(await assignmentSearch.inputValue(), "");
         assert.equal(await submissionFilter.inputValue(), "all");
         assert.equal(await dueBy.inputValue(), "");
+        assert.equal(await dateHint.count(), 0);
         await checkWidth(page, "Parent assignment filters");
         await capture(page, "parent-assignment-filters");
         assert.equal(await selector.inputValue(), ids[0]);

@@ -500,6 +500,22 @@ export async function runStudentCompletionBrowser({
     await screenshot(student, "student-planner-mobile");
     await student.setViewportSize({ width: 1440, height: 1000 });
 
+    // Marking a personal reminder done must still lead to its exact classroom
+    // activity, without submitting it for the learner.
+    const checklist = student.getByRole("region", { name: "Study tasks", exact: true });
+    await checklist.getByLabel("Study task filter").selectOption("all");
+    const reminder = checklist.getByRole("article").filter({ hasText: assignmentTitle });
+    await reminder.getByRole("checkbox").check();
+    await savedWorkspace(studentCookie, data => data.tasks.some(task =>
+      task.generatedPlan?.assignmentId === assignment.id && task.done
+    ), "completed classroom reminder");
+    await reminder.getByRole("button", { name: "Open classroom activity" }).click();
+    const targetActivity = student.locator("#student-classroom-activity-" + assignment.id);
+    await targetActivity.getByRole("heading", { name: assignmentTitle, exact: true }).waitFor();
+    await targetActivity.getByText("To do", { exact: true }).waitFor();
+    const afterReminder = (await api(studentCookie, "/api/classrooms/" + managed.id)).room;
+    assert.ok(!afterReminder.submissions.some(item => item.assignmentId === assignment.id));
+
     await navigate(student, "PERSONAL", "Profile & Settings");
     const studentName = "Managed Learner Browser Update";
     await student.getByLabel("Display name", { exact: true }).fill(studentName);

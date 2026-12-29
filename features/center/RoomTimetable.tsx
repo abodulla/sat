@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { sameSite, type SiteCalendar } from "@/lib/domain/room-reservations";
+import { ChevronLeft, ChevronRight, Plus, DoorOpen } from "lucide-react";
+import {
+  sameSite,
+  vacant,
+  type SiteCalendar,
+} from "@/lib/domain/room-reservations";
 import type { CenterScheduleEntry } from "@/lib/domain/consent-summaries";
 import styles from "./CenterOverview.module.css";
 
@@ -29,7 +33,7 @@ export function RoomTimetable({
   branch: string;
   sessions: CenterScheduleEntry[];
   start: number;
-  inspect: (roomId: string, at: number) => void;
+  inspect: (roomId: string | undefined, at: number) => void;
 }) {
   const [offset, setOffset] = useState(0);
   const location = calendar.branches?.find((b) => b.id === branch)?.location;
@@ -51,6 +55,9 @@ export function RoomTimetable({
     if (booking.start < end && booking.end > first)
       byRoom.get(booking.roomId)?.push(booking);
   }
+  const available = rooms.filter((room) =>
+    vacant(calendar, room.id, first, first + hour),
+  ).length;
   return (
     <>
       <div
@@ -142,9 +149,16 @@ export function RoomTimetable({
       </div>
       <div className={styles.heading}>
         <span>
-          {date(first)}
-          {date(first) !== date(end) && " – " + date(end)} · Local time
+          {available} of {rooms.length} free · {time(first)} –{" "}
+          {time(first + hour)} local time
         </span>
+        <button
+          type="button"
+          className={styles.link}
+          onClick={() => inspect(undefined, first)}
+        >
+          <DoorOpen size={16} /> Check rooms
+        </button>
         <div className={styles.page}>
           <button
             type="button"

@@ -342,9 +342,9 @@
     & .topbar .workspace-experience-switch {width: 40px; padding: 0;}
   }
   @media (max-width: 780px) {
+    &:not([data-page="dashboard"]) .topbar {flex-wrap: nowrap;}
     & .topbar {
       display: flex;
-      flex-wrap: nowrap;
       min-height: 60px;
       height: auto;
       gap: 6px;

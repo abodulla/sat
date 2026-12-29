@@ -1,48 +1,64 @@
-/* Dashboard surfaces inherit the active theme and the account's presentation. */
-.role-layout[data-page="dashboard"] {
-  --ov-ink: var(--v2-foreground, var(--studio-ink));
-  --ov-muted: var(--v2-muted, var(--studio-muted));
-  --ov-line: var(--v2-border, var(--studio-border));
-  --ov-accent: var(--appearance-accent, #254dc4);
-  --ov-paper: var(--v2-surface, var(--studio-surface));
-  --ov-soft: color-mix(in srgb, var(--ov-accent) 7%, var(--ov-paper));
-  --ov-radius: var(--appearance-card-radius, var(--studio-radius-card));
-  --ov-shadow: var(--appearance-shadow, 0 4px 18px rgb(27 52 110 / 4%));
+/* Scope the variable face and palette to the signed-in overview. */
+@font-face {
+  font-family: "Studio Inter";
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
+  --studio-font: "Studio Inter", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--studio-font);
+  --ov-ink: #102140;
+  --ov-muted: #506483;
+  --ov-line: #d8e3f3;
+  --ov-paper: #fff;
+  --ov-canvas: #f6f8fd;
+  --ov-sky: #e1efff;
+  --ov-button: var(--appearance-accent, #1055e9);
+  --ov-accent: var(--appearance-accent, #104fcf);
+  --ov-soft: color-mix(in srgb, var(--ov-accent) 9%, var(--ov-paper));
+  --ov-radius: var(--appearance-card-radius, 16px);
+  --ov-shadow: var(--appearance-shadow, none);
   &[data-workspace-theme="dark"] {
-    --ov-accent: var(--appearance-accent, #a5c3ff);
+    --ov-ink: #f6f9ff;
+    --ov-muted: #b6c7e2;
+    --ov-line: #314865;
+    --ov-paper: #101f37;
+    --ov-canvas: #091324;
+    --ov-sky: #0c2755;
+    --ov-accent: var(--appearance-accent, #85beff);
   }
-  &[data-workspace-variant="ai"]:not(
-      .role-student,
-      [data-appearance-effects="plain"]
-    )
-    > .main {
-    background-color: var(--studio-canvas);
-    background-image:
-      radial-gradient(
-        ellipse at top right,
-        color-mix(in srgb, var(--ov-accent) 10%, transparent),
-        transparent 62%
-      ),
-      linear-gradient(
-        45deg,
-        transparent 49%,
-        color-mix(in srgb, var(--ov-accent) 4%, transparent) 50%,
-        transparent 51%
-      ),
-      linear-gradient(
-        -45deg,
-        transparent 49%,
-        color-mix(in srgb, var(--ov-accent) 4%, transparent) 50%,
-        transparent 51%
-      );
-    background-size:
-      100% 100vh,
-      60px 60px,
-      60px 60px;
-    background-repeat: no-repeat, repeat, repeat;
+  --dynamic-canvas: var(--ov-canvas);
+  --dynamic-line: var(--ov-line);
+  --dynamic-ink: var(--ov-ink);
+  --dynamic-muted: var(--ov-muted);
+  --dynamic-surface: var(--ov-paper);
+  --dynamic-surface-raised: var(--ov-paper);
+  --dynamic-accent: var(--ov-accent);
+  --dynamic-accent-soft: var(--ov-soft);
+  --dynamic-focus: var(--ov-accent);
+  --dynamic-font: var(--studio-font);
+  --dynamic-radius: var(--ov-radius);
+  --v2-foreground: var(--ov-ink);
+  --v2-muted: var(--ov-muted);
+  --v2-surface: var(--ov-paper);
+  --v2-border: var(--ov-line);
+  --v2-subtle: var(--ov-soft);
+  --v2-accent: var(--ov-accent);
+  --v2-background: var(--ov-canvas);
+  --ov-gutter: clamp(14px, 2.23vw, 32px);
+  --ov-header: 76px;
+  background: var(--ov-canvas);
+  color: var(--ov-ink);
+  /* Preserve the AI learner artwork and the selected surface effect. */
+  & > .main {
+    background-color: var(--ov-canvas);
   }
   & .main > .content {
-    max-width: 1580px;
+    padding: clamp(14px, 1.81vw, 26px) var(--ov-gutter) 28px;
+    max-width: 1760px;
     margin-inline: auto;
     width: 100%;
   }
@@ -106,9 +122,12 @@
     font-size: 0.71rem;
     font-weight: 750;
     text-transform: uppercase;
-    letter-spacing: 0.105em;
+    letter-spacing: 0.02em;
     color: var(--ov-accent);
   }
+}
+/* Let individual role modules size their illustration, queue and timetable. */
+:where(.role-layout[data-page="dashboard"]) .ov-body {
   & :is(.ov-card, .ov-banner) {
     padding: 20px;
     background: var(--ov-paper);
@@ -120,13 +139,41 @@
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    padding: clamp(20px, 3.4cqi, 42px);
-    background: linear-gradient(
-      110deg,
-      var(--ov-paper),
-      var(--ov-soft) 58%,
-      color-mix(in srgb, var(--ov-accent) 16%, var(--ov-paper))
-    );
+    padding: clamp(18px, 2.65cqi, 27px);
+    background: var(--ov-sky);
+    border-color: color-mix(in srgb, var(--ov-accent) 22%, transparent);
+    @container overview (min-width: 631px) {
+      min-height: 220px;
+      display: grid;
+      align-items: center;
+    }
+  }
+  & .ov-title {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 52px;
+  }
+  & > .ov-stack > :first-child h2,
+  & .ov-title h2 {
+    color: var(--ov-ink);
+    font: 730 clamp(1.6rem, 4.1cqi, 2.25rem)/1.2 var(--studio-font);
+    letter-spacing: -0.045em;
+    margin: 0;
+  }
+  & .ov-title .btn.ghost {
+    min-height: 42px;
+    font-size: 0.94rem;
+    font-weight: 600;
+    background: var(--ov-paper);
+    color: var(--ov-ink);
+    border: 1px solid var(--ov-line);
+    border-radius: var(--appearance-button-radius, 10px);
+    &:hover {
+      border-color: var(--ov-accent);
+    }
   }
   & .ov-art {
     position: absolute;
@@ -174,17 +221,19 @@
     & .ov-card {
       padding: 16px;
     }
-    & .ov-layout .btn {
+    & .btn {
       min-height: 44px;
     }
   }
+}
+.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
   & .ov-helper {
     min-width: 0;
     & aside {
       display: grid;
       gap: 18px;
       padding: 20px;
-      background: linear-gradient(165deg, var(--ov-soft), var(--ov-paper) 36%);
+      background: var(--ov-paper);
       border: 1px solid var(--ov-line);
       border-radius: var(--ov-radius);
       box-shadow: var(--ov-shadow);
@@ -196,15 +245,13 @@
       gap: 10px;
     }
     & header > span {
-      border-radius: 12px;
-      background: linear-gradient(140deg, #375fe1, #6848c6);
-      color: white;
-      padding: 9px;
+      color: var(--ov-accent);
       display: grid;
     }
     & h2 {
-      font-size: 1.07rem;
-      letter-spacing: -0.025em;
+      font-size: 1.35rem;
+      font-weight: 710;
+      letter-spacing: -0.035em;
       line-height: 1.25;
     }
     & button {
@@ -225,7 +272,20 @@
     }
     & .ov-insight {
       border-block: 1px solid var(--ov-line);
-      padding-block: 16px 8px;
+      padding-block: 22px;
+      & p {
+        margin: 0 0 20px;
+        font-size: clamp(1.08rem, 1.48vw, 1.32rem);
+        font-weight: 670;
+        line-height: 1.38;
+        letter-spacing: -0.02em;
+      }
+      & button {
+        width: 100%;
+      }
+      & .ov-kicker {
+        display: none;
+      }
     }
     & p {
       margin-top: 6px;
@@ -238,7 +298,10 @@
     }
     & .ov-prompts button,
     & .ov-toggle {
-      padding: 10px 12px;
+      justify-content: space-between;
+      font-weight: 550;
+      color: var(--ov-ink);
+      padding: 12px;
       border: 1px solid var(--ov-line);
       background: var(--ov-paper);
       line-height: 1.4;
@@ -272,6 +335,7 @@
       padding: 4px;
     }
     & form input {
+      flex: auto;
       min-width: 0;
       padding: 8px;
       border: 0;
@@ -295,16 +359,54 @@
     }
   }
   @media (min-width: 980px) {
+    &[data-workspace-variant="ai"] {
+      --ov-gutter: clamp(16px, 1.95vw, 28px);
+    }
+    & .main > .content:has(.ov-layout[data-assistant]) {
+      padding-top: 0;
+      padding-right: 0;
+    }
     & .ov-layout[data-assistant] {
-      grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 350px);
+      gap: var(--ov-gutter);
+      grid-template-columns: minmax(0, 1fr) clamp(264px, 22.23vw, 350px);
+      & .ov-body {
+        padding-top: 26px;
+      }
     }
     & .ov-helper {
       position: sticky;
-      top: 98px;
-      max-height: calc(100dvh - 112px);
+      top: var(--ov-header);
+      max-height: calc(100dvh - var(--ov-header));
       overflow: auto;
       scrollbar-width: thin;
-      border-radius: var(--ov-radius);
+      background: var(--ov-paper);
+      border-left: 1px solid var(--ov-line);
+      & aside {
+        min-height: calc(100dvh - var(--ov-header));
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        box-shadow: none;
+        border: 0;
+        border-radius: 0;
+        padding: 34px clamp(14px, 1.53vw, 22px) 20px;
+      }
+      & .ov-topic-toggle {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.88rem;
+        min-height: 28px;
+        color: var(--ov-muted);
+      }
+      & .ov-topic-toggle[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+      }
+      & .ov-topic-toggle[aria-expanded="false"] + .ov-prompts {
+        display: none;
+      }
+      & form {
+        margin-top: auto;
+      }
     }
   }
   @media (max-width: 979px) {
@@ -376,7 +478,7 @@
 @media (min-width: 781px) {
   .role-layout.layout[data-page="dashboard"][data-workspace-variant="ai"][data-workspace-theme].navigation-expanded
     > .sidebar {
-    --rail: 92px;
+    --rail: 80px;
     --expanded: 264px;
     flex: 0 0 var(--rail);
     width: var(--rail);
@@ -394,7 +496,7 @@
         justify-items: center;
       }
       & .hybrid-brand {
-        width: 76px;
+        width: 60px;
         height: auto;
       }
       & .hybrid-workspace-card {
@@ -458,45 +560,6 @@
     }
   }
 }
-.role-layout.layout.role-student[data-page="dashboard"][data-workspace-theme]
-  .content
-  .ov-body {
-  & .hybrid-student-dashboard[data-custom-order] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  & .hybrid-student-dashboard[data-custom-order] > * {
-    grid-column: 1/-1;
-    grid-row: auto;
-  }
-  &
-    .hybrid-student-dashboard
-    :is(
-      .student-score-card__heading,
-      .hybrid-student-hero__actions,
-      .dash-panel__head
-    ) {
-    flex-wrap: wrap;
-  }
-  @container overview (max-width:740px) {
-    &
-      .hybrid-student-dashboard
-      :is(
-        .hybrid-student-top-panels,
-        .student-performance-grid,
-        .dash-grid,
-        .student-quick-actions__grid
-      ) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    & .hybrid-student-dashboard .hybrid-student-hero {
-      flex-wrap: wrap;
-    }
-    & .hybrid-student-dashboard .student-overall-progress__body {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-}
-
 .role-layout[data-page="dashboard"] .ov-helper aside details.card {
   margin: 0 !important;
   border: 1px solid var(--ov-line);
@@ -518,70 +581,7 @@
   }
 }
 
-/* Only the overview adopts the ribbon palette in Dynamic. All other views,
-   including an active exam, keep their own presentation. */
-.role-layout.layout[data-page="dashboard"][data-workspace-variant="dynamic"][data-workspace-theme] {
-  --dynamic-canvas: #f5f8fd;
-  --dynamic-surface: #fff;
-  --dynamic-surface-raised: #fff;
-  --dynamic-ink: #142443;
-  --dynamic-muted: #52617a;
-  --dynamic-line: #dce3f0;
-  --dynamic-accent: var(--ov-accent);
-  --dynamic-accent-soft: var(--ov-soft);
-  --dynamic-focus: var(--ov-accent);
-  --dynamic-radius: var(--ov-radius);
-  --dynamic-font: var(--studio-font);
-  &[data-workspace-theme="dark"] {
-    --dynamic-canvas: #0e1526;
-    --dynamic-surface: #172239;
-    --dynamic-surface-raised: #192640;
-    --dynamic-ink: #edf3ff;
-    --dynamic-muted: #b1bed6;
-    --dynamic-line: #354560;
-  }
-  &:not([data-appearance-effects="plain"])
-    .ov-body
-    .hybrid-student-dashboard
-    > .hybrid-student-hero {
-    background:
-      radial-gradient(ellipse at right top, var(--ov-soft), transparent 65%),
-      var(--ov-paper);
-    border-inline-start-color: var(--ov-accent);
-  }
-  @container overview (min-width:1020px) {
-    &
-      .ov-body
-      .hybrid-student-dashboard:not(
-        [data-custom-order]
-      )[data-dashboard-layout="default"]
-      > .hybrid-student-top-panels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-}
 .role-layout.layout[data-page="dashboard"][data-workspace-theme] .ov-layout {
-  & .ov-body .btn.primary:not(:disabled) {
-    color: var(--appearance-ink, var(--ov-paper));
-    background: var(--ov-accent);
-    border-color: var(--ov-accent);
-  }
-  & .ov-body .btn.primary:not(:disabled):hover {
-    filter: brightness(0.93);
-  }
-  & :is(.teaching-banner h2, .dash-panel h3) {
-    font-family: var(--studio-font);
-    font-weight: 750;
-  }
-  & .hybrid-student-top-panels {
-    align-items: stretch;
-  }
-  & .hybrid-student-top-panels .dash-panel {
-    height: 100%;
-  }
-  & .hybrid-task-row {
-    min-height: 44px;
-  }
   & .ov-helper aside details.card {
     box-shadow: none;
   }
@@ -639,60 +639,8 @@
   }
 }
 
-/* The overview header owns the mode selector, including when navigation is collapsed. */
-.role-layout.layout[data-page="dashboard"][data-workspace-theme]:not(
-    .role-student
-  ) {
-  --ov-ink: #071431;
-  --ov-muted: #354762;
-  --ov-line: #b8cae4;
-  --ov-paper: #fff;
-  --ov-shadow: var(--appearance-shadow, none);
-  --ov-accent: var(--appearance-accent, #0544dc);
-  --ov-button: var(--appearance-accent, #064cf0);
-  --ov-radius: var(--appearance-card-radius, 12px);
-  --ov-sky: linear-gradient(105deg, #e3f1ff, #cce5ff);
-  --dynamic-canvas: var(--ov-paper);
-  --dynamic-line: var(--ov-line);
-  --dynamic-ink: var(--ov-ink);
-  --dynamic-muted: var(--ov-muted);
-  --dynamic-surface: var(--ov-paper);
-  --dynamic-surface-raised: var(--ov-paper);
-  --v2-foreground: var(--ov-ink);
-  --v2-muted: var(--ov-muted);
-  --v2-surface: var(--ov-paper);
-  --v2-border: var(--ov-line);
-  --v2-subtle: var(--ov-soft);
-  --v2-accent: var(--ov-accent);
-  --v2-background: var(--ov-paper);
-  background: var(--ov-paper);
-  color: var(--ov-ink);
-  &[data-workspace-theme="dark"] {
-    --ov-ink: #f8fbff;
-    --ov-muted: #c5d6f0;
-    --ov-line: #7189ae;
-    --ov-paper: #051633;
-    --ov-accent: var(--appearance-accent, #94bdff);
-    --ov-sky: linear-gradient(115deg, #102f61, #061936);
-    --ov-button: var(--appearance-accent, #0952ed);
-  }
-  & > .main {
-    background: var(--ov-paper);
-  }
-  & .main > .content {
-    padding: clamp(14px, 1.55vw, 27px);
-  }
-  & .ov-stack {
-    gap: clamp(13px, 1.65cqi, 21px);
-  }
-  & .ov-banner {
-    padding: clamp(16px, 2.2cqi, 27px);
-    background: var(--ov-sky);
-    border-color: color-mix(in srgb, var(--ov-accent) 25%, transparent);
-    & .ov-actions {
-      margin-top: 13px;
-    }
-  }
+/* Mode and account controls remain outside the scrolling content. */
+.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
   & .ov-layout .ov-body .btn.primary:not(:disabled),
   & .ov-helper .ov-insight button,
   & .ov-helper form button {
@@ -700,7 +648,8 @@
     color: var(--appearance-ink, #fff);
     border: 1px solid transparent;
     border-radius: var(--appearance-button-radius, 8px);
-    font-size: 1rem;
+    font-size: 0.94rem;
+    font-weight: 630;
     min-height: 42px;
     padding: 8px 16px;
     align-items: center;
@@ -721,6 +670,7 @@
     color: var(--ov-ink);
     border-bottom: 1px solid var(--ov-line);
     box-shadow: none;
+    font-family: var(--studio-font);
   }
   &[data-workspace-variant="ai"]:not([data-appearance-effects="plain"])
     .topbar {
@@ -728,6 +678,26 @@
     background-size: auto 100%;
     background-repeat: no-repeat;
     background-position: 42% center;
+  }
+  & .ov-bell,
+  & .ov-mode {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-height: 40px;
+    min-width: 40px;
+    padding: 5px;
+    color: var(--ov-ink);
+    background: transparent;
+    border: 0;
+    border-radius: var(--appearance-button-radius, 9px);
+    gap: 10px;
+    font-size: 1.05rem;
+    font-weight: 620;
+    &:hover {
+      background: var(--ov-soft);
+    }
   }
   & .role-layout-picker {
     padding: 0;
@@ -770,8 +740,9 @@
     ) {
     display: block;
     position: absolute;
-    width: 1px;
+    width: min(150px, 45vw);
     height: 1px;
+    white-space: nowrap;
     clip-path: inset(50%);
     overflow: hidden;
   }
@@ -797,242 +768,246 @@
       color: var(--ov-accent);
     }
   }
-  & .ov-helper {
-    & header > span {
-      background: none;
-      color: #1668ff;
-      padding: 0;
+  @media (min-width: 781px) {
+    & :is(.topbar, .dynamic-topbar) {
+      min-height: var(--ov-header);
+      height: auto;
+      padding: 8px clamp(10px, 1.4vw, 20px);
     }
-    & h2 {
-      font-size: clamp(1.2rem, 1.7vw, 1.6rem);
-      font-weight: 760;
+    &.navigation-expanded:not([data-appearance-sidebar="compact"])
+      .dynamic-sidebar {
+      flex-basis: clamp(204px, 17.5vw, 252px);
     }
-    & .ov-insight {
-      border-bottom: 0;
+    & .dynamic-sidebar__masthead,
+    & .sidebar .hybrid-sidebar-brand {
+      height: var(--ov-header);
+      min-height: var(--ov-header);
+      border-bottom: 1px solid var(--ov-line);
     }
-    & .ov-insight p {
-      font-size: 1.06rem;
-      font-weight: 600;
-      line-height: 1.4;
-      margin: 0 0 18px;
+    & .dynamic-sidebar__tabs {
+      padding-inline: 5px;
+      gap: 3px;
     }
-    & .ov-prompts {
+    & .dynamic-sidebar__tab {
+      font-size: 0.65rem;
+    }
+    & .dynamic-sidebar__panels {
+      padding: 12px clamp(8px, 1.1vw, 16px);
+    }
+    & .dynamic-sidebar__panel:not([hidden]) {
+      gap: 6px;
+    }
+    & .dynamic-nav-link {
+      font-weight: 520;
+      padding: 8px 12px;
+      min-height: 46px;
+    }
+    & .dynamic-wordmark button {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      & button {
-        font-size: 0.85rem;
-        padding: 5px 2px;
-        border: 0;
-        border-radius: 0;
-        min-height: 36px;
-        &:hover {
-          text-decoration: underline;
-        }
+      align-items: center;
+      gap: clamp(4px, 0.5vw, 8px);
+      font-size: clamp(1.15rem, 1.6vw, 1.44rem);
+      font-weight: 790;
+      letter-spacing: -0.045em;
+    }
+    & .dynamic-wordmark button img {
+      width: clamp(40px, 3.65vw, 52px);
+      height: auto;
+    }
+    &.navigation-expanded > .sidebar {
+      top: 0;
+      margin-block: 0;
+      margin-inline-start: 0;
+      height: 100dvh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    &.navigation-expanded > .sidebar .hybrid-workspace-card {
+      order: 1;
+    }
+    & .sidebar .nav-btn > .icon {
+      color: var(--ov-muted);
+      background: transparent;
+    }
+    & .sidebar .nav-btn.active {
+      border-color: transparent;
+      box-shadow: none;
+      color: var(--ov-accent);
+      background: var(--ov-soft);
+    }
+    & .sidebar .nav-btn.active > .icon {
+      color: inherit;
+      background: transparent;
+    }
+    & .sidebar {
+      background: var(--ov-paper);
+      border-right: 1px solid var(--ov-line);
+    }
+    & .sidebar:not(:hover, :focus-within) {
+      & .hybrid-sidebar-brand {
+        padding: 9px 6px;
+        grid-template-columns: 38px;
+        place-content: center;
+        overflow: clip;
+      }
+      & .hybrid-sidebar-brand {
+        background: url("/favicon.svg") no-repeat center / 52px;
+      }
+      & .hybrid-brand {
+        opacity: 0;
+      }
+      & .hybrid-workspace-card {
+        order: 1;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        margin-block: 0 8px;
+      }
+      & .hybrid-workspace-card__details small {
+        display: block;
+        font-size: 0.66rem;
+        color: var(--ov-muted);
+      }
+      & .nav-btn {
+        min-height: 46px;
+      }
+      & .nav-btn svg {
+        width: 20px;
+        height: 20px;
       }
     }
-    & aside details.card {
-      padding: 0;
-      border: 0;
+    & .hybrid-topbar-title::before,
+    &.navigation-collapsed .dynamic-topbar__identity::before {
+      content: "SAT Studio";
+      font-size: 1.44rem;
+      font-weight: 790;
+      letter-spacing: -0.045em;
+      border-inline-end: 1px solid var(--ov-line);
+      padding-inline-end: 14px;
+      white-space: nowrap;
     }
-    & aside details.card summary {
-      padding-block: 9px;
-    }
-    & form > div {
-      border-color: var(--ov-muted);
-      border-radius: 10px;
-    }
-    & form input {
-      font-size: 1rem;
-      flex: auto;
+    &.navigation-collapsed
+      :is(.hybrid-topbar-title, .dynamic-topbar__identity)::before {
+      padding-inline-start: 50px;
+      background: url("/favicon.svg") no-repeat left center / 46px;
     }
   }
-  @media (min-width: 980px) {
-    & .ov-layout[data-assistant] {
-      gap: clamp(14px, 1.6vw, 24px);
-      grid-template-columns: minmax(0, 1fr) clamp(236px, 23vw, 340px);
+  @media (min-width: 1160px) {
+    & :is(.topbar, .dynamic-topbar) .command-trigger {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 242px;
+      height: 42px;
+      padding: 6px 13px;
+      border-radius: var(--appearance-button-radius, 10px);
+      background: var(--ov-canvas);
+      color: var(--ov-muted);
+      border: 1px solid var(--ov-line);
+      font-size: 0.875rem;
+      font-weight: 520;
+      & span {
+        display: inline;
+      }
+      & kbd {
+        display: inline-block;
+        margin-left: auto;
+        background: var(--ov-paper);
+      }
     }
-    & .ov-helper {
-      border-radius: 0;
-      top: 78px;
-      max-height: calc(100dvh - 100px);
-      border-left: 1px solid var(--ov-line);
-      & aside {
-        min-height: calc(100dvh - 108px);
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        background: none;
-        box-shadow: none;
-        border: 0;
-        padding: 8px 2px 8px clamp(12px, 1.6vw, 24px);
-      }
-      & .ov-topic-toggle {
-        display: flex;
-        min-height: 38px;
-        font-size: 0.9rem;
-        color: var(--ov-accent);
-      }
-      & .ov-topic-toggle::before {
-        content: "+";
-      }
-      & .ov-topic-toggle[aria-expanded="true"]::before {
-        content: "−";
-      }
-      & .ov-topic-toggle[aria-expanded="false"] + .ov-prompts {
-        display: none;
-      }
-      & form {
-        margin-top: auto;
-      }
-      & .ov-insight {
-        margin-top: 4px;
-        padding-top: 22px;
-      }
-      & .ov-insight p {
-        font-size: clamp(1.17rem, 1.63vw, 1.55rem);
-        letter-spacing: -0.02em;
-      }
-      & .ov-kicker {
-        display: none;
-      }
+  }
+  @media (max-width: 1159px) {
+    & .topbar,
+    & .dynamic-topbar,
+    & .hybrid-topbar-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    &[data-workspace-variant="ai"] .main > .topbar {
+      background-image: none;
+    }
+    & .topbar .top-right,
+    & .dynamic-topbar__tools {
+      margin-left: auto;
+      width: auto;
+      gap: 4px;
+    }
+    & .role-layout-picker label > svg {
+      display: none;
+    }
+    & .role-layout-picker select,
+    & .ov-mode {
+      font-size: 0.92rem;
     }
   }
   @media (max-width: 780px) {
     & .ov-banner {
       padding: 18px;
     }
+    & .ov-stack,
+    & .ov-layout {
+      gap: 14px;
+    }
     & .topbar,
-    & .hybrid-topbar-title {
+    & .dynamic-topbar {
+      padding: 8px 12px;
+      height: auto;
+    }
+    & .dynamic-wordmark button {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 4px;
+      font-size: 1.15rem;
+      font-weight: 760;
     }
-    & .topbar .top-right {
-      margin-left: auto;
-      width: auto;
+    &.role-student :is(.topbar, .dynamic-topbar) {
+      & :is(.hybrid-topbar-title, .dynamic-topbar__identity) {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        flex: 1 0 100%;
+        gap: 8px;
+        &::after {
+          content: "SAT Studio";
+          margin-left: auto;
+          font-size: 1.05rem;
+          font-weight: 750;
+          letter-spacing: -0.04em;
+          background: url("/favicon.svg") left center / 36px no-repeat;
+          padding-left: 36px;
+          line-height: 38px;
+        }
+      }
+      & :is(.top-right, .dynamic-topbar__tools) {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+      }
+      & :is(.hybrid-topbar-sync, .dynamic-topbar__sync) {
+        margin-right: auto;
+      }
     }
-    & .role-layout-picker label > svg {
+    & .ov-mode {
+      gap: 5px;
+    }
+    & .ov-mode svg:first-child {
       display: none;
     }
-    & .role-layout-picker select {
-      font-size: 0.92rem;
-    }
-    & .ov-helper aside {
-      background: var(--ov-paper);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-workspace-variant="ai"][data-appearance-motion="default"]:not(
+        [data-appearance-effects="plain"]
+      )
+      .topbar {
+      animation: overview-folds calc(12s * var(--appearance-speed-factor, 1))
+        ease-in-out alternate 2;
     }
   }
 }
-
-/* Match the illustrated views at tablet and desktop widths. The rail keeps
-   its full accessible label and expands over the page on keyboard focus. */
-.role-layout.layout[data-page="dashboard"][data-workspace-theme]:not(
-    .role-student
-  ) {
-  & .ov-body > .ov-stack > :first-child h2 {
-    font-size: clamp(1.7rem, 4.85cqi, 2.95rem);
-    letter-spacing: -0.045em;
-    line-height: 1.12;
-    font-weight: 800;
-    margin: 0;
-  }
-  & .ov-body > .center-workspace > :first-child h2 {
-    font-size: clamp(1.7rem, 4.3cqi, 2.65rem);
-  }
-  & .ov-helper .ov-insight button {
-    padding-inline: 10px;
-  }
-  & .teaching-title .btn,
-  & .family-overview-metrics select {
-    color: var(--ov-accent);
-    border: 1.5px solid currentColor;
-    font-size: 1rem;
-  }
-  & .family-home .family-overview-metrics select {
-    font-weight: 700;
-  }
-  @media (min-width: 781px) {
-    & .topbar {
-      min-height: 60px;
-      padding-block: 6px;
-    }
-    &.navigation-expanded .dynamic-sidebar {
-      flex-basis: clamp(196px, 17.1vw, 224px);
-    }
-    & .dynamic-sidebar__tabs {
-      padding-inline: 4px;
-      gap: 2px;
-    }
-    & .dynamic-sidebar__tab {
-      font-size: 10px;
-    }
-    & .dynamic-sidebar__masthead {
-      height: 60px;
-      min-height: 60px;
-    }
-    & .dynamic-nav-link {
-      font-size: 0.92rem;
-      padding-inline: 9px;
-    }
-    & .sidebar:not(:hover, :focus-within) .hybrid-sidebar-brand {
-      padding: 9px 6px;
-      height: 60px;
-      border-bottom: 1px solid var(--ov-line);
-      grid-template-columns: 30px;
-      place-content: center;
-      overflow: clip;
-    }
-    & .sidebar:not(:hover, :focus-within) .hybrid-brand {
-      /* Show just the ribbon beside the topbar name, at the SVG's native ratio. */
-      justify-self: start;
-      width: 96px;
-      max-width: none;
-      height: auto;
-      clip-path: inset(0 68% 0 0);
-    }
-    & .hybrid-topbar-title::before {
-      content: "SAT Studio";
-      font-size: 1.35rem;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      border-inline-end: 1px solid var(--ov-line);
-      padding-inline-end: 14px;
-    }
-  }
-  @container overview (min-width:631px) {
-    & .ov-banner {
-      padding-block: clamp(13px, 1.75cqi, 24px);
-    }
-    & .ov-banner .ov-actions {
-      gap: 6px;
-      margin-top: 10px;
-    }
-    & .ov-banner .ov-actions .btn.primary:not(:disabled) {
-      padding-inline: clamp(9px, 1.5cqi, 20px);
-    }
-    & .ov-banner.teaching-next .ov-art {
-      height: 100%;
-      width: 58%;
-    }
-    & .family-home .family-subject h3 {
-      font-size: clamp(1.06rem, 2.2cqi, 1.4rem);
-    }
-    & .family-home .family-subject p {
-      font-size: 1rem;
-    }
-    & .family-home .family-banner .ov-kicker {
-      font-size: 1.2rem;
-    }
-    & .family-home .family-banner .family-total {
-      margin: 5px 0;
-    }
-    & .family-home .family-banner .family-total strong {
-      font-size: clamp(2.75rem, 6cqi, 4.3rem);
-    }
-    & .family-home .family-banner p {
-      margin: 6px 0 9px;
-    }
+@keyframes overview-folds {
+  to {
+    background-position: 46% center;
   }
 }

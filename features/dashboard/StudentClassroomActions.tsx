@@ -1,7 +1,6 @@
 "use client";
 import {
   ArrowRight,
-  BookOpen,
   CalendarDays,
   GraduationCap,
   RefreshCcw,
@@ -12,7 +11,6 @@ import {
   useDashboardResource,
   dashboardJson,
 } from "./hooks/useDashboardResource";
-import { DashboardPanel } from "./components/DashboardPanel";
 
 type ClassroomTasks = {
   todos: StudentClassroomTodo[];
@@ -37,19 +35,8 @@ export function StudentClassroomActions({
   const { data, loading, error, refresh } =
     useDashboardResource(loadClassroomTasks);
   return (
-    <DashboardPanel
-      title="My classroom assignments"
-      className="student-assignments-overview"
-      action={
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={() => navigate("classrooms")}
-        >
-          View classrooms <ArrowRight size={15} />
-        </button>
-      }
-    >
+    <section className="ov-card study-classrooms">
+      <h3 className="studio-sr">My classroom assignments</h3>
       {loading ? (
         <p className="dash-empty" role="status">
           Loading classroom assignments…
@@ -65,21 +52,6 @@ export function StudentClassroomActions({
         <p className="dash-empty">Classroom records are unavailable.</p>
       ) : (
         <>
-          <div className="student-assignment-summary">
-            <span>
-              <strong>{data.openCount}</strong> to complete
-            </span>
-            <span>
-              <strong>{data.enrolledCount}</strong> joined{" "}
-              {data.enrolledCount === 1 ? "class" : "classes"}
-            </span>
-            {data.pendingEnrollmentCount > 0 && (
-              <span>
-                <strong>{data.pendingEnrollmentCount}</strong> pending{" "}
-                {data.pendingEnrollmentCount === 1 ? "request" : "requests"}
-              </span>
-            )}
-          </div>
           {data.todos.length ? (
             <ul className="student-assignment-list">
               {data.todos.slice(0, 5).map((todo) => (
@@ -87,7 +59,7 @@ export function StudentClassroomActions({
                   <span
                     className={`student-assignment-icon ${todo.status === "closed" ? "closed" : ""}`}
                   >
-                    <BookOpen size={19} aria-hidden="true" />
+                    <GraduationCap size={23} aria-hidden />
                   </span>
                   <div className="student-assignment-copy">
                     <strong>{todo.title}</strong>
@@ -134,16 +106,28 @@ export function StudentClassroomActions({
                 <strong>No assignments to show</strong>
                 <p>
                   {data.pendingEnrollmentCount
-                    ? "Your classroom requests are pending."
+                    ? `${data.pendingEnrollmentCount} pending classroom ${data.pendingEnrollmentCount === 1 ? "request" : "requests"}`
                     : data.enrolledCount
-                      ? "You’re caught up on classroom assignments."
+                      ? `You’re caught up in ${data.enrolledCount} ${data.enrolledCount === 1 ? "class" : "classes"}.`
                       : "Join a classroom to receive assignments from your instructor."}
                 </p>
               </div>
             </div>
           )}
+          <button
+            type="button"
+            className="study-link"
+            onClick={() =>
+              navigate(data.todos.length ? "student-assignments" : "classrooms")
+            }
+          >
+            {data.todos.length
+              ? `All assignments · ${data.openCount} open`
+              : "View classrooms"}{" "}
+            <ArrowRight size={15} />
+          </button>
         </>
       )}
-    </DashboardPanel>
+    </section>
   );
 }

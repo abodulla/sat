@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Overview } from "@/features/dashboard/components/Overview";
 import {
   instructorTimetable,
@@ -22,7 +22,7 @@ import {
   GraduationCap,
   MessageSquareText,
   Plus,
-  Clock3,
+  FolderOpen,
   RefreshCcw,
   Users,
 } from "lucide-react";
@@ -358,7 +358,7 @@ function TeachingOverview({
   return (
     <Overview assistant={assistant}>
       <div className="dash-page dash-page--instructor instructor-overview-v4 teaching-home ov-stack">
-        <header className="teaching-title">
+        <header className="teaching-title ov-title">
           <h2>Instructor overview</h2>
           <button
             type="button"
@@ -406,7 +406,7 @@ function TeachingOverview({
                   </span>
                   {next && (
                     <>
-                      <Clock3 size={16} aria-hidden />
+                      <span aria-hidden>/</span>
                       <LessonTime
                         lesson={next}
                         showDate={
@@ -422,7 +422,7 @@ function TeachingOverview({
                     (incomplete ? "Check your schedule" : "No upcoming class")}
                 </h3>
                 {next ? (
-                  <>
+                  <div className="teaching-meta">
                     <p>
                       {next.room.students}{" "}
                       {next.room.students === 1 ? "student" : "students"}
@@ -431,7 +431,7 @@ function TeachingOverview({
                         " · " + next.event.title}
                     </p>
                     <ClassAccuracy review={reports.get(next.room.id)} />
-                  </>
+                  </div>
                 ) : (
                   <p>
                     {rooms.length
@@ -473,7 +473,7 @@ function TeachingOverview({
                           : navigate("instructor-lessons")
                       }
                     >
-                      <BookOpen size={17} /> Lesson plan
+                      Lesson plan
                     </button>
                   )}
                 </div>
@@ -490,7 +490,16 @@ function TeachingOverview({
               <>
                 <div className="teaching-day">
                   <section className="teaching-later">
-                    <h3>Later today</h3>
+                    <header>
+                      <h3>Later today</h3>
+                      <button
+                        type="button"
+                        className="teaching-inline"
+                        onClick={() => navigate("instructor-calendar")}
+                      >
+                        Calendar <ArrowRight size={16} aria-hidden />
+                      </button>
+                    </header>
                     {later.length === 0 ? (
                       <p>
                         {incomplete
@@ -518,6 +527,7 @@ function TeachingOverview({
                                 <button
                                   type="button"
                                   aria-label="Open class"
+                                  aria-description={lesson.room.name}
                                   title={"Open class · " + lesson.room.name}
                                   onClick={() => openClassroom(lesson.room.id)}
                                 >
@@ -545,15 +555,22 @@ function TeachingOverview({
                     )}
                     <button
                       type="button"
-                      className="teaching-inline"
-                      onClick={() => navigate("instructor-calendar")}
+                      className="teaching-library"
+                      onClick={() => navigate("instructor-lessons")}
                     >
-                      Full calendar <ArrowRight size={15} />
+                      <FolderOpen size={20} aria-hidden />
+                      Lesson materials{" "}
+                      <span>
+                        Open library <ArrowRight size={16} aria-hidden />
+                      </span>
                     </button>
                   </section>
-                  <section className="instructor-feedback-panel">
+                  <section className="instructor-feedback-panel ov-card">
                     <h3>Grading queue</h3>
-                    <h4>Submissions awaiting feedback</h4>
+                    <h4>
+                      Submissions awaiting feedback
+                      {feedback && !feedback.partial ? " · " + reviewCount : ""}
+                    </h4>
                     {!feedback ? (
                       <p className="dash-empty">
                         Feedback summary unavailable. Open gradebooks to check a
@@ -572,25 +589,32 @@ function TeachingOverview({
                               className="instructor-feedback-row"
                               key={room.id}
                             >
-                              <span className="instructor-feedback-row__icon">
-                                <ClipboardCheck size={18} />
-                              </span>
                               <div>
                                 <strong>{room.name}</strong>
                                 <p>
-                                  Awaiting review · {room.awaitingFeedback} of{" "}
-                                  {room.submissions}
+                                  {room.submissions}{" "}
+                                  {room.submissions === 1
+                                    ? "submission"
+                                    : "submissions"}{" "}
+                                  in total
                                 </p>
                               </div>
                               <button
                                 type="button"
                                 className="instructor-review-button"
                                 aria-label="Review class"
+                                aria-description={
+                                  room.name +
+                                  " · " +
+                                  room.awaitingFeedback +
+                                  " awaiting feedback"
+                                }
+                                title={"Review " + room.name}
                                 onClick={() =>
                                   openClassroom(room.id, undefined, "gradebook")
                                 }
                               >
-                                <ArrowRight size={17} />
+                                {room.awaitingFeedback}
                               </button>
                             </div>
                           ))}
@@ -615,6 +639,12 @@ function TeachingOverview({
                     >
                       Open gradebooks <ArrowRight size={15} />
                     </button>
+                    {feedback && reviewCount > 0 && (
+                      <p className="teaching-guidance">
+                        <strong>Feedback</strong>Review submissions before
+                        sharing comments with students.
+                      </p>
+                    )}
                   </section>
                 </div>
                 {!data.questions && (
@@ -635,7 +665,6 @@ function TeachingOverview({
         )}
         <header className="teaching-banner">
           <div>
-            <h3>Teaching overview</h3>
             {data && alerts !== "none" && (
               <p role="status">
                 {alerts === "all"
@@ -659,221 +688,234 @@ function TeachingOverview({
         </header>
 
         {data && (
-          <>
-            {rooms.length > 0 && (
-              <>
-                <div className="instructor-overview-work">
+          <details
+            className="teaching-details"
+            open={rooms.length > 0 && !next}
+          >
+            <summary>Classrooms, enrollment and teaching tools</summary>
+            <div className="ov-stack">
+              {rooms.length > 0 && (
+                <>
+                  <div className="instructor-overview-work">
+                    <DashboardPanel
+                      className="instructor-priorities-panel"
+                      title="Enrollment and class setup"
+
+                      action={
+                        <button
+                          type="button"
+                          className="btn ghost small"
+                          onClick={() => navigate("instructor-students")}
+                        >
+                          View students <ArrowRight size={15} />
+                        </button>
+                      }
+                    >
+                      {priorities.length ? (
+                        <ol className="instructor-priority-list">
+                          {priorities.slice(0, 6).map((item) => (
+                            <li key={item.id}>
+                              <span
+                                className={`instructor-priority-icon instructor-priority-icon--${item.kind}`}
+                                aria-hidden="true"
+                              >
+                                {item.kind === "enrollment" ? (
+                                  <Users size={18} />
+                                ) : (
+                                  <BookOpen size={18} />
+                                )}
+                              </span>
+                              <div className="instructor-priority-details">
+                                <span className="instructor-priority-kicker">
+                                  {item.roomName}
+                                </span>
+                                <strong>{item.title}</strong>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn secondary small"
+                                onClick={() =>
+                                  openClassroom(
+                                    item.roomId,
+                                    undefined,
+                                    item.section,
+                                  )
+                                }
+                              >
+                                {item.actionLabel} <ArrowRight size={14} />
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <div className="instructor-priorities-empty">
+                          <CheckCircle2 size={24} aria-hidden="true" />
+                          <div>
+                            <strong>No setup tasks pending</strong>
+                            <p>
+                              All classrooms have activities and no enrollment
+                              requests are waiting.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn secondary small"
+                            onClick={() => navigate("classrooms")}
+                          >
+                            Open classrooms
+                          </button>
+                        </div>
+                      )}
+                      {priorities.length > 6 && (
+                        <p className="instructor-priorities-note">
+                          Showing the first six priorities.
+                        </p>
+                      )}
+                    </DashboardPanel>
+                  </div>
+                  <div
+                    className="dash-stats instructor-overview-stats"
+                    aria-label="Teaching activity"
+                  >
+                    <DashboardStat
+                      tone="blue"
+                      icon={<GraduationCap size={21} />}
+                      label="My classrooms"
+                      value={rooms.length}
+                      detail="Private teaching groups"
+                    />
+                    <DashboardStat
+                      tone="violet"
+                      icon={<Users size={20} />}
+                      label="Student enrollments"
+                      value={enrollments}
+                      detail="Memberships across your classes"
+                    />
+                    <DashboardStat
+                      tone="amber"
+                      icon={<ClipboardCheck size={20} />}
+                      label="Published activities"
+                      value={publishedActivities}
+                      detail="Assignments and quizzes"
+                    />
+                    <DashboardStat
+                      tone="lime"
+                      icon={<MessageSquareText size={20} />}
+                      label="Awaiting feedback"
+                      value={feedback && !feedback.partial ? reviewCount : "—"}
+                      detail={
+                        feedback && !feedback.partial
+                          ? "Auto-graded submissions to review"
+                          : "Count unavailable"
+                      }
+                    />
+                  </div>
+
                   <DashboardPanel
-                    className="instructor-priorities-panel"
-                    title="Enrollment and class setup"
+                    className="instructor-rooms-panel"
+                    title="Your classrooms"
 
                     action={
                       <button
                         type="button"
                         className="btn ghost small"
-                        onClick={() => navigate("instructor-students")}
+                        onClick={() => navigate("classrooms")}
                       >
-                        View students <ArrowRight size={15} />
+                        All classrooms <ArrowRight size={15} />
                       </button>
                     }
                   >
-                    {priorities.length ? (
-                      <ol className="instructor-priority-list">
-                        {priorities.slice(0, 6).map((item) => (
-                          <li key={item.id}>
-                            <span
-                              className={`instructor-priority-icon instructor-priority-icon--${item.kind}`}
-                              aria-hidden="true"
-                            >
-                              {item.kind === "enrollment" ? (
-                                <Users size={18} />
-                              ) : (
-                                <BookOpen size={18} />
-                              )}
+                    <div className="instructor-room-grid">
+                      {rooms.slice(0, 6).map((room) => (
+                        <article className="instructor-room-card" key={room.id}>
+                          <div className="instructor-room-card__head">
+                            <span className="instructor-room-card__icon">
+                              <GraduationCap size={19} />
                             </span>
-                            <div className="instructor-priority-details">
-                              <span className="instructor-priority-kicker">
-                                {item.roomName}
+                            {(room.pendingRequests ?? 0) > 0 ? (
+                              <span className="instructor-room-card__alert">
+                                {room.pendingRequests} pending
                               </span>
-                              <strong>{item.title}</strong>
-                            </div>
+                            ) : (
+                              <span className="instructor-room-card__status">
+                                Active classroom
+                              </span>
+                            )}
+                          </div>
+                          <h4>{room.name}</h4>
+                          <div className="instructor-room-card__metrics">
+                            <span>
+                              <Users size={14} /> {room.students ?? 0}{" "}
+                              {room.students === 1 ? "student" : "students"}
+                            </span>
+                            <span>
+                              <ClipboardCheck size={14} />{" "}
+                              {room.assignments ?? 0}{" "}
+                              {room.assignments === 1
+                                ? "activity"
+                                : "activities"}
+                            </span>
+                          </div>
+                          <div className="instructor-room-card__actions">
                             <button
                               type="button"
                               className="btn secondary small"
-                              onClick={() =>
-                                openClassroom(
-                                  item.roomId,
-                                  undefined,
-                                  item.section,
-                                )
-                              }
+                              onClick={() => openClassroom(room.id)}
                             >
-                              {item.actionLabel} <ArrowRight size={14} />
+                              Open classroom <ArrowRight size={14} />
                             </button>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <div className="instructor-priorities-empty">
-                        <CheckCircle2 size={24} aria-hidden="true" />
-                        <div>
-                          <strong>No setup tasks pending</strong>
-                          <p>
-                            All classrooms have activities and no enrollment
-                            requests are waiting.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn secondary small"
-                          onClick={() => navigate("classrooms")}
-                        >
-                          Open classrooms
-                        </button>
-                      </div>
-                    )}
-                    {priorities.length > 6 && (
-                      <p className="instructor-priorities-note">
-                        Showing the first six priorities.
-                      </p>
-                    )}
+                            {(room.pendingRequests ?? 0) > 0 && (
+                              <button
+                                type="button"
+                                className="instructor-quiet-link"
+                                onClick={() =>
+                                  openClassroom(
+                                    room.id,
+                                    undefined,
+                                    "enrollment",
+                                  )
+                                }
+                              >
+                                Review requests
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
                   </DashboardPanel>
+                </>
+              )}
+
+              <DashboardPanel
+                className="instructor-toolkit-panel"
+                title="Teaching tools"
+              >
+                <div className="instructor-toolkit-grid">
+                  {TEACHING_TOOLS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        type="button"
+                        className="instructor-toolkit-action"
+                        key={item.id}
+                        onClick={() => navigate(item.page)}
+                      >
+                        <span className="instructor-toolkit-icon">
+                          <Icon size={19} />
+                        </span>
+                        <strong>{item.label}</strong>
+
+                        <span className="instructor-toolkit-link">
+                          {toolDetails[item.id]} <ArrowUpRight size={14} />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div
-                  className="dash-stats instructor-overview-stats"
-                  aria-label="Teaching activity"
-                >
-                  <DashboardStat
-                    tone="blue"
-                    icon={<GraduationCap size={21} />}
-                    label="My classrooms"
-                    value={rooms.length}
-                    detail="Private teaching groups"
-                  />
-                  <DashboardStat
-                    tone="violet"
-                    icon={<Users size={20} />}
-                    label="Student enrollments"
-                    value={enrollments}
-                    detail="Memberships across your classes"
-                  />
-                  <DashboardStat
-                    tone="amber"
-                    icon={<ClipboardCheck size={20} />}
-                    label="Published activities"
-                    value={publishedActivities}
-                    detail="Assignments and quizzes"
-                  />
-                  <DashboardStat
-                    tone="lime"
-                    icon={<MessageSquareText size={20} />}
-                    label="Awaiting feedback"
-                    value={feedback && !feedback.partial ? reviewCount : "—"}
-                    detail={
-                      feedback && !feedback.partial
-                        ? "Auto-graded submissions to review"
-                        : "Count unavailable"
-                    }
-                  />
-                </div>
-
-                <DashboardPanel
-                  className="instructor-rooms-panel"
-                  title="Your classrooms"
-
-                  action={
-                    <button
-                      type="button"
-                      className="btn ghost small"
-                      onClick={() => navigate("classrooms")}
-                    >
-                      All classrooms <ArrowRight size={15} />
-                    </button>
-                  }
-                >
-                  <div className="instructor-room-grid">
-                    {rooms.slice(0, 6).map((room) => (
-                      <article className="instructor-room-card" key={room.id}>
-                        <div className="instructor-room-card__head">
-                          <span className="instructor-room-card__icon">
-                            <GraduationCap size={19} />
-                          </span>
-                          {(room.pendingRequests ?? 0) > 0 ? (
-                            <span className="instructor-room-card__alert">
-                              {room.pendingRequests} pending
-                            </span>
-                          ) : (
-                            <span className="instructor-room-card__status">
-                              Active classroom
-                            </span>
-                          )}
-                        </div>
-                        <h4>{room.name}</h4>
-                        <div className="instructor-room-card__metrics">
-                          <span>
-                            <Users size={14} /> {room.students ?? 0}{" "}
-                            {room.students === 1 ? "student" : "students"}
-                          </span>
-                          <span>
-                            <ClipboardCheck size={14} /> {room.assignments ?? 0}{" "}
-                            {room.assignments === 1 ? "activity" : "activities"}
-                          </span>
-                        </div>
-                        <div className="instructor-room-card__actions">
-                          <button
-                            type="button"
-                            className="btn secondary small"
-                            onClick={() => openClassroom(room.id)}
-                          >
-                            Open classroom <ArrowRight size={14} />
-                          </button>
-                          {(room.pendingRequests ?? 0) > 0 && (
-                            <button
-                              type="button"
-                              className="instructor-quiet-link"
-                              onClick={() =>
-                                openClassroom(room.id, undefined, "enrollment")
-                              }
-                            >
-                              Review requests
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </DashboardPanel>
-              </>
-            )}
-
-            <DashboardPanel
-              className="instructor-toolkit-panel"
-              title="Teaching tools"
-            >
-              <div className="instructor-toolkit-grid">
-                {TEACHING_TOOLS.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      type="button"
-                      className="instructor-toolkit-action"
-                      key={item.id}
-                      onClick={() => navigate(item.page)}
-                    >
-                      <span className="instructor-toolkit-icon">
-                        <Icon size={19} />
-                      </span>
-                      <strong>{item.label}</strong>
-
-                      <span className="instructor-toolkit-link">
-                        {toolDetails[item.id]} <ArrowUpRight size={14} />
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </DashboardPanel>
-          </>
+              </DashboardPanel>
+            </div>
+          </details>
         )}
       </div>
     </Overview>
@@ -916,7 +958,17 @@ function ClassAccuracy({
   review?: ReviewRoom;
   sparkline?: boolean;
 }) {
+  const fillId = useId();
   const values = review?.history ?? [];
+  const points =
+    values.length > 1
+      ? values
+          .map(
+            (value, index) =>
+              `${4 + (262 * index) / (values.length - 1)},${44 - (40 * value) / 100}`,
+          )
+          .join(" ")
+      : "";
   const trend = review?.trend;
   const change =
     trend == null
@@ -933,20 +985,25 @@ function ClassAccuracy({
           </span>
           {sparkline && values.length >= 2 ? (
             <svg
-              viewBox="0 0 84 36"
+              viewBox="0 0 270 48"
               role="img"
               aria-label={
                 "Assignment accuracy, oldest first: " + values.join("%, ") + "%"
               }
             >
-              <title>{change}</title>
+              <title>{change ?? "Assignment accuracy"}</title>
+              <defs>
+                <linearGradient id={fillId} x2="0" y2="1">
+                  <stop stopColor="currentColor" stopOpacity=".24" />
+                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon
+                points={`4,48 ${points} 266,48`}
+                fill={`url(#${fillId})`}
+              />
               <polyline
-                points={values
-                  .map(
-                    (v, i) =>
-                      `${2 + (80 * i) / (values.length - 1)},${34 - (32 * v) / 100}`,
-                  )
-                  .join(" ")}
+                points={points}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.5"
@@ -954,10 +1011,12 @@ function ClassAccuracy({
                 strokeLinejoin="round"
               />
               <circle
-                cx="82"
-                cy={34 - (32 * values[values.length - 1]) / 100}
-                r="2"
-                fill="currentColor"
+                cx="266"
+                cy={44 - (40 * values[values.length - 1]) / 100}
+                r="3"
+                fill="var(--ov-paper)"
+                stroke="currentColor"
+                strokeWidth="2"
               />
             </svg>
           ) : (

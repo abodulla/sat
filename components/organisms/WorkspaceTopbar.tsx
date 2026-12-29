@@ -1,4 +1,5 @@
 "use client";
+import { OverviewSwitch, OverviewNotifications } from "@/features/dashboard/components/OverviewTools";
 
 import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
 import { RoleLayoutPicker } from "@/features/studio/RoleLayoutPicker";
@@ -103,7 +104,9 @@ export function WorkspaceTopbar({
             <PanelLeftOpen size={18} />
           )}
         </button>
-        {page === "dashboard" && <RoleLayoutPicker controller={controller} />}
+        {page === "dashboard" && (onSwitchWorkspace ?
+          <OverviewSwitch onOpen={onSwitchWorkspace} /> :
+          <RoleLayoutPicker controller={controller} />)}
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
           <h1 id="workspace-page-title">{title}</h1>
           {accountRole !== "student" && <p>{role} workspace</p>}
@@ -120,7 +123,7 @@ export function WorkspaceTopbar({
           role={accountRole}
           workspace={activeTrack}
         />
-        {onSwitchWorkspace && accountRole === "student" && mode === "cloud" && (
+        {page !== "dashboard" && onSwitchWorkspace && accountRole === "student" && mode === "cloud" && (
           <button
             id="workspace-experience-switch"
             className="hybrid-topbar-help workspace-experience-switch"
@@ -135,6 +138,7 @@ export function WorkspaceTopbar({
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
+        {page === "dashboard" && <OverviewNotifications controller={controller} />}
         <button
           className="hybrid-topbar-help"
           type="button"

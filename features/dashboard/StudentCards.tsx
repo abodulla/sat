@@ -8,11 +8,11 @@ import { overviewOrder, sectionId } from "@/lib/domain/overview";
 const labels = {
   focus: "Next focus",
   score: "SAT score",
-  studyPlan: "Study plan and topics",
+  studyPlan: "Today’s study plan",
   progress: "Overall progress",
   quickActions: "Quick actions",
   activity: "Activity",
-  performance: "Score trend and study time",
+  performance: "Topic accuracy and study time",
   classrooms: "Classroom assignments",
   classroomResults: "Grades and feedback",
   recentResults: "Recent scores and insights",

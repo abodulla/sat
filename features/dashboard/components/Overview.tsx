@@ -1,9 +1,17 @@
 "use client";
 
-import { ArrowRight, Send, Sparkle, Sparkles, X } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Send,
+  Sparkles,
+  X,
+} from "lucide-react";
 import {
   createContext,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -11,6 +19,7 @@ import {
 } from "react";
 import { useStudyPlanAccess } from "@/features/academy/StudyFeatureAccess";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
+import { useTabDraft } from "@/features/studio/useTabDraft";
 import { useTutorChat } from "@/features/academy/useTutorChat";
 import { matchOverviewPrompt } from "@/lib/domain/overview";
 import {
@@ -47,12 +56,26 @@ export function Overview({
 }
 
 function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
-  const [topics, showTopics] = useState(false);
+  const [topics, showTopics] = useState(true);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const [choice, setChoice] = useState<number | null>(null);
-  const tutor = useTutorChat("study", undefined, guide.tutorAccount);
+  // Only the learner's own unfinished question may survive a reload. Never
+  // serialize a selected learner, permission scope, staff draft or response.
+  const pending = useTabDraft<string>(
+    guide.tutorAccount ? "overview-question" : "",
+  );
+  const [initial] = useState(() => pending.read());
+  const tutor = useTutorChat(
+    "study",
+    undefined,
+    guide.tutorAccount,
+    typeof initial === "string" ? initial.slice(0, 1500) : "",
+  );
+  useEffect(() => {
+    pending.write(tutor.draft || undefined);
+  }, [pending, tutor.draft]);
   const { access, error, retry } = useStudyPlanAccess(
     active ? (guide.tutorAccount ?? null) : null,
   );
@@ -87,6 +110,19 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
   // Keep a reviewed edit across mode changes. The keyed scope above
   // discards it on a learner, grant, branch or evidence change.
   const [reviewText, setReviewText] = useState<string | null>(null);
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 980px)");
+    function resize() {
+      if (desktop.matches) {
+        setOpen(false);
+        if (document.activeElement === trigger.current) panel.current?.focus();
+      } else if (panel.current?.contains(document.activeElement)) {
+        setOpen(true);
+      }
+    }
+    desktop.addEventListener("change", resize);
+    return () => desktop.removeEventListener("change", resize);
+  }, []);
   if (!active) return null;
   return (
     <div
@@ -122,7 +158,7 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
       >
         <header>
           <span>
-            <Sparkle fill="currentColor" size={29} aria-hidden />
+            <Sparkles size={26} aria-hidden />
           </span>
           <h2>Studio Assistant</h2>
           <button
@@ -148,7 +184,7 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
           aria-expanded={topics}
           onClick={() => showTopics(!topics)}
         >
-          {topics ? "Hide questions" : "Suggested questions"}
+          Suggested questions <ChevronDown size={16} aria-hidden />
         </button>
         <div className="ov-prompts" id="overview-topics">
           {guide.prompts.map(({ label }, i) => (
@@ -158,7 +194,7 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
               disabled={tutor.busy}
               onClick={() => setChoice(i)}
             >
-              {label}
+              {label} <ArrowUpRight size={15} aria-hidden />
             </button>
           ))}
         </div>

@@ -1,6 +1,28 @@
 # SAT Studio Phase 8 acceptance
 
-## Phase 8A combined overview review
+## Phase 8A design integration on 3496e6a
+
+The signed-in overviews use the supplied 1440 × 960 desktop frames. The Dynamic file and AI offline reconstruction were decoded locally, including layer dimensions, fonts and colors. The original AI cloud design returned HTTP 403. The ten AI renders establish the offline comparison only. Each role was also checked against the corresponding original image or background. Keep the design archive, comparison sheets and test captures outside the checkout.
+
+The app bar is 76 px tall at the reference width. The default Dynamic navigation is 252 px wide. The AI rail reserves 80 px, with a 320 px sticky assistant. A mobile inline assistant returns focus to its trigger on dismissal. Both modes use the bundled Inter variable font on overviews. The ribbon, folds, 21 other overview assets and two student backgrounds already exist in the project. The math and weekly goal diagrams use inline SVG. Appearance settings and reduced motion remain independent of layout and theme.
+
+| Workspace | Integrated behavior |
+| --- | --- |
+| Student | Default order puts score and tasks together, with tasks first in AI. Quick actions and up to five direct classroom assignment links precede secondary study details. Custom ordering and hiding still use saved section IDs. An unfinished personal tutor question can survive reload in account-scoped tab storage. |
+| Instructor | The clocktower leads into later classes, lesson materials and feedback. Performance comes from recorded submissions. Class setup and enrollment remain available in teaching details. |
+| Parent | A connected learner controls the selected score, section meters, agenda, released feedback and authorized totals. The family assistant keeps drafts in memory within the current consent scope. |
+| Learning center | The hero summarizes shared activity across the center. The branch filter controls availability. A horizontal mobile branch list leads to four hourly slots, including continuing reservations. Checking availability opens scheduling without booking. |
+| Administrator | Queue ownership and the unassigned filter lead to the case workflow. Sign-in counts and a storage read are labeled separately. See [measurement dependencies](DASHBOARD-WORKSPACES.md) for unavailable platform metrics. |
+
+### Comparison and verification
+
+The production build and browser suites use disposable local accounts. Use `SAT_BROWSER_TESTS=1` and set `SAT_TEST_ARTIFACT_DIR` outside Git. The core worker includes `--overviews`. It writes per-viewport PNGs, full pages at 390 and 1440, and `matrix.json` with independent required and supplementary arrays. The phase-2 worker includes `--phase-8-ui` and writes the signed-in destination matrices. Count the populated overviews within the existing required matrix.
+
+The implementation keeps full role navigation, area tabs, Help, account, save and sign-out controls. It uses live authorized values and empty states. Longer records, four-hour schedules, permissions, guided replies and secondary workflows can extend below the design frame. The beta stays invitation-only with checkout and community closed.
+
+Local checks on Node 24.22.3 with locked dependencies passed typechecking, 900 unit tests, the production build and a scan of 175 browser assets for 1,539 private explanations. The source audit reported 12 advisory candidates. Local authentication passed with 53 mail policy cases. A separate six-assignment fixture checked five visible links at 320, 390, 768, 980 and 1440 px in both modes, including direct navigation to the second and fifth assignments. The full browser matrices and visual comparisons are reported separately in the external evidence bundle.
+
+## Historical Phase 8A combined overview review
 
 The local candidate builds on `4f2157a41bac51100de3ec3ae6934ad17be8e9fd` on `dev-compined-workspaces`, with the navigation and recovery work from `2152ab4` and the overview redesign from `88b0551`. The verification package identifies the local commit. Older results below describe their own revisions.
 

@@ -52,7 +52,7 @@ export async function verifyOverviews({
   const openSession = async (browser, role) => {
     const context = await browser.newContext({
       baseURL: base,
-      viewport: { width: 1440, height: 950 },
+      viewport: { width: 1440, height: 960 },
       timezoneId: "UTC",
       reducedMotion: "reduce",
       hasTouch: true,
@@ -123,11 +123,20 @@ export async function verifyOverviews({
   const now = Date.now(),
     day = new Date(now).toISOString().slice(0, 10);
   const { data } = await call("student", "/api/workspace");
-  const tests = [0, 1].map((i) => ({
+  // Irregular intervals, a decline and a recovery exercise the chart without
+  // manufacturing any practice history in a real account.
+  const tests = [
+    [30, 530, 590],
+    [23, 550, 630],
+    [16, 550, 620],
+    [8, 580, 630],
+    [2, 590, 650],
+    [1, 620, 670],
+  ].map(([days, rw, math]) => ({
     id: randomUUID(),
-    date: new Date(now - (2 - i) * 86400000).toISOString().slice(0, 10),
-    rw: 590 + i * 30,
-    math: 650 + i * 20,
+    date: new Date(now - days * 86400000).toISOString().slice(0, 10),
+    rw,
+    math,
     mistakes: {
       "Craft & Structure": 2,
       "Information & Ideas": 1,
@@ -150,10 +159,22 @@ export async function verifyOverviews({
             id: randomUUID(),
             title: "Review evidence in passages",
             category: "Craft & Structure",
-            createdAt: new Date(now).toISOString(),
+            createdAt: new Date(now - 3000).toISOString(),
             done: false,
+            estimatedMinutes: 15,
             scheduledFor: day,
           },
+          ...[
+            ["Solve linear equations", "Algebra"],
+            ["Review punctuation", "Standard English Conventions"],
+          ].map(([title, category], i) => ({
+            id: randomUUID(),
+            title,
+            category,
+            createdAt: new Date(now - 2000 + i * 1000).toISOString(),
+            done: true,
+            scheduledFor: day,
+          })),
         ],
       },
     },
@@ -214,11 +235,7 @@ export async function verifyOverviews({
       equipment: "Board",
     });
   }
-  const lessons = [
-    "Algebra workshop",
-    "Reading and Writing",
-    "Advanced Math",
-  ];
+  const lessons = ["Algebra workshop", "Reading and Writing", "Advanced Math"];
   const starts = [];
   for (const [i, name] of lessons.entries()) {
     const { proposal } = await call(
@@ -309,6 +326,23 @@ export async function verifyOverviews({
     assignmentId,
     answers: attempt.questions.map((q) => ({ id: q.id, answer: 0 })),
   });
+  await call(
+    "instructor",
+    roomPath + "/assignments",
+    {
+      title: "Algebra practice",
+      description: "Review linear equations",
+      kind: "quiz",
+      section: "math",
+      difficulty: "all",
+      count: 3,
+      durationMinutes: 15,
+      materialsDeclaration: "original",
+      customQuestions: [],
+      bankQuestionIds: [],
+    },
+    201,
+  );
   const review = await call("instructor", "/api/dashboard/instructor-review");
   assert.equal(review.awaitingFeedback, 1);
   assert.ok(!JSON.stringify(review).includes(ids.student));
@@ -316,6 +350,7 @@ export async function verifyOverviews({
   assert.deepEqual(Object.keys(await call("admin", catalog)), ["pending"]);
   await call("parent", catalog, undefined, 403);
   await call("parent", "/api/dashboard/instructor-review", undefined, 403);
+  const additional = [];
   const checks = [],
     failures = [];
   const browser = await chromium.launch();
@@ -356,7 +391,7 @@ export async function verifyOverviews({
         await page.goto("/?view=dashboard");
         await ready();
         for (const mode of ["dynamic", "ai"]) {
-          await page.setViewportSize({ width: 1440, height: 950 });
+          await page.setViewportSize({ width: 1440, height: 960 });
           if (role === "student") await switchStudentWorkspace(page, mode);
           else await page.locator("#role-mode-choice").selectOption(mode);
           const variant = page.locator(
@@ -370,19 +405,43 @@ export async function verifyOverviews({
             await page.locator(".ov-helper").count(),
             mode === "ai" ? 1 : 0,
           );
-          // Reflow equivalent of a 1440 × 950 desktop at 200% browser zoom.
+          if (role === "student") {
+            const score = await page.locator(".study-score-total").innerText();
+            assert.match(score, /1,290/);
+            assert.match(score, /50 pts/);
+            assert.match(score, /1,420/);
+            assert.match(
+              await page.locator(".study-trend").getAttribute("aria-label"),
+              /1120.*1180.*1170.*1210.*1240.*1290/,
+            );
+            assert.equal(
+              await page.locator(".study-slope").isVisible(),
+              mode === "dynamic",
+            );
+            assert.equal(
+              await page.locator(".study-goal").isVisible(),
+              mode === "ai",
+            );
+            await page
+              .locator(".student-assignment-list")
+              .getByText("Algebra practice")
+              .waitFor();
+          }
+          // Reflow equivalent of a 1440 × 960 desktop at 200% browser zoom.
           // Unlike pinch zoom this also crosses the navigation breakpoint.
-          await page.setViewportSize({ width: 720, height: 475 });
+          await page.setViewportSize({ width: 720, height: 480 });
           await page.locator("#workspace-mobile-toggle").waitFor();
           assert.ok(
-            await page.locator("#workspace-main-content").evaluate(
-              (main) =>
-                document.documentElement.scrollWidth <= innerWidth + 1 &&
-                main.scrollWidth <= main.clientWidth + 2,
-            ),
+            await page
+              .locator("#workspace-main-content")
+              .evaluate(
+                (main) =>
+                  document.documentElement.scrollWidth <= innerWidth + 1 &&
+                  main.scrollWidth <= main.clientWidth + 2,
+              ),
             role + " " + mode + " double-size reflow",
           );
-          await page.setViewportSize({ width: 1440, height: 950 });
+          await page.setViewportSize({ width: 1440, height: 960 });
           if (role === "instructor") {
             await button("Review class").click();
             await page.locator('[data-page="classrooms"]').waitFor();
@@ -467,30 +526,44 @@ export async function verifyOverviews({
               .first()
               .waitFor();
             const verifyBookings = async (indices) => {
-              const rows = await timetable.locator("tbody tr").evaluateAll((rows) =>
-                rows.map((row) => ({
-                  at: Date.parse(row.querySelector("th time").dateTime),
-                  cells: [...row.querySelectorAll("td")].map((cell) => ({
-                    labels: [...cell.querySelectorAll("div")].map(
-                      (item) => item.firstChild.textContent.trim(),
-                    ),
-                    continuation: cell.querySelector("small")?.textContent.startsWith("Continues until ") ?? false,
-                    available: !!cell.querySelector("button"),
+              const rows = await timetable
+                .locator("tbody tr")
+                .evaluateAll((rows) =>
+                  rows.map((row) => ({
+                    at: Date.parse(row.querySelector("th time").dateTime),
+                    cells: [...row.querySelectorAll("td")].map((cell) => ({
+                      labels: [...cell.querySelectorAll("div")].map((item) =>
+                        item.firstChild.textContent.trim(),
+                      ),
+                      continuation:
+                        cell
+                          .querySelector("small")
+                          ?.textContent.startsWith("Continues until ") ?? false,
+                      available: !!cell.querySelector("button"),
+                    })),
                   })),
-                })),
-              );
+                );
               assert.equal(rows.length, 4);
               for (const { at, cells } of rows) {
-                assert.deepEqual(cells, indices.map((i) => {
-                  const occupied = starts[i] < at + 3600000 && starts[i] + 2700000 > at;
-                  return {
-                    labels: occupied ? [lessons[i]] : [],
-                    continuation: occupied && starts[i] < at,
-                    available: !occupied,
-                  };
-                }));
+                assert.deepEqual(
+                  cells,
+                  indices.map((i) => {
+                    const occupied =
+                      starts[i] < at + 3600000 && starts[i] + 2700000 > at;
+                    return {
+                      labels: occupied ? [lessons[i]] : [],
+                      continuation: occupied && starts[i] < at,
+                      available: !occupied,
+                    };
+                  }),
+                );
               }
-              assert.equal(await timetable.locator("td div:not([data-continuation])").count(), indices.length);
+              assert.equal(
+                await timetable
+                  .locator("td div:not([data-continuation])")
+                  .count(),
+                indices.length,
+              );
             };
             await verifyBookings([0, 1, 2]);
             for (const branch of branches) {
@@ -556,13 +629,15 @@ export async function verifyOverviews({
             await page.reload();
             await select.waitFor();
             assert.equal(await select.inputValue(), ids.sibling);
-            await page.setViewportSize({ width: 1440, height: 950 });
+            await page.setViewportSize({ width: 1440, height: 960 });
             await page
               .getByText("Test scores are private.", { exact: false })
               .first()
               .waitFor();
             assert.ok(
-              !(await page.locator(".ov-layout").innerText()).includes("1290"),
+              !(await page.locator(".ov-layout").innerText())
+                .replaceAll(",", "")
+                .includes("1290"),
             );
             // Hold the old score breakdown while the learner withdraws the score grant.
             const held = Promise.withResolvers(),
@@ -602,7 +677,9 @@ export async function verifyOverviews({
             }
             assert.equal(await page.locator(".family-subject").count(), 0);
             assert.ok(
-              !(await page.locator(".ov-layout").innerText()).includes("1290"),
+              !(await page.locator(".ov-layout").innerText())
+                .replaceAll(",", "")
+                .includes("1290"),
             );
             // A server-issued deadline must also remove the selected score
             // and its assistant context without requiring a page reload.
@@ -632,6 +709,10 @@ export async function verifyOverviews({
             await scores(true);
             await page.locator(".family-total").waitFor();
             await page.locator(".family-subject").first().waitFor();
+            await page
+              .locator('.family-subject [role="meter"]')
+              .first()
+              .waitFor();
           }
           for (const theme of mode === "ai"
             ? ["dark", "light"]
@@ -642,11 +723,11 @@ export async function verifyOverviews({
               .locator('[data-workspace-theme="' + theme + '"]')
               .first()
               .waitFor();
-            for (const width of [1440, 820, 390, 320]) {
+            for (const width of [1440, 1920, 1280, 1024, 820, 390, 320]) {
               const key = [role, mode, theme, width].join("-");
               await page.setViewportSize({
                 width,
-                height: width === 1440 ? 950 : 844,
+                height: width === 1440 ? 960 : 844,
               });
               await page.mouse.move(width - 5, 5);
               await page.evaluate(() =>
@@ -711,8 +792,16 @@ export async function verifyOverviews({
                   errors.push("Motion while reduced");
                 return errors;
               });
-              checks.push({ key, issues });
+              ([320, 390, 820, 1440].includes(width)
+                ? checks
+                : additional
+              ).push({ key, issues });
               if (issues.length) failures.push(key + " " + issues);
+              if (folder)
+                await page.screenshot({
+                  path: join(folder, key + "-viewport.png"),
+                  animations: "disabled",
+                });
               if (folder && [1440, 390].includes(width))
                 await page.screenshot({
                   path: join(folder, key + ".png"),
@@ -761,10 +850,18 @@ export async function verifyOverviews({
               }
             }
           }
-          await page.setViewportSize({ width: 1440, height: 950 });
+          await page.setViewportSize({ width: 1440, height: 960 });
           if (mode === "ai") {
             const question = page.locator("#overview-question");
             if (role === "student") {
+              await question.fill("How can I plan my week?");
+              await page.reload();
+              await ready();
+              await button("Send to AI Study Tutor").waitFor();
+              assert.equal(
+                await question.inputValue(),
+                "How can I plan my week?",
+              );
               const response = page.waitForResponse(
                 (r) => new URL(r.url()).pathname === "/api/tutor",
               );
@@ -778,6 +875,12 @@ export async function verifyOverviews({
               const suggestions = page.getByRole("button", {
                 name: "Suggested questions",
               });
+              assert.equal(
+                await suggestions.getAttribute("aria-expanded"),
+                "true",
+              );
+              await suggestions.press("Enter");
+              await page.locator(".ov-prompts").waitFor({ state: "hidden" });
               await suggestions.press("Enter");
               await page.locator(".ov-prompts button").first().waitFor();
               if (role === "admin") {
@@ -788,9 +891,11 @@ export async function verifyOverviews({
                   .getByRole("button", { name: "Unassigned", pressed: true })
                   .waitFor();
               }
-              await page
-                .getByRole("button", { name: "Hide questions" })
-                .click();
+              await suggestions.click();
+              assert.equal(
+                await suggestions.getAttribute("aria-expanded"),
+                "false",
+              );
               if (role !== "instructor") {
                 const draft = page.locator(".ov-helper details");
                 await draft.locator("summary").click();
@@ -867,6 +972,17 @@ export async function verifyOverviews({
             assert.equal(await page.locator(".ov-layout").count(), 0);
             await gotoDashboard();
           }
+          const notifications = button("Open notifications");
+          if (["student", "parent", "center"].includes(role)) {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await notifications.press("Enter");
+            await page.locator('[data-page="' + role + '-notifications"]').waitFor();
+            await page.locator("#workspace-main-content :is(h1,h2,h3)").first().waitFor();
+            await page.setViewportSize({ width: 1440, height: 960 });
+            await gotoDashboard();
+          } else {
+            assert.equal(await notifications.count(), 0);
+          }
           console.log("Checked", role, mode);
         }
         if (role === "parent") {
@@ -884,7 +1000,9 @@ export async function verifyOverviews({
           );
           assert.equal(await page.locator(".ov-helper details").count(), 0);
           assert.ok(
-            !(await page.locator(".ov-layout").innerText()).includes("1290"),
+            !(await page.locator(".ov-layout").innerText())
+              .replaceAll(",", "")
+              .includes("1290"),
           );
         }
         if (role === "student") {
@@ -987,9 +1105,10 @@ export async function verifyOverviews({
   if (folder)
     await writeFile(
       join(folder, "matrix.json"),
-      JSON.stringify({ checks, failures }, null, 2),
+      JSON.stringify({ checks, additional, failures }, null, 2),
     );
   assert.deepEqual(failures, []);
   assert.equal(checks.length, 80);
+  assert.equal(additional.length, 60);
   console.log("PASS 80 overview combinations");
 }

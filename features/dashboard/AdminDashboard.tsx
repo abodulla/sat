@@ -97,7 +97,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
     ],
   }}>
   <div className={`dash-page dash-page--admin ov-stack ${styles.admin}`}>
-    <div className={styles.title}>
+    <div className={`ov-title ${styles.title}`}>
       <h2>Admin overview</h2>
       {services && <span className={styles.health} data-connected={services.storageConnected}>
         {services.storageConnected ? "Storage connected" : "Storage unavailable"}
@@ -106,10 +106,12 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
     <header className={`ov-banner ${styles.hero}`}>
       <div aria-hidden="true" className={`ov-art ${styles.observatory}`}/>
       <div className={`ov-copy ${styles.copy}`}>
+        <span className="ov-kicker">Review queue</span>
         <div className={styles.reviews}>
           <strong>{total == null ? "—" : total.toLocaleString("en-US")} open {total === 1 ? "review" : "reviews"}</strong>
-          {!!urgent && <span className={styles.urgent}><TriangleAlert size={15}/> {urgent} urgent in briefing</span>}
+          {!!urgent && <span className={styles.urgent}><TriangleAlert size={15}/> {urgent} urgent<span className="studio-sr"> in briefing</span></span>}
         </div>
+        {queues && data?.catalog && <p>{queues.approvals} {queues.approvals === 1 ? "approval" : "approvals"} · {data.catalog.pending} content · {queues.incidents} moderation</p>}
         {total === null && <p>{!queues && !error && !briefing.error ? "Checking your review queues and daily briefing." : "Some review counts are unavailable."}</p>}
         <div className="ov-actions">
           {data && <button type="button" className="btn primary" onClick={review.onClick}>{review.label} <ArrowRight size={17}/></button>}
@@ -129,16 +131,57 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
       <section className={`ov-card ${styles.support}`} aria-label="Support and case desk">
         {queues ? <>
           <span><Ticket size={18}/><b>{queues.tickets}</b> open support {queues.tickets === 1 ? "ticket" : "tickets"}</span>
-          <span><Users size={18}/><b>{queues.unassigned}</b> unassigned {queues.unassigned === 1 ? "case" : "cases"}</span>
+          <button type="button" className={styles.link} onClick={()=>briefing.showQueue("Unassigned")}><Users size={18}/><b>{queues.unassigned}</b> unassigned {queues.unassigned === 1 ? "case" : "cases"}</button>
         </> : <p>Case totals unavailable. Refresh the daily briefing.</p>}
-        <button type="button" className={styles.link} onClick={()=>navigate("admin-security")}>Open case desk <ArrowRight size={16}/></button>
+        <button type="button" className={styles.link} onClick={()=>navigate("admin-security")}>Case assignments <ArrowRight size={16}/></button>
       </section>
       <div className={styles.heading}>
         <h3>Platform control center</h3>
         <span className="ov-kicker">{adminAccess ? "Primary administrator" : "Authorized administrator"}</span>
       </div>
       <DailyBriefing accountId={accountId} briefing={briefing} navigate={navigate}/>
-    <div className="dash-grid dash-grid--wide">
+    <DashboardPanel title="Administration workflow" className={styles.workflow}>
+        <DashboardWorkflow steps={[
+          {
+            id:"requests",title:"Staff access",
+            description:adminAccess?"Instructor and administrator applications.":"Instructor applications only.",
+            context:approvals?.hasMore?"More accounts to check in Staff Approvals":approvals?`${approvals.requests.length} pending`:"Approvals unavailable",
+            attention:awaitingReview,
+            actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
+          },
+          {
+            id:"accounts",title:"Account permissions",
+            description:"Find an account by email and review its role.",
+            context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
+            actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
+          },
+          {
+            id:"services",title:"Integrations",
+            description:"Review account storage, email and AI configuration.",
+            context:`AI service · ${configStatus(services?.aiAgentConfigured)} · Sign-in · ${configStatus(services?.accountsConfigured)}`,
+            actionLabel:"Open integrations",onAction:()=>navigate("admin-integrations"),
+          },
+          {
+            id:"audit",title:"Permission activity",
+            description:"Check recent role, access and profile changes.",
+            context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
+            actionLabel:"View activity",onAction:()=>{
+              const activityPanel=document.getElementById("admin-permission-activity");
+              const history=activityPanel?.closest("details");
+              if (history) history.open=true;
+              activityPanel?.focus({preventScroll:true});
+              activityPanel?.scrollIntoView({behavior:"instant",block:"start"});
+            },
+          },
+          {
+            id:"preferences",title:"Workspace appearance",
+            description:"Choose your theme, text size and motion preferences.",
+            actionLabel:"Open settings",onAction:()=>navigate("settings"),
+          },
+        ]}/>
+    </DashboardPanel>
+    <details className={`ov-card ${styles.records}`}>
+      <summary>Account directory{directory ? " · " + directory.totalIndexed.toLocaleString("en-US") + " indexed" : " · unavailable"}</summary>
       <DashboardPanel title="Registered accounts" detail={directory ? directory.totalIndexed.toLocaleString("en-US")+" indexed accounts" : "Recently indexed accounts"}
         action={<button className="btn ghost small" type="button" onClick={()=>navigate("admin-users")}>Open manager <ArrowRight size={15}/></button>}>
         {!directory?<StudioError title="Account directory unavailable"
@@ -151,45 +194,9 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
           </div>)}</div>}
         <p className="dash-subtext">Older accounts may be missing from this list. Search by exact email in User Management.</p>
       </DashboardPanel>
-      <DashboardPanel title="Administration workflow">
-        <DashboardWorkflow steps={[
-          {
-            id:"requests",title:"Review staff access requests",
-            description:adminAccess?"Instructor and administrator applications.":"Instructor applications only.",
-            context:approvals?.hasMore?"More accounts to check in Staff Approvals":approvals?`${approvals.requests.length} pending`:"Approvals unavailable",
-            attention:awaitingReview,
-            actionLabel:"Review requests",onAction:()=>navigate("admin-approvals"),
-          },
-          {
-            id:"accounts",title:"Manage account permissions",
-            description:"Find an account by email and review its role.",
-            context:adminAccess?"Primary admin privileges available":"Administrator grants require primary approval",
-            actionLabel:"Manage accounts",onAction:()=>navigate("admin-users"),
-          },
-          {
-            id:"services",title:"Check integrations",
-            description:"Review account storage, email and AI configuration.",
-            context:`AI service · ${configStatus(services?.aiAgentConfigured)} · Sign-in · ${configStatus(services?.accountsConfigured)}`,
-            actionLabel:"Open integrations",onAction:()=>navigate("admin-integrations"),
-          },
-          {
-            id:"audit",title:"Inspect permission activity",
-            description:"Check recent role, access and profile changes.",
-            context:activity?`${activity.events.length} recent event${activity.events.length===1?"":"s"} in the indexed sample`:"Recent activity not available",
-            actionLabel:"View activity",onAction:()=>{
-              const activityPanel=document.getElementById("admin-permission-activity");
-              activityPanel?.focus({preventScroll:true});
-              activityPanel?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
-            },
-          },
-          {
-            id:"preferences",title:"Adjust workspace appearance",
-            description:"Choose your theme, text size and motion preferences.",
-            actionLabel:"Open settings",onAction:()=>navigate("settings"),
-          },
-        ]}/>
-      </DashboardPanel>
-    </div>
+    </details>
+    <details className={`ov-card ${styles.records}`}>
+    <summary>Staff access requests{approvals ? " · " + approvals.requests.length + (approvals.hasMore ? "+" : "") + " pending" : " · unavailable"}</summary>
     <DashboardPanel title="Staff access requests" detail={adminAccess?"Instructor and administrator requests":"Instructor requests"}
       action={<button type="button" className="btn ghost small"
         onClick={()=>navigate("admin-approvals")}>Open approvals <ArrowRight size={15}/></button>}>
@@ -207,6 +214,9 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
           : "No staff requests are waiting for your approval."}</p>}
       <p className="dash-subtext">Approval is never automatic. Only the primary administrator can approve new admins.</p>
     </DashboardPanel>
+    </details>
+    <details className={`ov-card ${styles.records}`}>
+    <summary>Permission history{activity ? " · " + activity.events.length + " recent changes" : " · unavailable"}</summary>
     <div id="admin-permission-activity" className="dash-scroll-anchor" tabIndex={-1} role="region" aria-label="Recent permission changes">
     <DashboardPanel title="Recent permission changes"
       detail="Changes to recently indexed accounts"
@@ -229,6 +239,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
         {activity?.hasMore?" " + "Older indexed accounts may contain additional changes.":""}</p>
     </DashboardPanel>
     </div>
+    </details>
     </>}
   </div></Overview>;
 }

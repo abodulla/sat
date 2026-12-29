@@ -9,15 +9,8 @@
     justify-content: space-between;
     gap: 10px;
   }
-  & h2 {
-    font-size: clamp(1.7rem, 3.8cqi, 2.65rem);
-    line-height: 1.16;
-    letter-spacing: -0.045em;
-    margin: 0;
-    font-weight: 760;
-    color: var(--ov-ink);
-  }
   & .family-overview-metrics {
+    position: relative;
     min-width: 0;
     max-width: 100%;
   }
@@ -29,9 +22,27 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  & .family-avatar {
+    pointer-events: none;
+    position: absolute;
+    left: 10px;
+    border-radius: 50%;
+    background: #046e88;
+    display: grid;
+    place-content: center;
+    font-size: 0.8rem;
+    font-weight: 650;
+    color: white;
+    width: 28px;
+    height: 28px;
+  }
+  & .family-overview-metrics .family-avatar + select {
+    padding-inline-start: 46px;
+  }
   & .family-overview-metrics select {
     display: block;
-    width: min(15rem, 38cqi);
+    cursor: pointer;
+    width: min(13rem, 38cqi);
     min-width: 0;
     max-width: 100%;
     text-overflow: ellipsis;
@@ -59,7 +70,7 @@
     flex: none;
   }
   & .family-banner .ov-art {
-    width: 65%;
+    width: 50%;
     object-fit: contain;
     object-position: right bottom;
   }
@@ -73,11 +84,10 @@
     margin-top: 9px;
   }
   & .family-banner .ov-kicker {
-    font-size: 1rem;
-    font-weight: 640;
-    letter-spacing: -0.01em;
-    text-transform: none;
-    color: var(--ov-ink);
+    font-size: 0.75rem;
+    font-weight: 720;
+    letter-spacing: 0.015em;
+    color: var(--ov-accent);
   }
   & .family-total {
     display: flex;
@@ -89,7 +99,7 @@
     margin: 11px 0;
   }
   & .family-total strong {
-    font-size: clamp(2.7rem, 5.5cqi, 4.3rem);
+    font-size: clamp(2.25rem, 3.7cqi, 2.5rem);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     color: var(--ov-ink);
@@ -101,7 +111,7 @@
     align-items: center;
     font-size: 0.8rem;
     font-weight: 680;
-    border-radius: 20px;
+    border-radius: 7px;
     color: #006649;
     background: #d6f6e6;
     padding: 6px 10px;
@@ -131,32 +141,51 @@
     color: var(--ov-ink);
   }
   & .family-banner button {
-    margin-top: 0;
+    margin-top: 5px;
   }
   & .family-subjects,
   & .family-panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 16px;
   }
   & .ov-card.family-subject {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(60px, 29%) minmax(0, 1fr);
+    gap: clamp(10px, 2cqi, 20px);
     align-items: center;
-    padding: 0;
-    overflow: hidden;
+    --section-fill: #11b59b;
+    --section-icon: #007962;
+    --section-bg: #ddf8f4;
+    &[data-section="rw"] {
+      --section-fill: #9873fa;
+      --section-icon: #7646d2;
+      --section-bg: #ede8ff;
+    }
   }
-  & .family-subject img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    min-height: 84px;
-    aspect-ratio: 2.25;
-    object-fit: cover;
-    object-position: center;
+  & .family-subject > span {
+    display: grid;
+    place-items: center;
+    height: clamp(66px, 9cqi, 90px);
+    background: var(--section-bg);
+    border-radius: 10px;
+    color: var(--section-icon);
   }
-  & .family-subject div {
-    padding: 12px clamp(12px, 1.9cqi, 22px);
-    min-width: 0;
+  & .family-subject svg {
+    width: clamp(32px, 5cqi, 52px);
+    height: auto;
+  }
+  & .family-subject [role="meter"] {
+    margin-top: 10px;
+    height: 8px;
+    border-radius: 8px;
+    background: var(--ov-line);
+    & span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--section-fill);
+      transform-origin: left center;
+    }
   }
   & .family-subject h3 {
     font-size: clamp(0.93rem, 1.6cqi, 1.16rem);
@@ -169,12 +198,12 @@
   }
   & .family-subject strong {
     color: var(--ov-ink);
-    font-size: clamp(1.6rem, 3.1cqi, 2.35rem);
+    font-size: 1.6rem;
     letter-spacing: -0.045em;
     line-height: 1.05;
   }
-  & .family-note {
-    background: var(--ov-soft);
+  & .ov-card.family-note {
+    background: var(--ov-sky);
     box-shadow: none;
   }
   & .family-note blockquote {
@@ -192,6 +221,7 @@
     content: "”";
   }
   & .family-note summary,
+  & .family-practice summary,
   & .family-insight > summary {
     cursor: pointer;
     color: var(--ov-accent);
@@ -202,16 +232,18 @@
   & .family-note textarea {
     max-width: 100%;
   }
-  & .family-agenda {
-    padding: 10px 10px 0 0;
-    background: transparent;
-    box-shadow: none;
-    border: 0;
+  & .family-agenda header {
+    gap: 4px;
+  }
+  & .family-agenda header .btn.ghost {
+    padding: 0;
+    min-height: 32px;
+    font-size: 0.92rem;
   }
   & .family-timeline {
-    max-height: 19rem;
+    max-height: 13rem;
     overflow: auto;
-    margin-block: 8px;
+    margin-top: 8px;
   }
   & .family-timeline button {
     display: grid;
@@ -219,11 +251,12 @@
     align-items: center;
     width: 100%;
     text-align: left;
-    padding: 6px 3px;
+    padding: 10px 0;
+    min-height: 66px;
     gap: 10px;
     background: none;
     border: 0;
-    border-bottom: 1px solid var(--ov-line);
+
     color: var(--ov-ink);
     cursor: pointer;
     overflow-wrap: anywhere;
@@ -233,18 +266,12 @@
     background: var(--ov-soft);
     outline-offset: -2px;
   }
-  & .family-timeline button:nth-child(3n + 2) .family-event-icon {
-    background: #6936c6;
-  }
-  & .family-timeline button:nth-child(3n + 3) .family-event-icon {
-    background: #007858;
-  }
   & .family-event-icon {
     display: grid;
     place-items: center;
-    background: #0755eb;
-    color: white;
-    border-radius: 50%;
+    background: var(--ov-soft);
+    color: var(--ov-accent);
+    border-radius: 9px;
     width: 36px;
     height: 36px;
   }
@@ -274,8 +301,9 @@
     color: var(--ov-accent);
     border: 0;
   }
-  & .family-status {
+  & .ov-card.family-status {
     display: grid;
+    min-height: 70px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     padding: 8px clamp(12px, 2cqi, 24px);
@@ -326,9 +354,46 @@
   & .family-status section:has(button):hover h3 {
     color: var(--ov-accent);
   }
-  & .family-secondary h3 {
-    margin-right: auto;
-    font-size: 1.07rem;
+  & .ov-card.family-practice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    align-items: center;
+    & h3 {
+      font-size: 1.05rem;
+    }
+    & p {
+      margin: 0;
+    }
+  }
+  & .family-practice summary {
+    font-size: 0.9rem;
+  }
+  & .family-insight.card {
+    padding: 0 12px;
+  }
+  & .family-insight[open] {
+    padding-bottom: 16px;
+  }
+  @container overview (min-width: 840px) {
+    & .family-panels {
+      min-height: 280px;
+    }
+    & .family-status section {
+      justify-content: center;
+    }
+    & .family-status section button {
+      margin: 0;
+    }
+    & .family-status section div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 10px;
+    }
+    & .family-status section p {
+      font-size: 0.94rem;
+    }
   }
   @container overview (max-width: 630px) {
     & .family-banner :is(.ov-copy, .ov-art) {
@@ -340,7 +405,7 @@
     }
     & .family-subjects,
     & .family-panels,
-    & .family-status {
+    & .ov-card.family-status {
       grid-template-columns: minmax(0, 1fr);
       gap: 14px;
     }
@@ -349,11 +414,14 @@
       border-top: 1px solid var(--ov-line);
       padding: 14px 0 0;
     }
-    & .family-overview-metrics select {
-      width: min(100%, 18rem);
+    & .family-overview-metrics {
+      width: 100%;
     }
-    & .family-agenda {
-      padding: 0;
+    & .family-overview-metrics select {
+      width: 100%;
+    }
+    & .ov-card.family-subject {
+      padding: 12px;
     }
     & .family-timeline button {
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -366,4 +434,45 @@
 }
 .role-layout[data-workspace-theme="dark"] .family-home .family-banner .ov-art {
   content: url("/overview/parent-desk-dark.svg");
+}
+
+.role-layout[data-workspace-theme="dark"] .family-home {
+  & .family-change {
+    color: #7be9c7;
+    background: #0b443d;
+  }
+  & .family-change[data-direction="-1"] {
+    color: #ffd6b4;
+    background: #59320b;
+  }
+  & .ov-card.family-subject {
+    --section-icon: #63e7cf;
+    --section-bg: #0e403e;
+    &[data-section="rw"] {
+      --section-icon: #c8b7ff;
+      --section-bg: #302960;
+    }
+  }
+  & .family-event-icon[data-event="assignment"] {
+    background: #32285e;
+    color: #cfb9ff;
+  }
+  & .family-event-icon[data-event="meeting"] {
+    background: #0d4544;
+    color: #7be9c7;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .role-layout[data-appearance-motion="default"]
+    .family-subject
+    [role="meter"]
+    span {
+    animation: overview-section-score
+      calc(550ms * var(--appearance-speed-factor, 1)) var(--studio-ease) both;
+  }
+}
+@keyframes overview-section-score {
+  from {
+    transform: scaleX(0);
+  }
 }

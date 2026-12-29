@@ -4,6 +4,7 @@ import { centerOverview, upcomingSlot } from "../lib/domain/center-overview.ts";
 import type { CenterRoomSummary } from "../lib/domain/consent-summaries.ts";
 import { reviewQueues, unassignedCase, urgentReview } from "../lib/domain/admin-overview.ts";
 import { caseActions, dailyBriefing } from "../lib/domain/admin-briefing.ts";
+import { updateCases } from "../lib/domain/cases.ts";
 import { inspectRooms, takeRoomIntent } from "../features/center/room-intent.ts";
 
 const now = new Date(2026, 3, 3, 10).getTime();
@@ -99,4 +100,57 @@ test("Admin briefing separates urgent service alerts from unassigned cases", () 
   assert.deepEqual(briefing.items.filter(item => urgentReview(item,briefing.generatedAt)).map(item => item.id), ["service:storage"]);
   assert.equal(reviewQueues(briefing)?.unassigned,1);
   assert.equal(reviewQueues(briefing)?.urgent,1);
+});
+
+test("Branch rollups never infer unknown waiting counts or retain expired permissions", () => {
+  const rooms = [
+    { ...room("one", "east"), capacity: 10, vacancies: 6, waitlist: 2 },
+    { ...room("two", "east"), capacity: 5, expiresAt: now + hour },
+    { ...room("three", "west"), capacity: 12, vacancies: 8, waitlist: 7 },
+  ];
+  const links = [{ id: "owner", status: "approved", classrooms: rooms }];
+  const current = centerOverview(links, "east", now);
+  assert.deepEqual(current.seats, {
+    count: 2, used: 8, capacity: 15, waitlist: null, vacancies: null,
+  });
+  const after = centerOverview(links, "east", now + hour);
+  assert.deepEqual(after.seats, {
+    count: 1, used: 4, capacity: 10, waitlist: 2, vacancies: 6,
+  });
+  assert.deepEqual(after.sessions.map(event => event.roomId), ["one"]);
+  assert.equal(centerOverview(links, "", now + hour).seats?.waitlist, 9);
+  assert.equal(centerOverview([{ ...links[0], status: "revoked" }], "east", now).seats, null);
+});
+
+test("An overnight reservation occupies the first slot until its exact end", () => {
+  const midnight = new Date(2026, 3, 4).getTime();
+  const calendar = {
+    rooms: [{id:"room",name:"Room",location:"Main",capacity:6,equipment:"",accessible:true}],
+    bookings: [{id:"overnight",roomId:"room",start:midnight-hour,end:midnight+hour,seats:1}],
+  };
+  const continuing = upcomingSlot(calendar, "", midnight - 1, true);
+  assert.equal(continuing?.start, midnight);
+  assert.equal(continuing?.free, 0);
+  assert.equal(upcomingSlot(calendar, "", midnight + hour - 1, true)?.free, 1);
+  assert.equal(upcomingSlot(calendar, "", midnight, false), null);
+});
+
+test("Case assignment updates reviewer and unassigned totals only after an authorized claim", () => {
+  const id = "bb340991-7b2c-4217-a068-05d0d4b26299";
+  const at = new Date(now).toISOString();
+  const cases = updateCases([], {id:"author"}, {id, action:"open", kind:"relationship", summary:"Check this classroom request"}, at);
+  const reviewer = {id:"reviewer",role:"admin"};
+  const check = (rows: typeof cases) => reviewQueues(dailyBriefing(caseActions(rows, reviewer.id, new Map()), now));
+  const claim = {id, action:"claim", revision:1, reason:"Available for independent review"};
+  assert.equal(check(cases)?.unassigned, 1);
+  assert.throws(() => updateCases(cases, {id:"author",role:"admin"}, claim, at));
+  assert.throws(() => updateCases(cases, {id:"learner",role:"student"}, claim, at));
+  const assigned = updateCases(cases, reviewer, claim, at);
+  assert.equal(check(assigned)?.reviewer, "You");
+  assert.equal(check(assigned)?.unassigned, 0);
+  assert.throws(() => updateCases(assigned, reviewer, claim, at));
+  const released = updateCases(assigned, reviewer, {...claim, action:"release", revision:2, reason:"Another reviewer required"}, at);
+  assert.equal(check(released)?.unassigned, 1);
+  assert.equal(check(released)?.reviewer, "Unassigned");
+  assert.deepEqual(released[0].history.map(entry => entry.action), ["open", "claim", "release"]);
 });

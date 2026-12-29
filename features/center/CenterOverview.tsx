@@ -2,12 +2,11 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  CalendarDays,
   Check,
   DoorOpen,
   RefreshCcw,
   Users,
-  ListChecks,
+  MapPin,
 } from "lucide-react";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { Overview } from "@/features/dashboard/components/Overview";
@@ -100,6 +99,7 @@ export function CenterOverview({
     ? centerOverview(valid ? authorized : [], branch, now)
     : total;
   const { seats, classrooms, today, instructors } = filtered;
+  const shared = new Set(classrooms);
   // Read the time and rooms from one response. A background refresh with
   // unchanged availability must not reset the assistant or erase an edit.
   const fresh =
@@ -202,25 +202,31 @@ export function CenterOverview({
       }}
     >
       <div className={`dash-page center-workspace ov-stack ${styles.center}`}>
-        <div className={styles.title}>
+        <div className={`ov-title ${styles.title}`}>
           <h2>Learning center overview</h2>
-          <button
-            type="button"
-            className={styles.refresh}
-            disabled={loading}
-            onClick={reload}
-            aria-label="Refresh"
-          >
-            <RefreshCcw size={16} />
-            <span>Refresh</span>
-          </button>
+          {(branches.length > 0 || branch) && (
+            <label className={styles.filter}>
+              <span className="studio-sr">Filter by branch</span>
+              <select
+                aria-label="Filter by branch"
+                value={branch}
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="">All branches</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+                {!valid && <option value={branch}>No longer available</option>}
+              </select>
+            </label>
+          )}
         </div>
         <header className={`ov-banner ${styles.hero}`}>
           <div className={`ov-art ${styles.cairo}`} aria-hidden="true" />
           <div className={`ov-copy ${styles.copy}`}>
-            <span className="studio-sr">
-              {name || "Learning center"} · {date(now)}
-            </span>
+            <span className="ov-kicker">{name || "Learning center"}</span>
             {ready && (
               <div className={`role-operation-metrics ${styles.totals}`}>
                 <strong>
@@ -244,8 +250,17 @@ export function CenterOverview({
                 className="btn primary"
                 onClick={openCalendar}
               >
-                <CalendarDays size={17} /> Open schedule{" "}
-                <ArrowRight size={17} />
+                Open schedule <ArrowRight size={17} />
+              </button>
+              <button
+                type="button"
+                className={styles.refresh}
+                disabled={loading}
+                onClick={reload}
+                aria-label="Refresh"
+                title="Refresh"
+              >
+                <RefreshCcw size={16} />
               </button>
             </div>
           </div>
@@ -326,13 +341,12 @@ export function CenterOverview({
                             <ArrowRight size={19} />
                           )}
                         </strong>
-                        {capacity ? (
+                        {capacity && capacity.capacity > 0 ? (
                           <>
-                            <span>
-                              {capacity.used} of {capacity.capacity} seats
-                              filled
-                            </span>
                             <span className={styles.meter}>
+                              <span>
+                                {capacity.used} / {capacity.capacity} seats
+                              </span>
                               <meter
                                 min={0}
                                 max={capacity.capacity}
@@ -355,9 +369,11 @@ export function CenterOverview({
                           </>
                         ) : (
                           <span>
-                            {summary.classrooms.length
-                              ? "Enrollment access required"
-                              : "No shared classes"}
+                            {capacity
+                              ? "Capacity unavailable"
+                              : summary.classrooms.length
+                                ? "Enrollment access required"
+                                : "No shared classes"}
                           </span>
                         )}
                       </button>
@@ -385,25 +401,11 @@ export function CenterOverview({
                     </p>
                   )}
                 </div>
-                {(branches.length > 0 || branch) && (
-                  <label className={styles.filter}>
-                    <span className="studio-sr">Filter by branch</span>
-                    <select
-                      aria-label="Filter by branch"
-                      value={branch}
-                      onChange={(e) => choose(e.target.value)}
-                    >
-                      <option value="">All shared branches</option>
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                      {!valid && (
-                        <option value={branch}>No longer available</option>
-                      )}
-                    </select>
-                  </label>
+                {current && (
+                  <span className={styles.location}>
+                    <MapPin size={16} aria-hidden />
+                    {current.name}
+                  </span>
                 )}
               </div>
               {valid && (
@@ -439,14 +441,7 @@ export function CenterOverview({
                       </button>
                     </p>
                   )}
-                  <div className={styles.heading}>
-                    {slot && slot.count > 0 && (
-                      <span>
-                        {slot.free} of {slot.count}{" "}
-                        {slot.count === 1 ? "room" : "rooms"} unbooked ·{" "}
-                        {interval}
-                      </span>
-                    )}
+                  {!slot?.count && (
                     <button
                       type="button"
                       className={styles.link}
@@ -454,7 +449,7 @@ export function CenterOverview({
                     >
                       <DoorOpen size={16} /> Check rooms
                     </button>
-                  </div>
+                  )}
                 </>
               )}
             </section>
@@ -463,7 +458,8 @@ export function CenterOverview({
                 <section className={`ov-card ${styles.waitlist}`}>
                   <div>
                     <h3>
-                      <ListChecks aria-hidden size={20} /> Waitlist
+                      <Users aria-hidden size={20} />
+                      Waitlist
                       {seats?.waitlist != null && " · " + seats.waitlist}
                     </h3>
                     <p>
@@ -475,7 +471,7 @@ export function CenterOverview({
                           seats.count +
                           " of " +
                           classrooms.length +
-                          " classes with enrollment access."
+                          " classes with enrollment access"
                         : "Seat details require shared classes with enrollment access."}
                     </p>
                   </div>
@@ -488,48 +484,60 @@ export function CenterOverview({
                     <ArrowRight size={16} />
                   </button>
                 </section>
-                <section className={`ov-card ${styles.timetable}`}>
-                  <div className={styles.heading}>
-                    <h3>Today’s timetable</h3>
-                    <button
-                      type="button"
-                      className={styles.link}
-                      onClick={openCalendar}
-                    >
-                      Full calendar <ArrowRight size={15} />
-                    </button>
+                {horizon && (
+                  <p>
+                    {events.length} events starting in the next {horizon} days
+                  </p>
+                )}
+                <details className={`ov-card ${styles.agenda}`}>
+                  <summary>Today’s classes · {today.length}</summary>
+                  <div className={styles.timetable}>
+                    <div className={styles.heading}>
+                      <h3>{date(now)}</h3>
+                      <button
+                        type="button"
+                        className={styles.link}
+                        onClick={openCalendar}
+                      >
+                        Full calendar <ArrowRight size={15} />
+                      </button>
+                    </div>
+                    {today.length ? (
+                      <ol>
+                        {today.map((e) => (
+                          <li key={e.roomId + ":" + e.id}>
+                            <time dateTime={e.startsAt}>
+                              {time(e.startsAt)}
+                            </time>
+                            <div>
+                              <strong>
+                                {e.roomName}
+                                {e.title !== e.roomName && " · " + e.title}
+                              </strong>
+                              <p>
+                                {e.instructorName}
+                                {e.venue && " · " + e.venue}
+                              </p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p>No shared lessons or exams scheduled for today.</p>
+                    )}
                   </div>
-                  {horizon && (
-                    <p>
-                      {events.length} events starting in the next {horizon} days
-                    </p>
-                  )}
-                  {today.length ? (
-                    <ol>
-                      {today.map((e) => (
-                        <li key={e.roomId + ":" + e.id}>
-                          <time dateTime={e.startsAt}>{time(e.startsAt)}</time>
-                          <div>
-                            <strong>
-                              {e.roomName}
-                              {e.title !== e.roomName && " · " + e.title}
-                            </strong>
-                            <p>
-                              {e.instructorName}
-                              {e.venue && " · " + e.venue}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p>No shared lessons or exams scheduled for today.</p>
-                  )}
-                </section>
+                </details>
                 <CenterAlerts
                   key={version}
                   accountId={accountId}
-                  links={links}
+                  links={authorized
+                    .filter((link) => link.status === "approved")
+                    .map((link) => ({
+                      ...link,
+                      classrooms: link.classrooms?.filter((room) =>
+                        shared.has(room),
+                      ),
+                    }))}
                   overview
                   branch={branch}
                 />

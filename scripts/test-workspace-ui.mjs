@@ -229,6 +229,10 @@ export async function testScoreChart(page) {
     assert.ok((await saved).ok());
     await page.locator('.role-student[data-page="history"]').waitFor();
     await page.goto("/");
+    const preview = page.locator(".study-trend");
+    await preview.waitFor();
+    assert.match(await preview.getAttribute("aria-label"), mode === "ai" ? /1230/ : /1230.*1280/);
+    await page.locator(".student-insights > summary").press("Enter");
     const chart = page.locator(".score-chart");
     await chart.waitFor();
     const label = await chart.getByRole("img").getAttribute("aria-label");

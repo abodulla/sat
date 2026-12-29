@@ -392,13 +392,13 @@ export async function runSatBrowserAcceptance({
     const admin = await openAccount(adminCookie,"admin");
     const parent = await openAccount(parentCookie,"parent");
     const center = await openAccount(centerCookie,"center");
-    await student.getByRole("heading",{name:"Your SAT Journey",exact:true}).waitFor();
+    await student.getByRole("heading",{name:"Student overview",exact:true}).waitFor();
     await teacher.locator(".teaching-banner").waitFor();
     await admin.getByRole("heading",{name:"Platform control center"}).waitFor();
     await student.getByRole("heading",{name:"Your next focus"}).waitFor();
     assert.equal(await student.getByRole("heading",{name:"Your SAT workflow"}).count(),0,
       "The redundant numbered student workflow card should stay removed.");
-    await teacher.getByRole("heading",{name:"Teaching overview"}).waitFor();
+    await teacher.getByRole("heading",{name:"Instructor overview"}).waitFor();
     if (process.env.SAT_TEST_ARTIFACT_DIR)
       await teacher.screenshot({path: join(process.env.SAT_TEST_ARTIFACT_DIR, "teaching-overview.png")});
     await admin.getByRole("heading",{name:"Administration workflow"}).waitFor();

@@ -754,7 +754,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           url: "**/api/dashboard/instructor-review",
           loading: "Loading classroom overview",
           error: "Classroom overview unavailable",
-          content: ".dash-stats, .instructor-overview-v4 .role-start",
+          content: ".teaching-day, .instructor-overview-v4 .role-start",
         },
         parent: {
           url: "**/api/consent-links?kind=parent",
@@ -1458,7 +1458,8 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await page.unroute(questionRequest);
         }
         await openFromSearch("Overview");
-        await main.getByRole("button", { name: "View suggested session" }).click();
+        await main.getByRole("button", { name: /^(Suggested session|\d+ of \d+ done)$/ })
+          .and(main.getByTitle("View suggested session", { exact: true })).click();
         await main.getByRole("heading", { name: /^Your (?:starter|personalized) 60-minute plan$/ }).waitFor();
         await main.getByRole("button", { name: "Add to checklist" }).first().waitFor();
         await openFromSearch("Score Progress");
@@ -1841,7 +1842,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         assert.equal(await selector.inputValue(), ids[1]);
         assert.equal(await selector.locator("option:checked").innerText(), "Second learner");
         await main.getByRole("region",{name:"Weekly practice summary"}).getByText("Weekly practice for Second learner",{exact:true}).waitFor();
-        await main.getByRole("button", { name: "Progress overview" }).click();
+        await main.getByRole("button", { name: "View progress" }).click();
         await main.getByText("1400", { exact: true }).waitFor();
         assert.equal(await selector.inputValue(), ids[1]);
         assert.match(await selector.locator("option:checked").innerText(), /browser-learner-1@example\.test/);

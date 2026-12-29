@@ -1,68 +1,51 @@
 .role-layout[data-page="dashboard"] .teaching-home {
-  & .teaching-title,
-  & .teaching-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  & .teaching-title h2 {
-    font-size: clamp(1.7rem, 3.8cqi, 2.65rem);
-    margin: 0;
-    letter-spacing: -0.045em;
-    line-height: 1.16;
-    color: var(--ov-ink);
-    font-weight: 760;
-  }
   & .teaching-title button {
     border: 1px solid var(--ov-line);
     background: var(--ov-paper);
     color: var(--ov-ink);
-    padding: 10px 17px;
+    min-height: 42px;
+    padding: 9px 14px;
+    font-size: 0.94rem;
   }
-  & .teaching-title button svg {
-    color: var(--ov-accent);
-  }
-  & .teaching-title button:hover {
+  & .teaching-title button:hover,
+  & .teaching-library:hover,
+  & .teaching-session:hover,
+  & .instructor-feedback-panel .teaching-inline:hover {
     border-color: var(--ov-accent);
   }
   & .teaching-next .ov-art {
-    width: 55%;
-    object-fit: contain;
-    object-position: bottom right;
+    width: 53%;
   }
   & .teaching-next .ov-copy {
-    width: 48%;
+    width: 46%;
   }
-  & .teaching-next .teaching-time {
+  & .teaching-time {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
-    font-size: 0.89rem;
-    line-height: 1.45;
-    font-weight: 600;
-    color: var(--ov-ink);
-  }
-  & .teaching-time span {
-    color: var(--ov-accent);
+    gap: 10px;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    text-transform: uppercase;
     font-weight: 720;
-    margin-right: 8px;
-  }
-  & .teaching-time svg {
     color: var(--ov-accent);
   }
   & .teaching-next h3 {
-    font-size: clamp(1.75rem, 3.8cqi, 2.9rem);
-    line-height: 1.13;
-    margin: 7px 0 4px;
+    font-size: clamp(1.7rem, 3.3cqi, 2.1rem);
+    line-height: 1.16;
+    margin: 10px 0 8px;
     letter-spacing: -0.045em;
   }
   & .teaching-next p {
-    margin: 5px 0;
+    margin: 0;
     color: var(--ov-muted);
-    font-size: 0.94rem;
+    font-size: 0.97rem;
+  }
+  & .teaching-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: center;
   }
   & .teaching-next .btn.teaching-lesson {
     background: transparent;
@@ -71,53 +54,53 @@
     padding-inline: 9px;
   }
   & .teaching-next .btn.teaching-lesson:hover,
-  & .teaching-inline:hover {
+  & .teaching-inline:hover,
+  & .teaching-details summary:hover {
     text-decoration: underline;
   }
   & .teaching-accuracy {
     display: flex;
     flex-wrap: wrap;
-    gap: 5px 12px;
+    gap: 6px;
     align-items: center;
-    font-size: 0.89rem;
+    color: var(--ov-muted);
+    font-size: 0.94rem;
     font-weight: 500;
   }
-  & .teaching-accuracy strong {
-    font-size: 1.4rem;
-    letter-spacing: -0.035em;
+  & .teaching-meta .teaching-accuracy::before {
+    content: "·";
   }
-  & .teaching-accuracy small {
-    font-size: 0.77rem;
-  }
-  & .teaching-next .teaching-accuracy {
-    margin-top: 6px;
-    color: var(--ov-ink);
-  }
-  & .teaching-next .teaching-accuracy strong {
-    font-size: 1.65rem;
+  & .teaching-meta .teaching-accuracy strong {
+    font-weight: inherit;
   }
   & .teaching-day {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(210px, 1fr);
-    gap: clamp(16px, 2.5cqi, 32px);
-    margin-block: 10px;
+    grid-template-columns: minmax(0, 1fr) minmax(248px, 33%);
+    gap: 20px;
   }
   & .teaching-day > section {
     min-width: 0;
   }
-  & .teaching-day h3,
-  & .teaching-banner h3 {
+  & .teaching-day h3 {
     font-weight: 730;
-    font-size: clamp(1.18rem, 2.1cqi, 1.5rem);
+    font-size: clamp(1.18rem, 2.1cqi, 1.38rem);
     letter-spacing: -0.035em;
-    line-height: 1.21;
-    margin: 0 0 16px;
+    line-height: 1.3;
+    margin: 0;
     color: var(--ov-ink);
+  }
+  & .teaching-later header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
   }
   & .teaching-sessions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(12px, 1.6cqi, 20px);
+    gap: 16px;
     max-height: 44rem;
     overflow: auto;
   }
@@ -126,20 +109,20 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #fff;
-    color: #11264a;
-    border: 1px solid #d8e0ed;
+    background: var(--ov-paper);
+    color: var(--ov-ink);
+    border: 1px solid var(--ov-line);
     border-radius: var(--ov-radius);
     min-width: 0;
   }
   & .teaching-session img {
     display: block;
     width: 100%;
-    aspect-ratio: 2.35;
+    height: clamp(88px, 14cqi, 136px);
     object-fit: cover;
   }
   & .teaching-session > div {
-    padding: 12px clamp(12px, 1.5cqi, 20px);
+    padding: 10px clamp(12px, 1.8cqi, 18px);
   }
   & .teaching-session h4 {
     display: flex;
@@ -147,16 +130,16 @@
     justify-content: space-between;
     gap: 8px;
     margin: 0;
-    color: #122341;
-    font-size: clamp(0.98rem, 1.65cqi, 1.2rem);
+    color: var(--ov-ink);
+    font-size: clamp(1rem, 2cqi, 1.25rem);
     line-height: 1.3;
     letter-spacing: -0.03em;
   }
   & .teaching-session p {
-    font-size: 0.82rem;
-    color: #50617d;
-    line-height: 1.55;
-    margin: 3px 0;
+    font-size: 0.88rem;
+    color: var(--ov-muted);
+    line-height: 1.5;
+    margin: 4px 0;
   }
   & .teaching-session button,
   & .instructor-review-button {
@@ -165,9 +148,10 @@
     background: none;
     border: none;
     padding: 0;
+    flex: none;
     min-width: 32px;
-    min-height: 36px;
-    color: #2554c7;
+    min-height: 32px;
+    color: var(--ov-accent);
     cursor: pointer;
   }
   & :is(.teaching-session button, .instructor-review-button)::after {
@@ -175,124 +159,160 @@
     position: absolute;
     inset: 0;
   }
-  & .teaching-session:focus-within {
-    outline: 3px solid #2362db;
+  & :is(.teaching-session, .instructor-feedback-row):focus-within {
+    outline: 3px solid var(--ov-accent);
     outline-offset: -3px;
   }
-  & .teaching-session:hover h4 {
-    color: #2357cb;
+  & .teaching-session:hover h4,
+  & .instructor-feedback-row:hover strong {
+    color: var(--ov-accent);
   }
   & .teaching-session .teaching-accuracy {
-    margin: auto clamp(12px, 1.5cqi, 20px) 0;
-    padding-inline: 0;
-    justify-content: space-between;
-    border-top: 1px solid #dbe2ef;
-    font-size: 0.79rem;
-    color: #415471;
+    margin: auto clamp(12px, 1.8cqi, 18px) 0;
+    padding: 14px 0;
+    border-top: 1px solid var(--ov-line);
   }
   & .teaching-session .teaching-accuracy strong {
-    color: #132442;
+    color: var(--ov-ink);
+    font-size: 1.65rem;
+    letter-spacing: -0.035em;
   }
   & .teaching-accuracy svg {
-    width: clamp(56px, 7cqi, 85px);
-    color: #079a89;
+    width: 100%;
+    color: #008778;
   }
   & .teaching-session:nth-child(even) .teaching-accuracy svg {
-    color: #7b51d2;
-  }
-  & .instructor-feedback-panel {
-    border-inline-start: 1px solid var(--ov-line);
-    padding-inline-start: clamp(16px, 2.5cqi, 32px);
+    color: #8953ef;
   }
   & .instructor-feedback-panel h4 {
-    font-size: 0.83rem;
+    font-size: 0.94rem;
     font-weight: 500;
-    line-height: 1.4;
+    line-height: 1.45;
     color: var(--ov-muted);
-    margin: 0 0 12px;
+    margin: 12px 0;
   }
   & .instructor-feedback-rows {
-    max-height: 38rem;
+    max-height: 22rem;
     overflow: auto;
+    border-block-start: 1px solid var(--ov-line);
   }
   & .instructor-feedback-row {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) 32px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
-    align-items: center;
     position: relative;
     overflow-wrap: anywhere;
-    padding: 14px 0;
+    padding: 24px 0;
     border-block-end: 1px solid var(--ov-line);
     border-top: 0;
   }
-  & .instructor-feedback-row__icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    color: var(--ov-accent);
-    background: var(--ov-soft);
-    display: grid;
-    place-items: center;
-  }
   & .instructor-feedback-row strong {
-    font-size: 0.94rem;
-    line-height: 1.3;
+    font-size: 1rem;
+    font-weight: 680;
+    line-height: 1.35;
+    color: var(--ov-ink);
   }
   & .instructor-feedback-row p {
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     margin: 0;
     color: var(--ov-muted);
   }
   & .instructor-review-button {
-    color: var(--ov-accent);
+    background: var(--ov-soft);
+    padding-inline: 5px;
+    border-radius: 7px;
+    font-weight: 700;
   }
-  & .instructor-feedback-row:focus-within {
-    outline: 2px solid var(--ov-accent);
-    outline-offset: -2px;
-  }
-  & .instructor-feedback-row:hover strong {
-    color: var(--ov-accent);
-  }
-  & .teaching-inline {
+  & .teaching-inline,
+  & .teaching-library {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     color: var(--ov-accent);
     border: 0;
     background: transparent;
-    min-height: 44px;
-    margin-top: 10px;
+    min-height: 36px;
     padding: 4px 0;
-    font-size: 0.9rem;
+    font-size: 0.94rem;
     font-weight: 660;
     cursor: pointer;
   }
+  & .teaching-library,
+  & .instructor-feedback-panel .teaching-inline {
+    border: 1px solid var(--ov-line);
+    margin-top: 16px;
+    width: 100%;
+    border-radius: var(--appearance-button-radius, 9px);
+    background: var(--ov-paper);
+    color: var(--ov-ink);
+    justify-content: center;
+    min-height: 44px;
+  }
+  & .teaching-library {
+    border-radius: var(--ov-radius);
+    min-height: clamp(60px, 9cqi, 92px);
+    padding: 12px 18px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  & .teaching-library > svg {
+    color: var(--ov-accent);
+    box-sizing: content-box;
+    padding: 9px;
+    border-radius: 9px;
+    background: var(--ov-soft);
+  }
+  & .teaching-library span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: var(--ov-accent);
+  }
+  & .teaching-guidance {
+    background: var(--ov-soft);
+    padding: 14px;
+    border-radius: 10px;
+    color: var(--ov-muted);
+    line-height: 1.5;
+    margin: 16px 0 0;
+    font-size: 0.9rem;
+  }
+  & .teaching-guidance strong {
+    display: block;
+    color: var(--ov-ink);
+    margin-bottom: 4px;
+  }
   & .teaching-banner {
-    isolation: auto;
-    overflow: visible;
-    padding: 20px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0;
     background: none;
     border-radius: 0;
-    border-block-start: 1px solid var(--ov-line);
     color: var(--ov-ink);
   }
   & .teaching-banner::before,
   & .teaching-banner::after {
     display: none;
   }
-  & .teaching-banner h3 {
-    margin: 0;
-  }
   & .teaching-banner p {
     color: var(--ov-muted);
-    font-size: 0.87rem;
-    margin: 6px 0 0;
+    font-size: 0.9rem;
+    margin: 0;
   }
   & .teaching-banner-quiet {
     background: var(--ov-paper);
     color: var(--ov-accent);
     border: 1px solid var(--ov-line);
+  }
+  & .teaching-details summary {
+    border-block-start: 1px solid var(--ov-line);
+    padding: 16px 0;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--ov-accent);
   }
   & .instructor-overview-work {
     display: block;
@@ -311,14 +331,12 @@
   & .instructor-toolkit-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   }
-  @container overview (max-width: 640px) {
+  @container overview (max-width: 760px) {
     & .teaching-day {
       grid-template-columns: minmax(0, 1fr);
     }
-    & .instructor-feedback-panel {
-      border: 0;
-      border-block-start: 1px solid var(--ov-line);
-      padding: 20px 0 0;
+    & .teaching-meta .teaching-accuracy::before {
+      content: none;
     }
   }
   @container overview (max-width:630px) {
@@ -329,8 +347,11 @@
       height: auto;
       aspect-ratio: 2.65;
     }
-    & .teaching-time svg {
-      display: none;
+    & .teaching-sessions {
+      gap: 10px;
+    }
+    & .instructor-feedback-row {
+      padding: 15px 0;
     }
   }
   @container overview (max-width:430px) {
@@ -340,11 +361,34 @@
     & .teaching-title button {
       padding-inline: 10px;
     }
+    & .teaching-library {
+      padding-inline: 10px;
+    }
+    & .teaching-library span {
+      font-size: 0;
+      gap: 0;
+    }
   }
 }
-.role-layout[data-workspace-theme="dark"]
-  .teaching-home
-  .teaching-next
-  .ov-art {
-  content: url("/overview/instructor-clocktower-dark.svg");
+.role-layout[data-workspace-theme="dark"] .teaching-home {
+  & .teaching-next .ov-art {
+    content: url("/overview/instructor-clocktower-dark.svg");
+  }
+  & .teaching-session .teaching-accuracy svg {
+    color: #59ddc6;
+  }
+  & .teaching-session:nth-child(even) .teaching-accuracy svg {
+    color: #beabff;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .role-layout[data-appearance-motion="default"] .teaching-accuracy svg {
+    animation: overview-trend calc(600ms * var(--appearance-speed-factor, 1))
+      var(--studio-ease) both;
+  }
+}
+@keyframes overview-trend {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
 }

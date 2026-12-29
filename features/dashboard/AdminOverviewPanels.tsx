@@ -99,9 +99,13 @@ export function QueueCards({
               {card.title}
               <ArrowRight size={19} />
             </strong>
-            <span>
-              <b>{card.count?.toLocaleString("en-US") ?? "—"}</b> open ·{" "}
-              {card.reviewer}
+            <span className={styles.ownership}>
+              <b>
+                {card.count === undefined
+                  ? "Unavailable"
+                  : card.count.toLocaleString("en-US") + " open"}
+              </b>
+              <span>{card.reviewer}</span>
             </span>
             <span className="studio-sr">
               {card.detail} · {card.action}
@@ -123,10 +127,18 @@ export function SignInTrend({
   const counts = days.map((day) => day.events["sign-in"]);
   const max = Math.max(1, ...counts);
   const points = counts.map((n, i) => [
-    4 + (392 * i) / Math.max(counts.length - 1, 1),
+    counts.length === 1 ? 200 : 4 + (392 * i) / (counts.length - 1),
     109 - (n / max) * 101,
   ]);
-  const line = points.map(([x, y]) => x + "," + y).join(" ");
+  // Horizontal tangents keep each segment between its two observed values.
+  const line = points
+    .map(([x, y], i) => {
+      if (!i) return `M${x} ${y}`;
+      const [px, py] = points[i - 1];
+      const mid = (px + x) / 2;
+      return `C${mid} ${py} ${mid} ${y} ${x} ${y}`;
+    })
+    .join(" ");
   const total = counts.reduce((a, b) => a + b, 0);
   const date = (day: string) =>
     new Date(day + "T00:00:00Z").toLocaleDateString("en-US", {
@@ -159,7 +171,7 @@ export function SignInTrend({
             <strong className={styles.total}>
               {total.toLocaleString("en-US")}
             </strong>{" "}
-            successful sign-ins
+            sign-ins · Unique users unavailable
           </p>
           <figure
             aria-label={`${total} successful sign-ins across ${days.length} days. Daily counts follow.`}
@@ -183,25 +195,25 @@ export function SignInTrend({
                 </linearGradient>
               </defs>
               {[8, 42, 76, 109].map((y) => (
-                <path
-                  key={y}
-                  d={`M4 ${y}H396`}
-                  stroke="var(--ov-line)"
-                  strokeDasharray="4 4"
-                />
+                <path key={y} d={`M4 ${y}H396`} stroke="var(--ov-line)" />
               ))}
-              <polygon
-                points={`4,109 ${line} 396,109`}
-                fill="url(#admin-signin-fill)"
-              />
-              <polyline
-                points={line}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.75"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
+              {points.length > 1 && (
+                <g key={period}>
+                  <path
+                    d={line + " L396 109 H4 Z"}
+                    fill="url(#admin-signin-fill)"
+                  />
+                  <path
+                    className={styles.line}
+                    d={line}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.75"
+                    pathLength={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              )}
               {points.map(([x, y], i) => (
                 <circle
                   key={days[i].date}
@@ -226,8 +238,7 @@ export function SignInTrend({
           <details className={styles.counts}>
             <summary>Daily counts</summary>
             <small>
-              UTC · Checked {displayDateTime(analytics.generatedAt)}. Unique
-              active users are unavailable.
+              UTC · Checked {displayDateTime(analytics.generatedAt)}
             </small>
             <dl>
               {days.map((day) => (
@@ -269,12 +280,6 @@ export function ServiceHealth({
           ? "Account storage connected"
           : "Account storage unavailable"}
       </p>
-      <small>
-        Storage checked {displayDateTime(services.checkedAt)} ·{" "}
-        {services.storageProvider === "local-file-dev"
-          ? "Local development"
-          : services.storageProvider}
-      </small>
       <dl>
         <div>
           <dt>
@@ -304,6 +309,13 @@ export function ServiceHealth({
       </dl>
       <details>
         <summary>Service observations and tools</summary>
+        <small>
+          Storage checked {displayDateTime(services.checkedAt)} ·{" "}
+          {services.storageProvider === "local-file-dev"
+            ? "Local development"
+            : services.storageProvider}
+        </small>
+
         <dl>
           {operations &&
             (["email", "ai"] as const).map((id) => {

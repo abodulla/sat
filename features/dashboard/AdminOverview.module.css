@@ -22,12 +22,6 @@
 .title {
   justify-content: space-between;
 }
-.admin .title h2 {
-  font-size: clamp(1.65rem, 3cqi, 2.2rem);
-  letter-spacing: -0.04em;
-  line-height: 1.16;
-  margin: 0;
-}
 .health {
   font-weight: 600;
   font-size: 0.87rem;
@@ -43,11 +37,11 @@
   border-radius: 50%;
   background: currentColor;
 }
-.admin header.hero {
-  padding: clamp(20px, 3.1cqi, 40px);
+.reviews {
+  margin-top: 0.6rem;
 }
 .admin header.hero .observatory {
-  width: 60%;
+  width: 59%;
   background: url(/overview/admin-observatory.svg) right bottom / contain
     no-repeat;
 }
@@ -55,10 +49,10 @@
   background-image: url(/overview/admin-observatory-dark.svg);
 }
 .admin header.hero .copy {
-  width: 46%;
+  width: 41%;
 }
 .reviews strong {
-  font-size: clamp(1.75rem, 3.45cqi, 2.75rem);
+  font-size: clamp(1.65rem, 3.4cqi, 2.15rem);
   font-weight: 760;
   letter-spacing: -0.047em;
   line-height: 1.15;
@@ -68,13 +62,12 @@
   margin: 0.6rem 0 0;
 }
 .urgent {
-  color: #76500c;
-  background: #ffe6a2;
-  border: 1px solid #eecf80;
-  border-radius: 100px;
+  color: #5c3800;
+  background: #ffd16b;
+  border-radius: 7px;
   font-size: 0.82rem;
   font-weight: 700;
-  padding: 0.35rem 0.7rem;
+  padding: 0.3rem 0.6rem;
 }
 .admin .refresh {
   display: grid;
@@ -125,7 +118,7 @@
 }
 .art {
   width: 100%;
-  aspect-ratio: 2.35;
+  height: clamp(76px, 10cqi, 100px);
   background:
     url(/overview/admin-approvals.svg) center / cover no-repeat,
     var(--ov-soft);
@@ -139,12 +132,12 @@
 .admin .queue {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.7rem;
   flex: 1;
   align-items: stretch;
   background: transparent;
   border: 0;
-  padding: 0.62rem clamp(0.7rem, 1.45cqi, 1.2rem);
+  padding: 0.65rem 0.95rem 1rem;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -183,9 +176,19 @@
   font-size: 0.86rem;
   line-height: 1.38;
 }
+.ownership {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
 .admin .queue b {
-  font-size: 1rem;
-  color: var(--ov-ink);
+  padding: 0.25rem 0.55rem;
+  background: var(--ov-soft);
+  border-radius: 6px;
+  color: var(--ov-accent);
 }
 .activity {
   display: flex;
@@ -196,7 +199,7 @@
 .activity::after {
   content: "";
   flex: 1 0 26%;
-  height: clamp(38px, 6cqi, 66px);
+  height: 2.25rem;
   background: url(/overview/admin-activity.svg) bottom right / contain no-repeat;
 }
 :global([data-workspace-theme="dark"]) .activity::after {
@@ -238,8 +241,7 @@
 }
 
 .admin section.support {
-  padding-block: 0.58rem;
-  background: var(--ov-soft);
+  padding-block: 0.35rem;
   font-size: 0.91rem;
 }
 .admin .support > span {
@@ -251,7 +253,8 @@
 }
 .panels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.48fr) minmax(17rem, 1fr);
+  align-items: start;
   gap: 1rem;
 }
 .panel .connection {
@@ -271,14 +274,29 @@
 .admin .panel .connection[data-connected="false"] {
   color: #7f3513;
 }
+:global([data-workspace-theme="dark"])
+  .admin
+  .panel
+  .connection[data-connected="true"] {
+  background: #0a403c;
+  color: #87efca;
+}
+:global([data-workspace-theme="dark"])
+  .admin
+  .panel
+  .connection[data-connected="false"] {
+  background: #4f2927;
+  color: #ffc9b5;
+}
 .admin .panels .panel {
-  padding: 13px 16px;
+  padding: 0.6rem 1rem;
+  min-height: 14.4rem;
+  align-content: space-between;
 }
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.22rem;
-  align-content: start;
+  gap: 0.12rem;
 }
 .heading,
 .support,
@@ -300,11 +318,10 @@
   font-size: 0.85rem;
   max-width: 100%;
   padding: 0.45rem;
-  min-height: 40px;
+  min-height: 34px;
 }
 .panel dl div {
-  padding-block: 0.45rem;
-  border-top: 1px solid var(--ov-line);
+  padding-block: 0.4rem;
 }
 .panel dd {
   text-align: right;
@@ -333,7 +350,7 @@
 
 .trend {
   width: 100%;
-  height: clamp(5rem, 10cqi, 8rem);
+  height: clamp(4.8rem, 8cqi, 6rem);
   color: var(--ov-accent);
   display: block;
 }
@@ -343,9 +360,61 @@
 .panel dd {
   line-height: 1.25;
 }
-@container overview (max-width:47rem) {
-  .admin :global(.dash-grid--wide) {
-    grid-template-columns: minmax(0, 1fr);
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-appearance-motion="default"]) .line {
+    stroke-dasharray: 1;
+    animation: drawTrend calc(550ms * var(--appearance-speed-factor, 1))
+      var(--studio-ease);
+  }
+}
+@keyframes drawTrend {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.admin .records {
+  padding-block: 0.65rem;
+}
+.records summary {
+  cursor: pointer;
+  min-height: 40px;
+  padding-block: 0.55rem;
+  font-weight: 650;
+}
+.admin .records :global(.dash-panel) {
+  padding-inline: 0;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+}
+.admin .workflow :global(.dash-workflow__step) {
+  padding-block: 0.7rem;
+}
+@container overview (min-width: 631px) {
+  .admin .workflow :global(.dash-workflow__step) {
+    grid-template-columns: 2.25rem minmax(0, 1fr) minmax(9rem, auto);
+  }
+  .admin .workflow :global(.dash-workflow__number) {
+    align-self: center;
+  }
+  .admin .workflow :global(.dash-workflow__action) {
+    grid-column: 3;
+    justify-self: stretch;
+  }
+  .admin .workflow :global(.dash-workflow__body) {
+    display: grid;
+    grid-template-columns: minmax(8rem, 0.6fr) 1fr;
+    gap: 0.1rem 1rem;
+    align-items: center;
+  }
+  .admin .workflow :global(.dash-workflow__body) strong {
+    grid-row: 1 / 3;
+  }
+  .admin .workflow :global(.dash-workflow__body) :is(p, span) {
+    margin: 0;
   }
 }
 @container overview (max-width:630px) {
@@ -355,6 +424,28 @@
   }
   .admin header.hero .copy {
     width: 100%;
+  }
+  .admin .cards article.card {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+  }
+  .art {
+    height: 100%;
+    grid-row: 1 / 3;
+  }
+  .admin .queue {
+    gap: 0.35rem;
+    padding: 0.65rem;
+  }
+  .admin .heading select {
+    min-height: 44px;
+  }
+  .admin .workflow :global(.dash-workflow__step) {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+  .admin .workflow :global(.dash-workflow__action) {
+    grid-column: 2;
+    justify-self: start;
   }
   .admin header.hero {
     padding: 18px;

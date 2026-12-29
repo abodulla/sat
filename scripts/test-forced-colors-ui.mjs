@@ -99,6 +99,7 @@ export async function testForcedPreview(page) {
 // recording at least two tests. A readable data table must remain available.
 export async function testForcedChart(page, sections = false) {
   await checkPalette(page);
+  if (!sections) await page.locator(".student-insights > summary").press("Enter");
   const chart = page.locator(sections ? ".analytics-trend" : ".score-chart");
   await chart.getByRole("img", { name: /score/i }).waitFor();
   const patterns = await chart.locator("g[data-series] polyline").evaluateAll(lines =>

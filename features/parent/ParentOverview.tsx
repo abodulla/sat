@@ -4,7 +4,8 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronRight,
-  MessageSquare,
+  BookOpen,
+  PencilRuler,
   ArrowUpRight,
   ClipboardCheck,
   FileText,
@@ -60,6 +61,13 @@ export function ParentOverview({
 }: Props) {
   const scope = familyOverviewScope(accountId, child);
   const labels = learnerLabels(connected);
+  const initials = (child?.name || child?.email || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
   const summary = learnerSummary(child);
   const { latest, target, change, activity, assignments, completed } = summary;
   const progressAction = {
@@ -164,14 +172,22 @@ export function ParentOverview({
   return (
     <Overview assistant={assistant}>
       <div className="family-workspace family-home ov-stack">
-        <header>
+        <header className="ov-title">
           <h2>Parent overview</h2>
           {!loading && !error && accountId && connected.length > 0 && (
             <div className="family-overview-metrics ov-actions">
               <label htmlFor="family-child-selection">
                 Choose a connected learner
               </label>
+              {initials && (
+                <span className="family-avatar" aria-hidden>
+                  {initials}
+                </span>
+              )}
               <select
+                title={
+                  labels[connected.findIndex((item) => item.id === child?.id)]
+                }
                 id="family-child-selection"
                 value={child?.id ?? ""}
                 onChange={(e) => select(e.target.value)}
@@ -230,14 +246,17 @@ export function ParentOverview({
                 />
                 <div className="ov-copy">
                   <span className="ov-kicker">
-                    {child ? "Latest recorded test" : "Family workspace"}
+                    {latest
+                      ? "Latest score · " + displayDate(latest.date)
+                      : child
+                        ? "Test scores"
+                        : "Family workspace"}
                   </span>
                   {!child && <h3>Learn together</h3>}
                   {latest ? (
                     <>
                       <div className="family-total">
-                        <strong>{latest.score}</strong>
-                        <span>/ 1600</span>
+                        <strong>{latest.score.toLocaleString("en-US")}</strong>
                         {change !== undefined && (
                           <span
                             className="family-change"
@@ -246,18 +265,21 @@ export function ParentOverview({
                             {change !== 0 && (
                               <ArrowUpRight size={15} aria-hidden />
                             )}
-                            {change > 0 ? "+" : ""}
-                            {change} vs previous
+                            {change === 0 ? "No change" : change + " pts"}
                           </span>
                         )}
                       </div>
                       <p>
-                        {target !== undefined && (
+                        {target !== undefined ? (
                           <>
-                            Goal <strong>{target}</strong> ·{" "}
+                            Target {target.toLocaleString("en-US")} ·{" "}
+                            {latest.score >= target
+                              ? "Goal reached"
+                              : target - latest.score + " points to go"}
                           </>
+                        ) : (
+                          "Total out of 1,600"
                         )}
-                        Recorded {displayDate(latest.date)}
                       </p>
                     </>
                   ) : (
@@ -305,15 +327,14 @@ export function ParentOverview({
                     navigate={navigate}
                   />
                   <section className="ov-card family-note">
-                    <h3>
-                      <MessageSquare size={18} /> Instructor note
-                    </h3>
+                    <h3>Instructor note</h3>
                     {summary.note ? (
                       <>
-                        <blockquote>{summary.note.summary}</blockquote>
                         <p>
-                          {summary.note.roomName} · {summary.note.title}
+                          <strong>{summary.note.roomName}</strong> ·{" "}
+                          {summary.note.title}
                         </p>
+                        <blockquote>{summary.note.summary}</blockquote>
                       </>
                     ) : (
                       <p>
@@ -416,7 +437,7 @@ export function ParentOverview({
                 </div>
                 {activity && (
                   <section
-                    className="ov-card"
+                    className="ov-card family-practice"
                     aria-label="Weekly practice summary"
                   >
                     <h3>Weekly practice for {child.name || "your learner"}</h3>
@@ -429,11 +450,14 @@ export function ParentOverview({
                         ? `${activity.sessions} ${activity.sessions === 1 ? "session" : "sessions"} · ${activity.questions} ${activity.questions === 1 ? "question" : "questions"} attempted · ${activity.minutes} min`
                         : "No practice sessions recorded in the last seven days."}
                     </p>
-                    <p>
-                      Total sessions {child.progress?.practiceSessions} · Open
-                      tasks {child.progress?.tasksOpen} · Completed exams{" "}
-                      {child.progress?.completedExams}
-                    </p>
+                    <details>
+                      <summary>All activity</summary>
+                      <p>
+                        Total sessions {child.progress?.practiceSessions} · Open
+                        tasks {child.progress?.tasksOpen} · Completed exams{" "}
+                        {child.progress?.completedExams}
+                      </p>
+                    </details>
                   </section>
                 )}
               </div>
@@ -441,7 +465,6 @@ export function ParentOverview({
           </>
         )}
         <div className="family-secondary ov-actions">
-          <h3>Your family overview</h3>
           <button
             type="button"
             className="btn ghost"
@@ -450,19 +473,6 @@ export function ParentOverview({
           >
             <RefreshCcw size={15} /> Refresh
           </button>
-          {child && (
-            <>
-              <div className="ov-actions">
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={progressAction.onClick}
-                >
-                  Progress overview <ArrowRight size={15} />
-                </button>
-              </div>
-            </>
-          )}
           {connected.length > 0 && (
             <button
               type="button"
@@ -521,13 +531,30 @@ function SectionResults({
   return (
     <div className="ov-grid family-subjects">
       {(["math", "rw"] as const).map((section) => (
-        <section key={section} className="ov-card family-subject">
-          <img src={"/overview/parent-" + section + ".svg"} alt="" />
+        <section
+          key={section}
+          className="ov-card family-subject"
+          data-section={section}
+        >
+          <span aria-hidden>
+            {section === "math" ? <PencilRuler /> : <BookOpen />}
+          </span>
           <div>
             <h3>{section === "math" ? "Math" : "Reading & Writing"}</h3>
             <p>
               <strong>{data[section]}</strong> / 800
             </p>
+            <div
+              role="meter"
+              aria-label={
+                section === "math" ? "Math score" : "Reading and Writing score"
+              }
+              aria-valuemin={0}
+              aria-valuemax={800}
+              aria-valuenow={data[section]}
+            >
+              <span style={{ width: (100 * data[section]) / 800 + "%" }} />
+            </div>
           </div>
         </section>
       ))}
@@ -564,8 +591,16 @@ function Agenda({
   return (
     <section className="ov-card family-agenda">
       <header>
-        <h3>This week</h3>
-        <small>Next seven days</small>
+        <h3 title="Next seven days">This week</h3>
+        {summary.dates && (
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => navigate("parent-calendar")}
+          >
+            Calendar <ArrowRight size={15} />
+          </button>
+        )}
       </header>
       {summary.meetings && loading && <p role="status">Checking meetings…</p>}
       {error && (
@@ -626,15 +661,6 @@ function Agenda({
           </button>
         ))}
       </div>
-      {summary.dates && (
-        <button
-          type="button"
-          className="btn ghost"
-          onClick={() => navigate("parent-calendar")}
-        >
-          Study calendar <ArrowRight size={15} />
-        </button>
-      )}
     </section>
   );
 }

@@ -173,6 +173,7 @@ export function WorkspaceSidebar({
               <button
                 type="button"
                 className="nav-group-label nav-group-toggle"
+                title={group.label}
                 aria-expanded={!closed}
                 aria-controls={regionId}
                 onClick={() => toggleGroup(group.label)}
@@ -190,6 +191,7 @@ export function WorkspaceSidebar({
                     type="button"
                     key={id}
                     className={`nav-btn ${page === id ? "active" : ""}`}
+                    title={label}
                     aria-current={page === id ? "page" : undefined}
                     onClick={() => openDestination(id)}
                   >
@@ -217,6 +219,7 @@ export function WorkspaceSidebar({
         <button
           type="button"
           className={`nav-btn workspace-help-link ${page === "help" ? "active" : ""}`}
+          title={HELP_NAVIGATION.label}
           aria-current={page === "help" ? "page" : undefined}
           onClick={() => openDestination("help")}
         >

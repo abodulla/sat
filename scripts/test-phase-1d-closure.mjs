@@ -426,7 +426,7 @@ async function alerts(f,p,peer,mode){
     await peer.goto("/?view=dashboard");
     await f.inspect(peer,"instructor",mode);
     assert.equal((await (await reviews).json()).awaitingFeedback,1);
-    await control(peer,"heading","Teaching overview").waitFor();
+    await control(peer,"heading","Instructor overview").waitFor();
     // Check "off" after the real submission has rendered, including when
     // the overview loads after the review data.
     await peer.locator(".instructor-feedback-row").getByText("Recovery classroom "+mode,{exact:true}).waitFor();

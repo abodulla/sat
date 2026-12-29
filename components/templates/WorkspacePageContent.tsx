@@ -182,7 +182,7 @@ export function WorkspacePageContent({
   return (
     <main id="workspace-main-content" aria-labelledby="workspace-page-title" className="content" tabIndex={-1}>
       <OverviewAI.Provider value={controller.workspaceExperience === "ai"}>
-      <DynamicPage active={dynamic} page={page} data={data} navigate={navigate} accountName={controller.accountName}>
+      <DynamicPage active={dynamic} page={page} data={data}>
       {accountRole === "student" && controller.examHistoryError && (
         <StudioError
           title="Some saved exam history could not be loaded"

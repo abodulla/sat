@@ -12,7 +12,6 @@ export function StudentResultsPanel({openClassroom}:{
 }){
   const {data,loading,error,refresh}=useDashboardResource(loadResults);
   return <DashboardPanel title="My grades & teacher feedback"
-    detail="Only your own submitted SAT classroom assessments"
     action={<button type="button" className="btn ghost small"
       onClick={refresh} disabled={loading}><RefreshCcw size={15}/> Refresh</button>}>
     {loading?<p className="dash-empty" role="status">Loading your graded assignments…</p>:
@@ -21,8 +20,8 @@ export function StudentResultsPanel({openClassroom}:{
         <p>After you complete a classroom quiz, your score and any teacher feedback will appear here.</p>
       </div>:<>
         <div className="dash-classroom-counts">
-          <span><strong>{data.count}</strong> Graded submissions</span>
-          <span><strong>{data.withFeedback}</strong> With teacher feedback</span>
+          <span><strong>{data.count}</strong> graded {data.count===1?"submission":"submissions"}</span>
+          <span><strong>{data.withFeedback}</strong> with teacher feedback</span>
         </div>
         <div className="dash-list">
           {data.results.slice(0,5).map(result=><div className="dash-list__row"

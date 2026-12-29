@@ -1,6 +1,7 @@
 "use client";
+import { OverviewSwitch, OverviewNotifications } from "@/features/dashboard/components/OverviewTools";
 import { RoleLayoutPicker } from "@/features/studio/RoleLayoutPicker";
-import { HybridBrand } from "@/components/atoms/HybridBrand";
+import { BrandMark, HybridBrand } from "@/components/atoms/HybridBrand";
 
 import {
   ArrowRight,
@@ -210,17 +211,24 @@ export function DynamicWorkspaceSidebar({
     );
   // Surface the most useful cross-section destinations on the overview
   // while keeping section navigation and role-specific labels intact.
-  if (page === "dashboard" && area === "study" && accountRole && accountRole !== "student") {
+  if (page === "dashboard" && area === "study" && accountRole) {
     const shortcuts: Record<typeof accountRole, Page[]> = {
+      student: ["insights", "plan", "calendar", "classrooms", "student-messages"],
       parent: ["parent-progress", "parent-assignments", "parent-calendar", "parent-notifications"],
       instructor: ["instructor-gradebook", "instructor-calendar", "instructor-analytics"],
       admin: ["admin-users", "admin-approvals", "admin-security", "admin-activity"],
       center: ["center-classrooms", "center-calendar", "center-reports", "center-performance"],
     };
-    for (const id of [...shortcuts[accountRole], "settings"]) {
+    for (const id of shortcuts[accountRole]) {
       const item = allowed.find(link => link.id === id);
       if (item && !links.includes(item)) links.push(item);
     }
+  }
+  if (page === "dashboard" && accountRole === "student" && area === "study") {
+    // Keep the study area intact, with frequent cross-area links above the fold.
+    const order: Page[] = ["dashboard", "exams", "practice", "question-bank", "concepts", "insights", "plan", "calendar", "classrooms", "student-messages"];
+    const rank = (id: Page) => order.includes(id) ? order.indexOf(id) : order.length;
+    links.sort((a, b) => rank(a.id) - rank(b.id));
   }
   const drawer = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -319,7 +327,7 @@ export function DynamicWorkspaceSidebar({
             aria-label="SAT Studio overview"
             aria-describedby="dynamic-workspace-label"
           >
-            <HybridBrand />
+            {page === "dashboard" ? <><BrandMark size={44} /> SAT Studio</> : <HybridBrand />}
           </button>
           <small id="dynamic-workspace-label">Dynamic Workspace</small>
         </div>
@@ -416,6 +424,12 @@ export function DynamicWorkspaceSidebar({
           <HelpIcon size={16} aria-hidden="true" />
           <span>{HELP_NAVIGATION.label}</span>
         </button>
+        {page === "dashboard" && area !== "account" && allowed.filter(item => item.id === "settings").map(({ icon: Icon, label }) => (
+          <button key="settings" type="button" className="dynamic-nav-link" onClick={() => open("settings")}>
+            <Icon size={18} aria-hidden />
+            <span>{label}</span>
+          </button>
+        ))}
         <button type="button" className="dynamic-nav-link" onClick={logout}>
           <LogOut size={16} aria-hidden="true" />
           <span>Sign out</span>
@@ -500,7 +514,9 @@ export function DynamicWorkspaceTopbar({
         >
           <Menu size={19} aria-hidden="true" />
         </button>
-        {page === "dashboard" && <RoleLayoutPicker controller={controller} />}
+        {page === "dashboard" && (onSwitchWorkspace ?
+          <OverviewSwitch dynamic onOpen={onSwitchWorkspace} /> :
+          <RoleLayoutPicker controller={controller} />)}
         <div className="dynamic-topbar__title">
           {page !== HELP_NAVIGATION.id && destinations[destinationFor(page, destinations)].label !== title && (
             <span aria-hidden="true">
@@ -528,7 +544,7 @@ export function DynamicWorkspaceTopbar({
         >
           <span>{saveStatus}</span>
         </span>
-        {onSwitchWorkspace && (
+        {page !== "dashboard" && onSwitchWorkspace && (
           <button
             className="dynamic-icon-button dynamic-topbar__switch"
             id="workspace-experience-switch"
@@ -543,6 +559,7 @@ export function DynamicWorkspaceTopbar({
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
+        {page === "dashboard" && <OverviewNotifications controller={controller} />}
         <button
           className="dynamic-icon-button"
           type="button"

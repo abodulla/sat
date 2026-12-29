@@ -208,3 +208,51 @@ test("Guardian, learner, withdrawal and permission expiry invalidate the pending
     assert.equal(learnerSummary(changed).dates, undefined);
   }
 });
+
+test("A lesson in progress takes priority over later classes until its exact end", () => {
+  const current = { ...lesson("active", -1), end: hour(1) };
+  const schedule = [
+    {
+      id: own.id,
+      role: "teacher",
+      events: [
+        { ...lesson("unknown end", -1), end: null },
+        lesson("following", 1),
+        current,
+      ],
+    },
+  ];
+  const { next, later } = instructorTimetable([own], schedule, now);
+  assert.equal(next?.event.id, current.id);
+  assert.deepEqual(
+    later.map((entry) => entry.event.id),
+    ["following"],
+  );
+  const boundary = instructorTimetable(
+    [own],
+    schedule,
+    Date.parse(current.end),
+  );
+  assert.equal(boundary.next?.event.id, "following");
+  assert.deepEqual(boundary.later, []);
+});
+
+test("A refreshed family grant generation invalidates the previous draft and withdrawn records", () => {
+  const permissions = {
+    scores: true,
+    activity: true,
+    assignments: true,
+    attendance: true,
+    calendar: true,
+  };
+  const active = { ...learner, permissions };
+  const generation = familyOverviewScope("guardian", active);
+  const renewed = { ...active, updatedAt: hour(0) };
+  assert.notEqual(generation, familyOverviewScope("guardian", renewed));
+  const summary = learnerSummary(renewed);
+  assert.equal(summary.change, -30);
+  assert.equal(summary.note?.summary, "Released");
+  const revoked = learnerSummary({ ...renewed, status: "withdrawn" });
+  assert.deepEqual(revoked, learnerSummary(undefined));
+  assert.deepEqual(learnerAgenda(revoked, offices, now), []);
+});

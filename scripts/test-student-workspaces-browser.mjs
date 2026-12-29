@@ -14,7 +14,7 @@ const viewports = {
 };
 
 const destinations = [
-  ["dashboard", "Overview", "Your SAT Journey"],
+  ["dashboard", "Overview", "Student overview"],
   ["exams", "SAT Exams", "SAT Exam Simulator"],
   ["practice", "Practice", "Choose your next practice set"],
   ["question-bank", "Question Bank", "Question Bank"],
@@ -141,6 +141,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         assert.ok(top < viewport.height - 44, "Students can start a practice set from the first mobile screen");
       }
       if (id === "dashboard" && variant === "ai" && viewport.width >= 1210) {
+        const insights = main.locator(".student-insights > summary");
+        await insights.click();
         const panels = await main.locator(".hybrid-student-top-panels, .student-score-card, .student-overall-progress")
           .evaluateAll(nodes => nodes.map(node => {
             const { top, right, bottom, left } = node.getBoundingClientRect();
@@ -148,8 +150,9 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           }));
         assert.equal(panels.length, 3);
         const [tasks, score, progress] = panels;
-        assert.ok(tasks.bottom <= score.top && Math.abs(score.top - progress.top) <= 1 &&
-          score.right <= progress.left, `AI ${theme} ${device} score and progress share the row below study tasks`);
+        assert.ok(Math.max(tasks.bottom, score.bottom) <= progress.top && Math.abs(score.top - tasks.top) <= 1 &&
+          tasks.right <= score.left && progress.bottom > progress.top, `AI ${theme} ${device} tasks and score share the row above detailed progress`);
+        await insights.click();
       }
       if (id === "dashboard" && variant === "ai" && device === "tablet") {
         const title = await root.locator(".student-topbar-page h1").evaluate(element => {
@@ -391,8 +394,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
           assert.equal(await root.getAttribute(themeAttribute), theme);
           if (id==="question-bank" && await main.locator(".bank-library__breadcrumbs").count())
             await main.locator(".bank-library__breadcrumbs button").first().click();
-          const expectedHeading = variant === "dynamic" && id === "dashboard" ? "Study overview" : heading;
-          await main.getByRole("heading", { name: expectedHeading, exact: true }).first().waitFor();
+          await main.getByRole("heading", { name: heading, exact: true }).first().waitFor();
           if (id === "billing") {
             await main.getByRole("tab", { name: "Benefits & usage", exact: true }).waitFor();
           }

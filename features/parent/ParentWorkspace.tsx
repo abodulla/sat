@@ -1,5 +1,5 @@
 "use client";
-import { RoleStart } from "@/features/dashboard/components/RoleStart";
+import { ParentOverview } from "./ParentOverview";
 import {DateInput} from "@/components/molecules/DateInput";
 
 import { guardianScopes } from "@/lib/domain/consent-links";
@@ -7,7 +7,7 @@ import { CaseDesk } from "@/features/help/CaseDesk";
 import { displayDateTime, displayDate } from "@/lib/client/format";
 import { WeeklyReminder } from "./CalendarReminder";
 import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
-import { FamilyBoard, FamilyGuide } from "./FamilyBoard";
+import { FamilyBoard } from "./FamilyBoard";
 import { CenterOrientation } from "@/features/center/CenterOrientation";
 import { FamilyPasses } from "./FamilyPasses";
 import { FamilyReminders } from "./FamilyReminders";
@@ -16,9 +16,7 @@ import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  BookOpen,
   CalendarDays,
-  ChartNoAxesCombined,
   CheckCircle2,
   Download,
   GraduationCap,
@@ -131,11 +129,11 @@ function FamilyView({
       return;
     void mutate("withdraw", { targetId: link.id,expected:link.updatedAt });
   }
-  const sharingActivity = connected.filter(item => item.progress?.practiceSessions !== undefined);
-  const tracked = sharingActivity.reduce(
-    (count, item) => count + (item.progress?.practiceSessions ?? 0),
-    0,
-  );
+  if (screen==="overview") return <ParentOverview
+    accountId={accountId} connected={connected} pending={links.some(item=>item.status==="pending")} child={child}
+    select={id=>{selection.current++;setSelectedId(id);}} navigate={navigate}
+    error={error} loading={loading} refresh={refresh}
+  />;
   return (
     <div className="role-operation-page family-workspace">
       <header className="role-operation-header">
@@ -180,25 +178,11 @@ function FamilyView({
       </section>}
       {loading && <StudioLoading>Loading family connections…</StudioLoading>}
       {!loading && !loadFailed &&
-        (screen === "overview" ||
-          screen === "progress" ||
+        (screen === "progress" ||
           screen === "calendar" ||
           screen === "assignments" ||
           screen === "notifications") && (
           <>
-            {screen === "overview" && connected.length > 0 && (
-              <div className="role-operation-metrics family-overview-metrics">
-                <div className="card">
-                  <span><Users size={15} /> Approved learners</span>
-                  <strong>{connected.length}</strong>
-                </div>
-                <div className="card">
-                  <span><BookOpen size={15} /> Shared practice sessions</span>
-                  <strong>{sharingActivity.length ? tracked : "—"}</strong>
-                  <small>{sharingActivity.length} of {connected.length} sharing activity</small>
-                </div>
-              </div>
-            )}
             {connected.length > 0 && (
               <div className="card role-operation-select">
                 <div className="field" style={{gridTemplateColumns:"minmax(0, 1fr)"}}>
@@ -232,11 +216,7 @@ function FamilyView({
                 </button>
               </div>
             )}
-            {!connected.length && screen === "overview" && accountId && (
-              <RoleStart role="parent" accountId={accountId} navigate={navigate}
-                pending={links.some((link) => link.status === "pending")} />
-            )}
-            {!connected.length && screen !== "overview" && screen !== "notifications" && (
+            {!connected.length && screen !== "notifications" && (
               <section className="card role-operation-empty">
                 <Users size={26} />
                 <h3>No approved learner connections yet</h3>
@@ -251,7 +231,6 @@ function FamilyView({
                 </button>
               </section>
             )}
-            {screen === "overview" && <FamilyGuide />}
             {screen === "notifications" && accountId && child?.updatedAt && (
               <FamilyBoard
                 key={[accountId, child.id, child.updatedAt, JSON.stringify(child.permissions)].join(":")}
@@ -264,13 +243,13 @@ function FamilyView({
             {screen === "notifications" && accountId && child && (
               <FamilyPasses key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id} />
             )}
-            {child?.attendance && (screen === "overview" || screen === "progress" || screen === "calendar") && <section className="card family-insight"><h3>Attendance</h3>
+            {child?.attendance && (screen === "progress" || screen === "calendar") && <section className="card family-insight"><h3>Attendance</h3>
               <p>Only recorded marks appear here. An unmarked date does not mean the learner was absent.</p>
               {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{displayDate(mark.date)} · {mark.roomName} · {mark.status}</p>)}
             </section>}
-            {child && !scores && !activity && (screen === "overview" || screen === "progress") && <p>Scores and activity are private.</p>}
+            {child && !scores && !activity && (screen === "progress") && <p>Scores and activity are private.</p>}
             {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
-            {progress?.practiceWeek && (screen === "overview" || screen === "progress") && (
+            {progress?.practiceWeek && (screen === "progress") && (
               <section className="card family-insight" aria-label="Weekly practice summary">
                 <h3>Weekly practice for {child?.name || "your learner"}</h3>
                 <p><time dateTime={progress.practiceWeek.from}>{displayDate(progress.practiceWeek.from)}</time> to <time dateTime={progress.practiceWeek.through}>{displayDate(progress.practiceWeek.through)}</time> (UTC)</p>
@@ -280,68 +259,6 @@ function FamilyView({
                   </p>
                 ) : <p>No practice sessions recorded in the last seven days.</p>}
               </section>
-            )}
-            {progress && screen === "overview" && (
-              <>
-                <div className="role-operation-section-head">
-                  <div>
-                    <h3>
-                      {child?.name ?? "Connected learner"} · Learning snapshot
-                    </h3>
-                    <p>{child?.shareAssignments ? "Classroom assignment summaries shared." : "Assignment sharing is off."}</p>
-                  </div>
-                </div>
-                <div className="family-stat-grid">
-                  {scores && <div className="card">
-                    <small>Latest recorded test</small>
-                    <strong>{progress.latestScore?.score ?? "—"}</strong>
-                    <span>
-                      {progress.latestScore
-                        ? "Recorded " + displayDate(progress.latestScore.date)
-                        : "No test recorded"}
-                    </span>
-                  </div>}
-                  {activity && <div className="card">
-                    <small>Questions practiced</small>
-                    <strong>{progress.questionsAttempted}</strong>
-                    <span>{progress.practiceSessions} sessions</span>
-                  </div>}
-                  {activity && <div className="card">
-                    <small>Open study tasks</small>
-                    <strong>{progress.tasksOpen}</strong>
-                    <span>{progress.tasksCompleted} completed</span>
-                  </div>}
-                  {activity && <div className="card">
-                    <small>Completed SAT exams</small>
-                    <strong>{progress.completedExams}</strong>
-                    <span>
-                      {!scores ? "Exam accuracy is private" : progress.examAccuracy == null
-                        ? "No completed exam yet"
-                        : progress.examAccuracy + "% overall answer accuracy"}
-                    </span>
-                  </div>}
-                </div>
-                <div className="family-shortcuts">
-                  <button
-                    type="button"
-                    className="card"
-                    onClick={() => navigate("parent-progress")}
-                  >
-                    <ChartNoAxesCombined size={20} />
-                    <span>Progress overview</span>
-                    <ArrowRight size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="card"
-                    onClick={() => navigate("parent-calendar")}
-                  >
-                    <CalendarDays size={20} />
-                    <span>Study calendar</span>
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
-              </>
             )}
             {child?.updatedAt && accountId && (scores || activity || child.permissions?.assignments) && screen === "progress" && (
               <div style={{display:"grid",gap:"1rem",minWidth:0}} key={[accountId,child.id,child.updatedAt,JSON.stringify(child.permissions)].join(":")}>

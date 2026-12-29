@@ -208,6 +208,20 @@ export function DynamicWorkspaceSidebar({
         destinations[area].pages.indexOf(a.id) -
         destinations[area].pages.indexOf(b.id),
     );
+  // Surface the most useful cross-section destinations on the overview
+  // while keeping section navigation and role-specific labels intact.
+  if (page === "dashboard" && area === "study" && accountRole && accountRole !== "student") {
+    const shortcuts: Record<typeof accountRole, Page[]> = {
+      parent: ["parent-progress", "parent-assignments", "parent-calendar", "parent-notifications"],
+      instructor: ["instructor-gradebook", "instructor-calendar", "instructor-analytics"],
+      admin: ["admin-users", "admin-approvals", "admin-security", "admin-activity"],
+      center: ["center-classrooms", "center-calendar", "center-reports", "center-performance"],
+    };
+    for (const id of [...shortcuts[accountRole], "settings"]) {
+      const item = allowed.find(link => link.id === id);
+      if (item && !links.includes(item)) links.push(item);
+    }
+  }
   const drawer = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const tabRefs = useRef<
@@ -324,7 +338,7 @@ export function DynamicWorkspaceSidebar({
           <X size={19} aria-hidden="true" />
         </button>
       </div>
-      <RoleLayoutPicker controller={controller} />
+      {page !== "dashboard" && <RoleLayoutPicker controller={controller} />}
       <nav className="dynamic-sidebar__navigation" aria-label="Main navigation">
         <div
           className="dynamic-sidebar__tabs"
@@ -491,8 +505,9 @@ export function DynamicWorkspaceTopbar({
         >
           <Menu size={19} aria-hidden="true" />
         </button>
+        {page === "dashboard" && <RoleLayoutPicker controller={controller} />}
         <div className="dynamic-topbar__title">
-          {page !== HELP_NAVIGATION.id && (
+          {page !== HELP_NAVIGATION.id && destinations[destinationFor(page, destinations)].label !== title && (
             <span aria-hidden="true">
               {destinations[destinationFor(page, destinations)].label}
               <ChevronRight size={12} />

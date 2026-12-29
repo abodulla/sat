@@ -16,7 +16,10 @@ export function useDashboardResource<T>(
     setLoading(true);setError("");
     void loader(abort.signal)
       .then(result=>{if(live)setData(result);})
-      .catch(e=>{if(live&&!abort.signal.aborted)setError(e instanceof Error?e.message:"Unable to load dashboard.");})
+      .catch(e=>{if (live && !abort.signal.aborted) {
+        if (e instanceof ApiError && [401,403,409].includes(e.status)) setData(null);
+        setError(e instanceof Error?e.message:"Unable to load dashboard.");
+      }})
       .finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;abort.abort();};
   },[loader,version]);
@@ -31,7 +34,7 @@ export async function dashboardJson<T>(url:string,signal:AbortSignal,accountId?:
       cache: "no-store",
       signal: AbortSignal.any([signal, deadline]),
       credentials: "same-origin",
-      headers: {...(accountId?{"X-SAT-Account":accountId}:{}),...(owner?{"X-SAT-Owner":owner}:{})},
+      headers: {"X-SAT-Request":"1",...(accountId?{"X-SAT-Account":accountId}:{}),...(owner?{"X-SAT-Owner":owner}:{})},
     });
   } catch (error) {
     if (signal.aborted) throw error;

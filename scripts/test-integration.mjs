@@ -17,7 +17,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 let interruptedAcademicWrite;
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--overviews", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7"].includes(suite), "Unknown integration suite: " + suite);
 
 // Isolated Redis REST fixture. No production accounts or external services are used.
 const values = new Map();
@@ -401,10 +401,10 @@ const app = spawn(
       TZ: "UTC",
       NEXT_TELEMETRY_DISABLED: "1",
       OPENAI_API_KEY: "",
-      SAT_ENABLE_ROLE_DRAFTS:"1",
+      SAT_ENABLE_ROLE_DRAFTS:suite === "--overviews" ? "" : "1",
       SAT_REQUIRE_CENTER_REVIEW:"1",
       SAT_AI_USD_PER_MILLION:JSON.stringify({"sat-fixture-tutor":{input:2,cached:1,output:5}}),
-      SAT_TUTOR_TEST_MODE:"isolated-http-fixture",
+      SAT_TUTOR_TEST_MODE:suite === "--overviews" ? "" : "isolated-http-fixture",
       SAT_ACADEMIC_COPY:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
@@ -4428,7 +4428,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (["--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7"].includes(suite)) {
+  if (["--overviews","--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4436,6 +4436,10 @@ try {
     });
   } else {
     await runCore();
+  }
+  if (suite === "--overviews") {
+    const { verifyOverviews } = await import("./test-overviews.mjs");
+    await verifyOverviews({ request, registerAccount, base, cookieJars, adminId });
   }
   if (suite === "--phase-7") {
     const context = {

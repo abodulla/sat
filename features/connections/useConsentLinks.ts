@@ -123,6 +123,12 @@ export function useConsentLinks(
             const until=item.expires?.[scope];
             return item.permissions?.[scope] && until!==undefined?[until]:[];
           }));
+          for (const link of result.links) {
+            for (const room of link.classrooms ?? []) {
+              if (room.expiresAt !== undefined) deadlines.push(room.expiresAt);
+              if (room.nextOfferExpiry !== undefined) deadlines.push(room.nextOfferExpiry);
+            }
+          }
           const cutoff=started+Math.min(...deadlines)-result.serverTime;
           if(cutoff<=performance.now()){clear();refresh();return;}
           const reminders=result.links.flatMap(link=>link.scoreReminder && link.scoreReminder>result.serverTime?[link.scoreReminder]:[]);

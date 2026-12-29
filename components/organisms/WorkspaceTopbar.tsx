@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronsLeft, Menu, PanelLeftClose, PanelLeftOpen, PanelsTopLeft } from "lucide-react";
+import { RoleLayoutPicker } from "@/features/studio/RoleLayoutPicker";
 import { CommandPalette } from "@/features/studio/CommandPalette";
 import { WorkspaceThemeToggle } from "@/components/molecules/WorkspaceThemeToggle";
 import type { WorkspaceTheme } from "@/features/dashboard/workspaceTheme";
@@ -102,6 +103,7 @@ export function WorkspaceTopbar({
             <PanelLeftOpen size={18} />
           )}
         </button>
+        {page === "dashboard" && <RoleLayoutPicker controller={controller} />}
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
           <h1 id="workspace-page-title">{title}</h1>
           {accountRole !== "student" && <p>{role} workspace</p>}

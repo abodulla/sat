@@ -134,6 +134,7 @@ async function entry(actor: Account, id: string) {
       kind: e.kind,
       start: e.startsAt,
       end: e.endsAt,
+      ...(teacher && e.venue ? { venue: { name: e.venue.name } } : {}),
       managed: !!s,
       link: s?.link ?? "",
       office: s?.office,

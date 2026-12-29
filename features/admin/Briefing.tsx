@@ -1,27 +1,40 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { request } from "@/lib/client/api";
 import { displayDateTime } from "@/lib/client/format";
 import type { Briefing, BriefingItem } from "@/lib/domain/admin-briefing";
+import { urgentReview } from "@/lib/domain/admin-overview";
 import type { Page } from "@/features/studio/model";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import { setBriefingTarget } from "./briefing-target";
 import styles from "./DecisionDesk.module.css";
 
 const url = "/api/admin/briefing";
+export function useBriefing(accountId: string) {
+  const resource = useScopedResource<Briefing>(accountId, url);
+  const [filter, select] = useState("All");
+  const panel = useRef<HTMLElement>(null);
+  function showQueue(filter: string) {
+    select(filter);
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollIntoView({ block: "start" });
+    panel.current?.querySelector("ul")?.scrollTo(0, 0);
+  }
+  return { ...resource, filter, select, panel, showQueue };
+}
+
 export function DailyBriefing({
   accountId,
-  ai,
+  briefing,
   navigate,
 }: {
   accountId: string;
-  ai: boolean;
+  briefing: ReturnType<typeof useBriefing>;
   navigate: (page: Page) => void;
 }) {
-  const { value, error, update } = useScopedResource<Briefing>(accountId, url);
+  const { value, error, update, filter, select, panel } = briefing;
   const [checking, check] = useState(false);
   const [message, notify] = useState("");
-  const [filter, select] = useState("All");
   const items = value?.items ?? [];
   const overdue = (i: BriefingItem) =>
     i.due !== null && i.due < Date.parse(value!.generatedAt);
@@ -29,6 +42,7 @@ export function DailyBriefing({
     (i) =>
       filter === "All" ||
       i.category === filter ||
+      (filter === "Urgent" && urgentReview(i, value!.generatedAt)) ||
       (filter === "Overdue" && overdue(i)),
   );
   async function open(row: BriefingItem) {
@@ -62,6 +76,7 @@ export function DailyBriefing({
   return (
     <section
       className={`card ${styles.panel}`}
+      ref={panel} tabIndex={-1}
       aria-label="Daily owner briefing"
     >
       <div className={styles.heading}>
@@ -91,19 +106,10 @@ export function DailyBriefing({
         <p role="status">Checking live queues…</p>
       ) : (
         <>
-          {ai && items.length > 0 && (
-            <p>
-              Start with {items[0].title}. {items.filter(overdue).length}{" "}
-              overdue · {items.filter((i) => i.category === "Approval").length}{" "}
-              staff applications ·{" "}
-              {items.filter((i) => i.category === "Service").length} service
-              alerts. This summary uses your current queues. Configuration
-              checks cannot confirm live delivery.
-            </p>
-          )}
           <div className={styles.filters} aria-label="Show queue" role="group">
             {[
               "All",
+              "Urgent",
               "Overdue",
               "Approval",
               "Case",

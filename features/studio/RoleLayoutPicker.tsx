@@ -1,4 +1,5 @@
 "use client";
+import { Layers, Sparkle } from "lucide-react";
 import type { useStudioController } from "./useStudioController";
 import { isWorkspaceExperience } from "@/lib/domain/workspace-experience";
 export function RoleLayoutPicker({
@@ -8,21 +9,29 @@ export function RoleLayoutPicker({
 }) {
   if (c.mode !== "cloud" || !c.accountRole || c.accountRole === "student")
     return null;
+  const overview = c.page === "dashboard";
+  const Icon = c.workspaceExperience === "ai" ? Sparkle : Layers;
   return (
     <div className="role-layout-picker">
       <label>
-        Workspace layout
+        {overview && <Icon size={21} aria-hidden />}
+        <span className={overview ? "studio-sr" : undefined}>
+          Workspace layout
+        </span>
         <select
           id="role-mode-choice"
           value={c.workspaceExperience}
           disabled={c.workspaceExperienceBusy}
           onChange={(e) => {
             const value = e.target.value;
-            if (isWorkspaceExperience(value)) void c.setWorkspaceExperience(value);
+            if (isWorkspaceExperience(value))
+              void c.setWorkspaceExperience(value);
           }}
         >
-          <option value="ai">AI · Grouped menu</option>
-          <option value="dynamic">Dynamic · Section tabs</option>
+          <option value="ai">{overview ? "AI" : "AI · Grouped menu"}</option>
+          <option value="dynamic">
+            {overview ? "Dynamic" : "Dynamic · Section tabs"}
+          </option>
         </select>
       </label>
       {c.workspaceExperienceError && (

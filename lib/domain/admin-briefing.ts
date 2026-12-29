@@ -1,6 +1,7 @@
 import type { Cases } from "./cases.ts";
 
 export type BriefingItem = {
+  caseKind?: Cases[number]["kind"];
   id: string;
   category: "Approval" | "Service" | "Case" | "Academic" | "Responsibility";
   title: string;
@@ -42,6 +43,7 @@ export function caseActions(
     result.push({
       id: "case:" + row.id,
       category: "Case",
+      caseKind: row.kind,
       title:
         row.kind[0].toUpperCase() +
         row.kind.slice(1) +

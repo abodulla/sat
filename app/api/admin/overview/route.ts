@@ -13,6 +13,7 @@ export async function GET(){
     if(user.role!=="admin")
       return fail("Administrator access required.",403);
     let storageConnected=false;
+    const started = performance.now();
     try{storageConnected=await checkStorage();}catch{}
     return json({
       accountRole:"admin",
@@ -20,6 +21,8 @@ export async function GET(){
       services:{
         accountsConfigured:cloudEnabled,
         storageConnected,
+        storageLatencyMs: storageConnected ? Math.round(performance.now() - started) : null,
+        checkedAt: new Date().toISOString(),
         storageProvider:cloudProvider,
         aiAgentConfigured:Boolean(studyAgentProvider()),
       },

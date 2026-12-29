@@ -1,0 +1,1038 @@
+/* Dashboard surfaces inherit the active theme and the account's presentation. */
+.role-layout[data-page="dashboard"] {
+  --ov-ink: var(--v2-foreground, var(--studio-ink));
+  --ov-muted: var(--v2-muted, var(--studio-muted));
+  --ov-line: var(--v2-border, var(--studio-border));
+  --ov-accent: var(--appearance-accent, #254dc4);
+  --ov-paper: var(--v2-surface, var(--studio-surface));
+  --ov-soft: color-mix(in srgb, var(--ov-accent) 7%, var(--ov-paper));
+  --ov-radius: var(--appearance-card-radius, var(--studio-radius-card));
+  --ov-shadow: var(--appearance-shadow, 0 4px 18px rgb(27 52 110 / 4%));
+  &[data-workspace-theme="dark"] {
+    --ov-accent: var(--appearance-accent, #a5c3ff);
+  }
+  &[data-workspace-variant="ai"]:not(
+      .role-student,
+      [data-appearance-effects="plain"]
+    )
+    > .main {
+    background-color: var(--studio-canvas);
+    background-image:
+      radial-gradient(
+        ellipse at top right,
+        color-mix(in srgb, var(--ov-accent) 10%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(
+        45deg,
+        transparent 49%,
+        color-mix(in srgb, var(--ov-accent) 4%, transparent) 50%,
+        transparent 51%
+      ),
+      linear-gradient(
+        -45deg,
+        transparent 49%,
+        color-mix(in srgb, var(--ov-accent) 4%, transparent) 50%,
+        transparent 51%
+      );
+    background-size:
+      100% 100vh,
+      60px 60px,
+      60px 60px;
+    background-repeat: no-repeat, repeat, repeat;
+  }
+  & .main > .content {
+    max-width: 1580px;
+    margin-inline: auto;
+    width: 100%;
+  }
+  & .ov-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(16px, 1.6vw, 26px);
+    color: var(--ov-ink);
+    overflow-wrap: anywhere;
+    min-width: 0;
+    & :is(button, select, input, a, summary):focus-visible {
+      outline: 3px solid var(--studio-focus);
+      outline-offset: 3px;
+    }
+    & button {
+      white-space: normal;
+      max-width: 100%;
+    }
+    & .btn {
+      min-height: 40px;
+    }
+    &
+      :is(
+        .dash-page,
+        .ov-body,
+        .ov-stack,
+        .ov-card,
+        .ov-grid,
+        .ov-grid > *,
+        .ov-stack > *
+      ) {
+      min-width: 0;
+    }
+    & .dash-page {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+    }
+  }
+  & .ov-body {
+    container: overview / inline-size;
+  }
+  & .ov-stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  & .ov-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  }
+  & .ov-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  & .ov-kicker {
+    font-size: 0.71rem;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.105em;
+    color: var(--ov-accent);
+  }
+  & :is(.ov-card, .ov-banner) {
+    padding: 20px;
+    background: var(--ov-paper);
+    border: 1px solid var(--ov-line);
+    border-radius: var(--ov-radius);
+    box-shadow: var(--ov-shadow);
+  }
+  & .ov-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(20px, 3.4cqi, 42px);
+    background: linear-gradient(
+      110deg,
+      var(--ov-paper),
+      var(--ov-soft) 58%,
+      color-mix(in srgb, var(--ov-accent) 16%, var(--ov-paper))
+    );
+  }
+  & .ov-art {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 46%;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
+    pointer-events: none;
+  }
+  & .ov-copy {
+    position: relative;
+    width: 60%;
+  }
+  & .ov-copy h2 {
+    font-size: clamp(1.55rem, 3.2cqi, 2.3rem);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+    margin: 9px 0 14px;
+  }
+  & .ov-copy p {
+    color: var(--ov-muted);
+    line-height: 1.55;
+  }
+  & .ov-copy .ov-actions {
+    margin-top: 20px;
+  }
+  @container overview (max-width: 630px) {
+    & .ov-banner {
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+    }
+    & .ov-copy {
+      width: 100%;
+    }
+    & .ov-art {
+      position: relative;
+      order: 2;
+      margin: 4px -18px -18px auto;
+      height: clamp(108px, 33cqi, 170px);
+      width: 100%;
+    }
+    & .ov-card {
+      padding: 16px;
+    }
+    & .ov-layout .btn {
+      min-height: 44px;
+    }
+  }
+  & .ov-helper {
+    min-width: 0;
+    & aside {
+      display: grid;
+      gap: 18px;
+      padding: 20px;
+      background: linear-gradient(165deg, var(--ov-soft), var(--ov-paper) 36%);
+      border: 1px solid var(--ov-line);
+      border-radius: var(--ov-radius);
+      box-shadow: var(--ov-shadow);
+      font-size: 0.875rem;
+    }
+    & header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    & header > span {
+      border-radius: 12px;
+      background: linear-gradient(140deg, #375fe1, #6848c6);
+      color: white;
+      padding: 9px;
+      display: grid;
+    }
+    & h2 {
+      font-size: 1.07rem;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+    }
+    & button {
+      display: flex;
+      text-align: left;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      color: var(--ov-accent);
+      border: 0;
+      font-weight: 650;
+      padding: 0;
+      min-height: 40px;
+      border-radius: var(--appearance-button-radius, 9px);
+    }
+    & svg {
+      flex-shrink: 0;
+    }
+    & .ov-insight {
+      border-block: 1px solid var(--ov-line);
+      padding-block: 16px 8px;
+    }
+    & p {
+      margin-top: 6px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+    & .ov-prompts {
+      display: grid;
+      gap: 8px;
+    }
+    & .ov-prompts button,
+    & .ov-toggle {
+      padding: 10px 12px;
+      border: 1px solid var(--ov-line);
+      background: var(--ov-paper);
+      line-height: 1.4;
+    }
+    & :is(.ov-prompts button, .ov-toggle):hover {
+      background: var(--ov-soft);
+      border-color: var(--ov-accent);
+    }
+    & .ov-answer:empty {
+      display: none;
+    }
+    & .ov-answer:not(:empty) {
+      border-inline-start: 3px solid var(--ov-accent);
+      padding-inline-start: 12px;
+      max-height: 36svh;
+      overflow: auto;
+    }
+    & :is(label, small) {
+      font-size: 0.77rem;
+      color: var(--ov-muted);
+      font-weight: 600;
+    }
+    & form > div {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 7px;
+      border: 1px solid var(--ov-line);
+      border-radius: var(--appearance-button-radius, 12px);
+      background: var(--ov-paper);
+      padding: 4px;
+    }
+    & form input {
+      min-width: 0;
+      padding: 8px;
+      border: 0;
+      font-size: 0.875rem;
+      color: var(--ov-ink);
+      background: none;
+    }
+    & form input::placeholder {
+      color: var(--ov-muted);
+    }
+    & form button {
+      background: var(--ov-accent);
+      color: var(--appearance-ink, var(--ov-paper));
+      flex: 0 0 40px;
+      justify-content: center;
+    }
+    & .ov-toggle,
+    & .ov-topic-toggle,
+    & .ov-close {
+      display: none;
+    }
+  }
+  @media (min-width: 980px) {
+    & .ov-layout[data-assistant] {
+      grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 350px);
+    }
+    & .ov-helper {
+      position: sticky;
+      top: 98px;
+      max-height: calc(100dvh - 112px);
+      overflow: auto;
+      scrollbar-width: thin;
+      border-radius: var(--ov-radius);
+    }
+  }
+  @media (max-width: 979px) {
+    & .ov-layout[data-assistant] {
+      reading-flow: grid-rows;
+    }
+    & .ov-helper {
+      grid-row: 1;
+      & .ov-toggle {
+        display: flex;
+        width: 100%;
+        min-height: 46px;
+      }
+      & .ov-toggle svg:last-child,
+      & .ov-close {
+        margin-left: auto;
+      }
+      & .ov-close {
+        display: flex;
+        padding: 8px;
+      }
+      &:not([data-open]) aside,
+      &[data-open] .ov-toggle {
+        display: none;
+      }
+      & form input {
+        font-size: 1rem;
+      }
+      & aside {
+        padding: 15px;
+        gap: 12px;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-appearance-motion="default"]
+      .ov-layout
+      :is(
+        .ov-banner,
+        .ov-card,
+        .ov-helper aside,
+        .hybrid-student-hero,
+        .ov-answer:not(:empty)
+      ) {
+      animation: overview-enter calc(320ms * var(--appearance-speed-factor, 1))
+        var(--studio-ease) both;
+    }
+    &[data-appearance-motion="default"]:not([data-appearance-effects="plain"])
+      .ov-art {
+      animation: overview-reveal calc(700ms * var(--appearance-speed-factor, 1))
+        var(--studio-ease) both;
+    }
+  }
+}
+@keyframes overview-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes overview-reveal {
+  from {
+    opacity: 0.3;
+    transform: translateX(10px);
+  }
+}
+
+/* Keep the rail's width reserved while labels expand over the page. */
+@media (min-width: 781px) {
+  .role-layout.layout[data-page="dashboard"][data-workspace-variant="ai"][data-workspace-theme].navigation-expanded
+    > .sidebar {
+    --rail: 92px;
+    --expanded: 264px;
+    flex: 0 0 var(--rail);
+    width: var(--rail);
+    &:is(:hover, :focus-within) {
+      flex-basis: var(--expanded);
+      width: var(--expanded);
+      margin-inline-end: calc(var(--rail) - var(--expanded));
+      box-shadow: var(--studio-shadow);
+      z-index: 35;
+    }
+    &:not(:hover, :focus-within) {
+      & .hybrid-sidebar-brand {
+        padding: 18px 7px;
+        display: grid;
+        justify-items: center;
+      }
+      & .hybrid-brand {
+        width: 76px;
+        height: auto;
+      }
+      & .hybrid-workspace-card {
+        margin: 0 auto 12px;
+        padding: 6px 3px;
+        width: calc(100% - 8px);
+        flex-direction: column;
+        gap: 5px;
+        text-align: center;
+      }
+      & .hybrid-workspace-card__details small {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      &
+        :is(
+          .hybrid-workspace-card__details strong,
+          .student-sidebar-target,
+          .hybrid-workspace-card > svg,
+          .sidebar-desktop-close,
+          .nav-btn > span:nth-child(2),
+          .nav-group-label span,
+          .student-sidebar-exam-shortcut span,
+          .hybrid-sidebar-account > span
+        ) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      & .nav-btn,
+      & .nav-group-label,
+      & .student-sidebar-exam-shortcut,
+      & .hybrid-sidebar-account {
+        justify-content: center;
+        gap: 0;
+        padding: 4px;
+      }
+      & .nav-group-label {
+        min-height: 28px;
+      }
+      & .nav {
+        padding-inline: 12px;
+      }
+      & .student-sidebar-exam-shortcut > svg:last-child {
+        display: none;
+      }
+      & .sidebar-bottom {
+        padding: 6px 10px;
+      }
+      & .hybrid-sidebar-account button {
+        font-size: 0;
+        gap: 0;
+        min-width: 42px;
+        min-height: 40px;
+        justify-content: center;
+      }
+    }
+  }
+}
+.role-layout.layout.role-student[data-page="dashboard"][data-workspace-theme]
+  .content
+  .ov-body {
+  & .hybrid-student-dashboard[data-custom-order] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .hybrid-student-dashboard[data-custom-order] > * {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  &
+    .hybrid-student-dashboard
+    :is(
+      .student-score-card__heading,
+      .hybrid-student-hero__actions,
+      .dash-panel__head
+    ) {
+    flex-wrap: wrap;
+  }
+  @container overview (max-width:740px) {
+    &
+      .hybrid-student-dashboard
+      :is(
+        .hybrid-student-top-panels,
+        .student-performance-grid,
+        .dash-grid,
+        .student-quick-actions__grid
+      ) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .hybrid-student-dashboard .hybrid-student-hero {
+      flex-wrap: wrap;
+    }
+    & .hybrid-student-dashboard .student-overall-progress__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.role-layout[data-page="dashboard"] .ov-helper aside details.card {
+  margin: 0 !important;
+  border: 1px solid var(--ov-line);
+  padding: 12px;
+  font-size: 0.84rem;
+  min-width: 0;
+  background: var(--ov-paper);
+  & summary {
+    color: var(--ov-accent);
+    font-weight: 650;
+  }
+  & p {
+    margin-block: 10px;
+  }
+  & .field {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+  }
+}
+
+/* Only the overview adopts the ribbon palette in Dynamic. All other views,
+   including an active exam, keep their own presentation. */
+.role-layout.layout[data-page="dashboard"][data-workspace-variant="dynamic"][data-workspace-theme] {
+  --dynamic-canvas: #f5f8fd;
+  --dynamic-surface: #fff;
+  --dynamic-surface-raised: #fff;
+  --dynamic-ink: #142443;
+  --dynamic-muted: #52617a;
+  --dynamic-line: #dce3f0;
+  --dynamic-accent: var(--ov-accent);
+  --dynamic-accent-soft: var(--ov-soft);
+  --dynamic-focus: var(--ov-accent);
+  --dynamic-radius: var(--ov-radius);
+  --dynamic-font: var(--studio-font);
+  &[data-workspace-theme="dark"] {
+    --dynamic-canvas: #0e1526;
+    --dynamic-surface: #172239;
+    --dynamic-surface-raised: #192640;
+    --dynamic-ink: #edf3ff;
+    --dynamic-muted: #b1bed6;
+    --dynamic-line: #354560;
+  }
+  &:not([data-appearance-effects="plain"])
+    .ov-body
+    .hybrid-student-dashboard
+    > .hybrid-student-hero {
+    background:
+      radial-gradient(ellipse at right top, var(--ov-soft), transparent 65%),
+      var(--ov-paper);
+    border-inline-start-color: var(--ov-accent);
+  }
+  @container overview (min-width:1020px) {
+    &
+      .ov-body
+      .hybrid-student-dashboard:not(
+        [data-custom-order]
+      )[data-dashboard-layout="default"]
+      > .hybrid-student-top-panels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+.role-layout.layout[data-page="dashboard"][data-workspace-theme] .ov-layout {
+  & .ov-body .btn.primary:not(:disabled) {
+    color: var(--appearance-ink, var(--ov-paper));
+    background: var(--ov-accent);
+    border-color: var(--ov-accent);
+  }
+  & .ov-body .btn.primary:not(:disabled):hover {
+    filter: brightness(0.93);
+  }
+  & :is(.teaching-banner h2, .dash-panel h3) {
+    font-family: var(--studio-font);
+    font-weight: 750;
+  }
+  & .hybrid-student-top-panels {
+    align-items: stretch;
+  }
+  & .hybrid-student-top-panels .dash-panel {
+    height: 100%;
+  }
+  & .hybrid-task-row {
+    min-height: 44px;
+  }
+  & .ov-helper aside details.card {
+    box-shadow: none;
+  }
+  & .ov-helper aside details.card summary {
+    min-height: 40px;
+    padding-block: 9px;
+  }
+  & .ov-helper aside details.card textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    resize: vertical;
+  }
+  & .ov-helper aside details.card button.btn {
+    background: var(--ov-soft);
+    padding: 8px 12px;
+    color: var(--ov-accent);
+  }
+}
+.role-layout[data-page="dashboard"] details.ov-preferences {
+  margin-top: 20px;
+  & summary {
+    min-height: 40px;
+    padding-block: 10px;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--ov-accent);
+  }
+  & p {
+    color: var(--ov-muted);
+    margin-top: 10px;
+  }
+  & fieldset {
+    min-width: 0;
+    padding: 0;
+    margin: 12px 0 0;
+    border: 0;
+  }
+  & fieldset > div {
+    padding-block: 6px;
+    border-top: 1px solid var(--ov-line);
+  }
+  & label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 100px;
+    min-height: 44px;
+  }
+  & input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    accent-color: var(--ov-accent);
+  }
+}
+
+/* The overview header owns the mode selector, including when navigation is collapsed. */
+.role-layout.layout[data-page="dashboard"][data-workspace-theme]:not(
+    .role-student
+  ) {
+  --ov-ink: #071431;
+  --ov-muted: #354762;
+  --ov-line: #b8cae4;
+  --ov-paper: #fff;
+  --ov-shadow: var(--appearance-shadow, none);
+  --ov-accent: var(--appearance-accent, #0544dc);
+  --ov-button: var(--appearance-accent, #064cf0);
+  --ov-radius: var(--appearance-card-radius, 12px);
+  --ov-sky: linear-gradient(105deg, #e3f1ff, #cce5ff);
+  --dynamic-canvas: var(--ov-paper);
+  --dynamic-line: var(--ov-line);
+  --dynamic-ink: var(--ov-ink);
+  --dynamic-muted: var(--ov-muted);
+  --dynamic-surface: var(--ov-paper);
+  --dynamic-surface-raised: var(--ov-paper);
+  --v2-foreground: var(--ov-ink);
+  --v2-muted: var(--ov-muted);
+  --v2-surface: var(--ov-paper);
+  --v2-border: var(--ov-line);
+  --v2-subtle: var(--ov-soft);
+  --v2-accent: var(--ov-accent);
+  --v2-background: var(--ov-paper);
+  background: var(--ov-paper);
+  color: var(--ov-ink);
+  &[data-workspace-theme="dark"] {
+    --ov-ink: #f8fbff;
+    --ov-muted: #c5d6f0;
+    --ov-line: #7189ae;
+    --ov-paper: #051633;
+    --ov-accent: var(--appearance-accent, #94bdff);
+    --ov-sky: linear-gradient(115deg, #102f61, #061936);
+    --ov-button: var(--appearance-accent, #0952ed);
+  }
+  & > .main {
+    background: var(--ov-paper);
+  }
+  & .main > .content {
+    padding: clamp(14px, 1.55vw, 27px);
+  }
+  & .ov-stack {
+    gap: clamp(13px, 1.65cqi, 21px);
+  }
+  & .ov-banner {
+    padding: clamp(16px, 2.2cqi, 27px);
+    background: var(--ov-sky);
+    border-color: color-mix(in srgb, var(--ov-accent) 25%, transparent);
+    & .ov-actions {
+      margin-top: 13px;
+    }
+  }
+  & .ov-layout .ov-body .btn.primary:not(:disabled),
+  & .ov-helper .ov-insight button,
+  & .ov-helper form button {
+    background: var(--ov-button);
+    color: var(--appearance-ink, #fff);
+    border: 1px solid transparent;
+    border-radius: var(--appearance-button-radius, 8px);
+    font-size: 1rem;
+    min-height: 42px;
+    padding: 8px 16px;
+    align-items: center;
+    justify-content: center;
+    &:hover {
+      filter: brightness(0.92);
+    }
+  }
+  & .ov-helper form button {
+    padding: 6px;
+  }
+  & .ov-helper .ov-insight button {
+    width: 100%;
+    text-align: center;
+  }
+  & :is(.topbar, .dynamic-topbar) {
+    background: var(--ov-paper);
+    color: var(--ov-ink);
+    border-bottom: 1px solid var(--ov-line);
+    box-shadow: none;
+  }
+  &[data-workspace-variant="ai"]:not([data-appearance-effects="plain"])
+    .topbar {
+    background-image: url("/overview/folds.svg");
+    background-size: auto 100%;
+    background-repeat: no-repeat;
+    background-position: 42% center;
+  }
+  & .role-layout-picker {
+    padding: 0;
+    color: var(--ov-ink);
+    & label {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    & select {
+      color: inherit;
+      width: auto;
+      margin: 0;
+      border: 0;
+      border-radius: 6px;
+      background: var(--ov-paper);
+      font-size: 1.03rem;
+      font-weight: 750;
+      min-height: 42px;
+      padding: 4px;
+      cursor: pointer;
+      &:focus-visible {
+        outline: 2px solid var(--ov-accent);
+      }
+    }
+    & small {
+      position: absolute;
+      inset-inline: 12px;
+      top: 100%;
+      padding: 10px;
+      color: var(--ov-ink);
+      background: var(--ov-paper);
+      border: 1px solid var(--ov-line);
+    }
+  }
+  &
+    :is(
+      .dynamic-topbar__title,
+      .hybrid-topbar-title > div:has(#workspace-page-title)
+    ) {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  & .dynamic-sidebar__masthead {
+    height: 66px;
+    min-height: 66px;
+  }
+  & .dynamic-wordmark small {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  & .dynamic-nav-link {
+    font-size: 0.975rem;
+    min-height: 45px;
+    font-weight: 600;
+    & svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    &[aria-current="page"] {
+      background: var(--ov-soft);
+      color: var(--ov-accent);
+    }
+  }
+  & .ov-helper {
+    & header > span {
+      background: none;
+      color: #1668ff;
+      padding: 0;
+    }
+    & h2 {
+      font-size: clamp(1.2rem, 1.7vw, 1.6rem);
+      font-weight: 760;
+    }
+    & .ov-insight {
+      border-bottom: 0;
+    }
+    & .ov-insight p {
+      font-size: 1.06rem;
+      font-weight: 600;
+      line-height: 1.4;
+      margin: 0 0 18px;
+    }
+    & .ov-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      & button {
+        font-size: 0.85rem;
+        padding: 5px 2px;
+        border: 0;
+        border-radius: 0;
+        min-height: 36px;
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+    & aside details.card {
+      padding: 0;
+      border: 0;
+    }
+    & aside details.card summary {
+      padding-block: 9px;
+    }
+    & form > div {
+      border-color: var(--ov-muted);
+      border-radius: 10px;
+    }
+    & form input {
+      font-size: 1rem;
+      flex: auto;
+    }
+  }
+  @media (min-width: 980px) {
+    & .ov-layout[data-assistant] {
+      gap: clamp(14px, 1.6vw, 24px);
+      grid-template-columns: minmax(0, 1fr) clamp(236px, 23vw, 340px);
+    }
+    & .ov-helper {
+      border-radius: 0;
+      top: 78px;
+      max-height: calc(100dvh - 100px);
+      border-left: 1px solid var(--ov-line);
+      & aside {
+        min-height: calc(100dvh - 108px);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: none;
+        box-shadow: none;
+        border: 0;
+        padding: 8px 2px 8px clamp(12px, 1.6vw, 24px);
+      }
+      & .ov-topic-toggle {
+        display: flex;
+        min-height: 38px;
+        font-size: 0.9rem;
+        color: var(--ov-accent);
+      }
+      & .ov-topic-toggle::before {
+        content: "+";
+      }
+      & .ov-topic-toggle[aria-expanded="true"]::before {
+        content: "−";
+      }
+      & .ov-topic-toggle[aria-expanded="false"] + .ov-prompts {
+        display: none;
+      }
+      & form {
+        margin-top: auto;
+      }
+      & .ov-insight {
+        margin-top: 4px;
+        padding-top: 22px;
+      }
+      & .ov-insight p {
+        font-size: clamp(1.17rem, 1.63vw, 1.55rem);
+        letter-spacing: -0.02em;
+      }
+      & .ov-kicker {
+        display: none;
+      }
+    }
+  }
+  @media (max-width: 780px) {
+    & .ov-banner {
+      padding: 18px;
+    }
+    & .topbar,
+    & .hybrid-topbar-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    & .topbar .top-right {
+      margin-left: auto;
+      width: auto;
+    }
+    & .role-layout-picker label > svg {
+      display: none;
+    }
+    & .role-layout-picker select {
+      font-size: 0.92rem;
+    }
+    & .ov-helper aside {
+      background: var(--ov-paper);
+    }
+  }
+}
+
+/* Match the illustrated views at tablet and desktop widths. The rail keeps
+   its full accessible label and expands over the page on keyboard focus. */
+.role-layout.layout[data-page="dashboard"][data-workspace-theme]:not(
+    .role-student
+  ) {
+  & .ov-body > .ov-stack > :first-child h2 {
+    font-size: clamp(1.7rem, 4.85cqi, 2.95rem);
+    letter-spacing: -0.045em;
+    line-height: 1.12;
+    font-weight: 800;
+    margin: 0;
+  }
+  & .ov-body > .center-workspace > :first-child h2 {
+    font-size: clamp(1.7rem, 4.3cqi, 2.65rem);
+  }
+  & .ov-helper .ov-insight button {
+    padding-inline: 10px;
+  }
+  & .teaching-title .btn,
+  & .family-overview-metrics select {
+    color: var(--ov-accent);
+    border: 1.5px solid currentColor;
+    font-size: 1rem;
+  }
+  & .family-home .family-overview-metrics select {
+    font-weight: 700;
+  }
+  @media (min-width: 781px) {
+    & .topbar {
+      min-height: 60px;
+      padding-block: 6px;
+    }
+    &.navigation-expanded .dynamic-sidebar {
+      flex-basis: clamp(196px, 17.1vw, 224px);
+    }
+    & .dynamic-sidebar__tabs {
+      padding-inline: 4px;
+      gap: 2px;
+    }
+    & .dynamic-sidebar__tab {
+      font-size: 10px;
+    }
+    & .dynamic-sidebar__masthead {
+      height: 60px;
+      min-height: 60px;
+    }
+    & .dynamic-nav-link {
+      font-size: 0.92rem;
+      padding-inline: 9px;
+    }
+    & .sidebar:not(:hover, :focus-within) .hybrid-sidebar-brand {
+      padding: 9px 6px;
+      height: 60px;
+      border-bottom: 1px solid var(--ov-line);
+      grid-template-columns: 30px;
+      place-content: center;
+      overflow: clip;
+    }
+    & .sidebar:not(:hover, :focus-within) .hybrid-brand {
+      /* Show just the ribbon beside the topbar name, at the SVG's native ratio. */
+      justify-self: start;
+      width: 96px;
+      max-width: none;
+      height: auto;
+      clip-path: inset(0 68% 0 0);
+    }
+    & .hybrid-topbar-title::before {
+      content: "SAT Studio";
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      border-inline-end: 1px solid var(--ov-line);
+      padding-inline-end: 14px;
+    }
+  }
+  @container overview (min-width:631px) {
+    & .ov-banner {
+      padding-block: clamp(13px, 1.75cqi, 24px);
+    }
+    & .ov-banner .ov-actions {
+      gap: 6px;
+      margin-top: 10px;
+    }
+    & .ov-banner .ov-actions .btn.primary:not(:disabled) {
+      padding-inline: clamp(9px, 1.5cqi, 20px);
+    }
+    & .ov-banner.teaching-next .ov-art {
+      height: 100%;
+      width: 58%;
+    }
+    & .family-home .family-subject h3 {
+      font-size: clamp(1.06rem, 2.2cqi, 1.4rem);
+    }
+    & .family-home .family-subject p {
+      font-size: 1rem;
+    }
+    & .family-home .family-banner .ov-kicker {
+      font-size: 1.2rem;
+    }
+    & .family-home .family-banner .family-total {
+      margin: 5px 0;
+    }
+    & .family-home .family-banner .family-total strong {
+      font-size: clamp(2.75rem, 6cqi, 4.3rem);
+    }
+    & .family-home .family-banner p {
+      margin: 6px 0 9px;
+    }
+  }
+}

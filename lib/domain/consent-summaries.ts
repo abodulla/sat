@@ -1,4 +1,4 @@
-import {eligible,held,workState} from "./teaching.ts";
+import {eligible,held,offerCount,workState} from "./teaching.ts";
 import { learnerDeadline } from "./classroom-attempt-timing.ts";
 import type { Classroom } from "../academy.ts";
 import {
@@ -159,6 +159,10 @@ function releasedPerformance(room: Classroom, now: number) {
 export type CenterRoomSummary = {
   branch: { id: string; name: string } | null;
   capacity?: number;
+  vacancies?: number;
+  waitlist?: number;
+  expiresAt?: number;
+  nextOfferExpiry?: number;
   performance: Performance | null;
   id: string;
   name: string;
@@ -206,12 +210,24 @@ export function centerRoomSummary(
       attendance.set(id, mark);
   }
   const marks = [...attendance.values()];
+  const capacity = room.capacity ?? 200;
+  const vacancies = Math.max(0, capacity - room.members.length - offerCount(room));
+  const now = Date.now();
+  const offers = room.book?.offers.filter(o => o.expires > now &&
+    room.pendingMembers?.some(member => member.id === o.student)) ?? [];
+  const waitlist = vacancies ? 0 : (room.pendingMembers ?? []).filter(member =>
+    hasCenterEnrollmentConsent(room, member) && !offers.some(o => o.student === member.id)
+  ).length;
   return {
     id: room.id,
     name: room.name,
     instructorName,
     branch,
-    ...(managementScopes(room).includes("enrollment") ? { capacity: room.capacity ?? 200 } : {}),
+    ...(room.centerManagement?.expiresAt ? { expiresAt: room.centerManagement.expiresAt } : {}),
+    ...(managementScopes(room).includes("enrollment") ? {
+      capacity, vacancies, waitlist,
+      ...(offers.length ? { nextOfferExpiry: Math.min(...offers.map(o => o.expires)) } : {}),
+    } : {}),
     performance: releasedPerformance(room, Date.now()),
     students: members.size,
     assignments: room.assignments.length,

@@ -1,7 +1,7 @@
 "use client";
 import { CenterAlerts } from "./CenterAlerts";
 import { StaffVerification } from "./StaffVerification";
-import { RoleStart } from "@/features/dashboard/components/RoleStart";
+import { CenterOverview } from "./CenterOverview";
 import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
@@ -10,8 +10,6 @@ import {
   ArrowRight,
   BookOpen,
   Building2,
-  CalendarDays,
-  ChartColumnIncreasing,
   GraduationCap,
   RefreshCcw,
   ShieldCheck,
@@ -20,7 +18,6 @@ import {
 import { useConsentLinks } from "@/features/connections/useConsentLinks";
 import type { ConsentLink } from "@/features/connections/types";
 import type { Page } from "@/features/studio/model";
-import { useBranchPreferences } from "./BranchPreferences";
 import { ReleasedPerformance } from "./ReleasedPerformance";
 import { CenterReports } from "./CenterReports";
 import { CenterSchedule } from "./CenterSchedule";
@@ -56,25 +53,6 @@ function day(value: string) {
     : "No scheduled date";
 }
 /** Summary sharing and explicitly approved institutional management have separate scopes. */
-function OverviewFilter({accountId, branch, select, events}:{
-  accountId:string; branch:string; select:(id:string)=>void; events:number[];
-}) {
-  const {value,error,update}=useBranchPreferences(accountId);
-  const horizon=value?.branches.find(b=>b.id===branch)?.horizon;
-  if(error)return <p role="alert">{error} <button type="button" onClick={()=>void update()}>Retry branch filter</button></p>;
-  if(!value || (!value.branches.length && !branch))return null;
-  return <>
-    <label className="field" style={{minWidth:0}}>
-      Filter by branch
-      <select value={branch} onChange={event=>select(event.target.value)}>
-        <option value="">All shared branches</option>
-        {value.branches.map(({id,name})=><option key={id} value={id}>{name}</option>)}
-        {branch && !horizon && <option value={branch}>No longer available</option>}
-      </select>
-    </label>
-    {horizon && <p>{events.filter(t=>t>=Date.now()&&t<Date.now()+horizon*86400000).length} events starting in the next {horizon} days</p>}
-  </>;
-}
 export function CenterWorkspace({
   accountId,
   screen,
@@ -105,7 +83,7 @@ export function CenterWorkspace({
   const shared = approved.flatMap((link) => link.classrooms ?? []);
   const pendingInvitations = links.filter(link => link.status === "pending").length;
   const branches = new Map(shared.flatMap(room => room.branch ? [[room.branch.id,room.branch.name] as const] : []));
-  const branchId = ["performance","reports","overview"].includes(screen) ? branch : "";
+  const branchId = ["performance","reports"].includes(screen) ? branch : "";
   const classroomId = screen === "performance" ? selected : "";
   const atBranch = shared.filter(room => !branchId || room.branch?.id === branchId);
   const linked = branchId || classroomId ? approved.map(link => ({
@@ -113,7 +91,6 @@ export function CenterWorkspace({
     classrooms: link.classrooms?.filter(room => atBranch.includes(room) && (!classroomId || room.id === classroomId)),
   })).filter(link => link.classrooms?.length) : approved;
   const classrooms = linked.flatMap((link) => link.classrooms ?? []);
-  const capacityRooms = classrooms.filter(room => room.capacity !== undefined);
   const visible = classrooms.filter((item) =>
     (item.name + " " + item.instructorName)
       .toLowerCase()
@@ -148,6 +125,12 @@ export function CenterWorkspace({
       return;
     void mutate("withdraw", { targetId: link.id, expected: link.updatedAt });
   }
+  if (screen === "overview") {
+    if (!accountId) return <p role="alert">Sign in to open your learning center.</p>;
+    return <CenterOverview key={accountId} accountId={accountId} name={name} navigate={navigate}
+      links={approved} pending={pendingInvitations} loading={loading} error={error}
+      loadFailed={loadFailed} refresh={refresh} />;
+  }
   return (
     <div className="role-operation-page center-workspace">
       <header className="role-operation-header">
@@ -156,8 +139,6 @@ export function CenterWorkspace({
           <p>
             {(
                 {
-                  overview:
-                    `${name || "Your center"} · Instructors approve reporting for each classroom separately.`,
                   instructors:
                     "Connect with instructors to propose classes. A connection alone shares no classroom data.",
                   students:
@@ -172,7 +153,7 @@ export function CenterWorkspace({
                     "Review and export classroom activity and attendance totals shared with your center.",
                   notifications:
                     "Track instructor invitations and changes to access.",
-                } satisfies Record<CenterScreen, string>
+                } satisfies Record<Exclude<CenterScreen, "overview">, string>
               )[screen]}
           </p>
         </div>
@@ -192,7 +173,6 @@ export function CenterWorkspace({
       {loading && <StudioLoading>Loading your center records…</StudioLoading>}
       {!loading && !loadFailed && (
         <>
-          {screen==="overview" && accountId && <OverviewFilter key={overviewVersion} accountId={accountId} branch={branchId} select={id=>{setBranch(id);setSelected("");}} events={classrooms.flatMap(room=>room.events.map(e=>Date.parse(e.startsAt)))}/>}
           {["reports","performance"].includes(screen) && (!!branches.size || !!branchId) && (
             <label className="field" style={{minWidth:0}}>
               Filter by branch
@@ -203,13 +183,9 @@ export function CenterWorkspace({
               </select>
             </label>
           )}
-          {(screen==="overview"||screen==="notifications") && accountId &&
-            <CenterAlerts key={accountId + ":" + overviewVersion} accountId={accountId} links={approved} overview={screen==="overview"} branch={branchId} />}
-          {screen === "overview" && !approved.length && accountId && (
-            <RoleStart role="center" accountId={accountId} navigate={navigate}
-              pending={pendingInvitations > 0} />
-          )}
-          {(screen === "students" || (screen === "overview" && approved.length > 0)) && <div className="role-operation-metrics">
+          {screen==="notifications" && accountId &&
+            <CenterAlerts key={accountId + ":" + overviewVersion} accountId={accountId} links={approved} overview={false} branch={branchId} />}
+          {screen === "students" && <div className="role-operation-metrics">
             <div className="card">
               <span>
                 <Users size={15} /> Approved instructors
@@ -229,75 +205,6 @@ export function CenterWorkspace({
               <strong>{students}</strong>
             </div>
           </div>}
-          {screen === "overview" && (
-            <>
-              {approved.length > 0 && <div className="card family-insight">
-                <h3>Upcoming classes</h3>
-                <p>{classrooms.flatMap(room=>room.events).filter(event=>Date.parse(event.endsAt ?? event.startsAt)>=Date.now()).length} scheduled events
-                  {capacityRooms.length > 0 && <> · {capacityRooms.reduce((n,room)=>n+room.students,0)} of {capacityRooms.reduce((n,room)=>n+(room.capacity ?? 0),0)} seats filled in classes with enrollment access</>}
-                </p>
-              </div>}
-              {!branchId && pendingInvitations > 0 && (
-                <p>{pendingInvitations} instructor {pendingInvitations === 1 ? "invitation" : "invitations"} awaiting a response</p>
-              )}
-              <div className="center-highlight-grid">
-                {approved.length > 0 && <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-instructors")}
-                >
-                  <Users size={21} />
-                  <strong>Manage your teaching team</strong>
-                  <p>Invite instructors and track their responses.</p>
-                  <span>
-                    Open instructors <ArrowRight size={15} />
-                  </span>
-                </button>}
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-classrooms")}
-                >
-                  <BookOpen size={21} />
-                  <strong>Manage center classrooms</strong>
-                  <p>
-                    Propose a class or manage enrollment, sessions and attendance after approval.
-                  </p>
-                  <span>
-                    Open classrooms <ArrowRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-performance")}
-                >
-                  <ChartColumnIncreasing size={21} />
-                  <strong>Teaching activity</strong>
-                  <p>
-                    Compare instructor activity and review attendance totals.
-                  </p>
-                  <span>
-                    Open performance <ArrowRight size={15} />
-                  </span>
-                </button>
-                <button
-                  className="card center-action"
-                  type="button"
-                  onClick={() => navigate("center-calendar")}
-                >
-                  <CalendarDays size={21} />
-                  <strong>Center calendar</strong>
-                  <p>
-                    Find upcoming sessions and export teaching dates.
-                  </p>
-                  <span>
-                    Open calendar <ArrowRight size={15} />
-                  </span>
-                </button>
-              </div>
-            </>
-          )}
           {screen === "instructors" && (
             <>
               {accountId && <StaffVerification accountId={accountId} links={linked} />}

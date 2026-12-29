@@ -3,8 +3,9 @@ import { DateInput } from "@/components/molecules/DateInput";
 import { ClassroomVenues } from "./ClassroomVenues";
 import { ReviewedDraft } from "@/features/academy/ReviewedDraft";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { takeRoomIntent } from "./room-intent";
 import { request } from "@/lib/client/api";
-import { roomMatches, sameSite, type SiteCalendar } from "@/lib/domain/room-reservations";
+import { roomMatches, sameSite, vacant, type SiteCalendar } from "@/lib/domain/room-reservations";
 
 export function RoomCalendar({
   accountId,
@@ -59,6 +60,37 @@ export function RoomCalendar({
   useEffect(() => {
     void sync();
   }, [sync]);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const [preferredRoom, prefer] = useState("");
+  useEffect(() => {
+    if (!state || !panel.current) return;
+    const target = takeRoomIntent(accountId);
+    if (!target) return;
+    panel.current.open = true;
+    panel.current.querySelector("summary")?.focus();
+    const branch = state.branches?.find(b => b.id === target.branch);
+    if (target.branch && !branch) {
+      setError("The selected branch is no longer available. Check the current locations.");
+      return;
+    }
+    const room = state.rooms.find(r => r.id === target.room);
+    if (target.room && (!room || (branch && !sameSite(branch.location, room.location)))) {
+      setError("The selected room is no longer at this location. Check the latest room list.");
+      return;
+    }
+    setLocation(room?.location ?? branch?.location ?? "");
+    if (!target.start || target.start <= Date.now()) return;
+    if (room && !vacant(state, room.id, target.start, target.start + 3_600_000)) {
+      setError("This room is no longer available for that hour. Review the remaining options.");
+    } else if (room) {
+      prefer(room.id);
+    }
+    const localInput = (ms: number) =>
+      new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    setStart(localInput(target.start));
+    setEnd(localInput(target.start + 3_600_000));
+    setFreeOnly(true);
+  }, [state, accountId]);
   const matches = state
     ? roomMatches(state, {
         location,
@@ -70,8 +102,10 @@ export function RoomCalendar({
         freeOnly: valid && freeOnly,
       })
     : [];
+  if (preferredRoom) matches.sort((a, b) => Number(b.id === preferredRoom) - Number(a.id === preferredRoom));
   return (
     <details
+      ref={panel}
       className="card"
       style={{ marginBlock: 16, overflowWrap: "anywhere" }}
     >
@@ -229,7 +263,7 @@ export function RoomCalendar({
                 </p>
               )}
               <p role="status">
-                {matches.length} matching rooms · Smallest available fit first
+                {matches.length} matching rooms · {matches[0]?.id === preferredRoom ? "Selected room first" : "Smallest available fit first"}
               </p>
               {!matches.length&&<p role="status">{!state.rooms.length?"Add a room to start searching.":!state.rooms.some(r=>r.capacity>=Number(seats))?"The requested group is larger than every room. Reduce the seat count.":!state.rooms.some(r=>r.capacity>=Number(seats)&&(!accessible||r.accessible))?"No step-free room has enough seats. Try another site.":freeOnly&&roomMatches(state,{location,equipment,seats:Number(seats),accessible,freeOnly:false,start:from,end:to}).length?"Matching rooms are booked. Try a different time.":"No room matches this combination of location, equipment and capacity. Broaden the location or remove an equipment filter."}</p>}
               {matches.map((r) => (

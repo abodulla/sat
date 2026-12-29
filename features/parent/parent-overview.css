@@ -1,0 +1,369 @@
+.role-layout[data-page="dashboard"] .family-home {
+  min-width: 0;
+  color: var(--ov-ink);
+  overflow-wrap: anywhere;
+  & header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  & h2 {
+    font-size: clamp(1.7rem, 3.8cqi, 2.65rem);
+    line-height: 1.16;
+    letter-spacing: -0.045em;
+    margin: 0;
+    font-weight: 760;
+    color: var(--ov-ink);
+  }
+  & .family-overview-metrics {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .family-overview-metrics label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & .family-overview-metrics select {
+    display: block;
+    width: min(15rem, 38cqi);
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    padding: 10px 14px;
+    color: var(--ov-ink);
+    font-size: 0.91rem;
+    font-weight: 620;
+    background: var(--ov-paper);
+    border: 1px solid var(--ov-line);
+    border-radius: var(--appearance-button-radius, 10px);
+    min-height: 44px;
+  }
+  & h3 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: clamp(1.15rem, 2cqi, 1.46rem);
+    line-height: 1.3;
+    letter-spacing: -0.035em;
+    margin: 0;
+    color: var(--ov-ink);
+  }
+  & h3 svg {
+    color: var(--ov-accent);
+    flex: none;
+  }
+  & .family-banner .ov-art {
+    width: 65%;
+    object-fit: contain;
+    object-position: right bottom;
+  }
+  & .family-banner .ov-copy {
+    width: 45%;
+  }
+  & .family-banner h3 {
+    display: block;
+    font-size: clamp(1.5rem, 2.9cqi, 2rem);
+    letter-spacing: -0.045em;
+    margin-top: 9px;
+  }
+  & .family-banner .ov-kicker {
+    font-size: 1rem;
+    font-weight: 640;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--ov-ink);
+  }
+  & .family-total {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 9px;
+    font-size: 1rem;
+    color: var(--ov-muted);
+    margin: 11px 0;
+  }
+  & .family-total strong {
+    font-size: clamp(2.7rem, 5.5cqi, 4.3rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    color: var(--ov-ink);
+    letter-spacing: -0.055em;
+  }
+  & .family-change {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 680;
+    border-radius: 20px;
+    color: #006649;
+    background: #d6f6e6;
+    padding: 6px 10px;
+    align-self: center;
+  }
+  & .family-change[data-direction="-1"] {
+    color: #8e4015;
+    background: #ffe6cf;
+  }
+  & .family-change[data-direction="-1"] svg {
+    transform: rotate(90deg);
+  }
+  &
+    :is(
+      .family-banner,
+      .family-panels,
+      .family-status,
+      [aria-label="Weekly practice summary"]
+    )
+    p {
+    color: var(--ov-muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin: 10px 0;
+  }
+  & .family-banner p strong {
+    color: var(--ov-ink);
+  }
+  & .family-banner button {
+    margin-top: 0;
+  }
+  & .family-subjects,
+  & .family-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  & .ov-card.family-subject {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 0;
+    overflow: hidden;
+  }
+  & .family-subject img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 84px;
+    aspect-ratio: 2.25;
+    object-fit: cover;
+    object-position: center;
+  }
+  & .family-subject div {
+    padding: 12px clamp(12px, 1.9cqi, 22px);
+    min-width: 0;
+  }
+  & .family-subject h3 {
+    font-size: clamp(0.93rem, 1.6cqi, 1.16rem);
+    letter-spacing: -0.025em;
+  }
+  & .family-subject p {
+    color: var(--ov-muted);
+    font-size: 0.88rem;
+    margin: 7px 0 0;
+  }
+  & .family-subject strong {
+    color: var(--ov-ink);
+    font-size: clamp(1.6rem, 3.1cqi, 2.35rem);
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+  }
+  & .family-note {
+    background: var(--ov-soft);
+    box-shadow: none;
+  }
+  & .family-note blockquote {
+    margin: 18px 0 10px;
+    line-height: 1.65;
+    white-space: pre-line;
+    font-weight: 500;
+    font-size: 1.04rem;
+    color: var(--ov-ink);
+  }
+  & .family-note blockquote::before {
+    content: "“";
+  }
+  & .family-note blockquote::after {
+    content: "”";
+  }
+  & .family-note summary,
+  & .family-insight > summary {
+    cursor: pointer;
+    color: var(--ov-accent);
+    padding: 10px 0;
+    min-height: 44px;
+    font-weight: 650;
+  }
+  & .family-note textarea {
+    max-width: 100%;
+  }
+  & .family-agenda {
+    padding: 10px 10px 0 0;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+  }
+  & .family-timeline {
+    max-height: 19rem;
+    overflow: auto;
+    margin-block: 8px;
+  }
+  & .family-timeline button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    padding: 6px 3px;
+    gap: 10px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--ov-line);
+    color: var(--ov-ink);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+  }
+  & .family-timeline button:is(:hover, :focus-visible) {
+    background: var(--ov-soft);
+    outline-offset: -2px;
+  }
+  & .family-timeline button:nth-child(3n + 2) .family-event-icon {
+    background: #6936c6;
+  }
+  & .family-timeline button:nth-child(3n + 3) .family-event-icon {
+    background: #007858;
+  }
+  & .family-event-icon {
+    display: grid;
+    place-items: center;
+    background: #0755eb;
+    color: white;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+  }
+  & .family-event-icon[data-event="assignment"] {
+    background: #efe6ff;
+    color: #6944bf;
+  }
+  & .family-event-icon[data-event="meeting"] {
+    background: #d9f6ed;
+    color: #086f64;
+  }
+  & .family-timeline time {
+    font-size: 0.79rem;
+    font-weight: 660;
+    text-align: right;
+  }
+  & .family-agenda small {
+    display: block;
+    margin-top: 3px;
+    color: var(--ov-muted);
+    font-weight: 500;
+    font-size: 0.78rem;
+  }
+  & .family-agenda .btn.ghost {
+    padding-inline: 0;
+    background: none;
+    color: var(--ov-accent);
+    border: 0;
+  }
+  & .family-status {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 8px clamp(12px, 2cqi, 24px);
+  }
+  & .family-status section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    position: relative;
+  }
+  & .family-status section + section {
+    border-left: 1px solid var(--ov-line);
+    padding-left: clamp(14px, 2cqi, 28px);
+  }
+  & .family-status section > svg {
+    color: var(--ov-accent);
+    flex: none;
+  }
+  & .family-status section h3 {
+    font-size: 1rem;
+  }
+  & .family-status section p {
+    margin: 3px 0 0;
+    font-size: 0.85rem;
+  }
+  & .family-status section strong {
+    color: var(--ov-ink);
+  }
+  & .family-status section button {
+    margin-left: auto;
+    width: 36px;
+    min-height: 40px;
+    background: none;
+    border: none;
+    color: var(--ov-accent);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    flex: none;
+  }
+  & .family-status section button::after {
+    position: absolute;
+    content: "";
+    inset: 0;
+  }
+  & .family-status section:has(button):hover h3 {
+    color: var(--ov-accent);
+  }
+  & .family-secondary h3 {
+    margin-right: auto;
+    font-size: 1.07rem;
+  }
+  @container overview (max-width: 630px) {
+    & .family-banner :is(.ov-copy, .ov-art) {
+      width: 100%;
+    }
+    & .family-banner .ov-art {
+      height: auto;
+      aspect-ratio: 2.65;
+    }
+    & .family-subjects,
+    & .family-panels,
+    & .family-status {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    & .family-status section + section {
+      border-left: 0;
+      border-top: 1px solid var(--ov-line);
+      padding: 14px 0 0;
+    }
+    & .family-overview-metrics select {
+      width: min(100%, 18rem);
+    }
+    & .family-agenda {
+      padding: 0;
+    }
+    & .family-timeline button {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+    & .family-timeline button > svg {
+      display: none;
+    }
+  }
+}
+.role-layout[data-workspace-theme="dark"] .family-home .family-banner .ov-art {
+  content: url("/overview/parent-desk-dark.svg");
+}

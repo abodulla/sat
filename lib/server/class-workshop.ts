@@ -27,7 +27,7 @@ type Room = Classroom & {
   teachingDrafts?: Record<string, Draft>;
 };
 type Input = Record<string, unknown>;
-function sources(room: Room) {
+export function sources(room: Room) {
   return classSources(room).map((row) => ({
     ...row,
     source: createHash("sha256")

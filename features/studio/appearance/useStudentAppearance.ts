@@ -108,7 +108,7 @@ export function useStudentAppearance(accountId: string | null) {
     };
   }, [accountId, access, load]);
 
-  async function save(appearance: WorkspaceAppearance) {
+  async function save(appearance: WorkspaceAppearance, cards?: string[] | null) {
     if (
       !accountId ||
       !snapshot ||
@@ -122,6 +122,7 @@ export function useStudentAppearance(accountId: string | null) {
       snapshot.appearance,
       appearance,
     );
+    if (cards !== undefined) preferences.dashboardLayout = cards;
     if (!Object.keys(preferences).length) return true;
     requestPending.current = true;
     setError("");

@@ -7,7 +7,7 @@ export function useScopedResource<T>(accountId: string, url: string) {
   const key = JSON.stringify([accountId, url]);
   const seq = useRef(0),
     saving = useRef(false);
-  const [result, set] = useState<{ key: string; value?: T; error?: string }>({
+  const [result, set] = useState<{ key: string; value?: T; error?: string; requestedAt?: number }>({
     key: "",
   });
   const [busy, pending] = useState(false);
@@ -19,6 +19,7 @@ export function useScopedResource<T>(accountId: string, url: string) {
       }
       if (saving.current || document.hidden) return false;
       const token = ++seq.current;
+      const requestedAt = performance.now();
       if (input) {
         saving.current = true;
         pending(true);
@@ -29,7 +30,7 @@ export function useScopedResource<T>(accountId: string, url: string) {
           timeoutMs: 12000,
         });
         if (token !== seq.current) return false;
-        set({ key, value: data });
+        set({ key, value: data, requestedAt });
         return true;
       } catch (error) {
         if (token === seq.current)
@@ -71,6 +72,7 @@ export function useScopedResource<T>(accountId: string, url: string) {
   }, [update]);
   return {
     value: result.key === key ? result.value : undefined,
+    requestedAt: result.key === key ? result.requestedAt : undefined,
     error: result.key === key ? result.error : undefined,
     busy,
     update,

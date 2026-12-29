@@ -17,19 +17,12 @@ import { todaysStudyTasks } from "@/lib/domain/dashboard-tasks";
 import { localDateKey, studyPreferences } from "@/lib/domain/study";
 import { DIAGNOSTIC_QUESTION_COUNT, latestDiagnostic } from "@/lib/domain/diagnostic";
 import { accuracy, sumScore, RW_CATEGORIES, MATH_CATEGORIES } from "@/lib/core";
-import type { EntitlementSnapshot } from "@/lib/domain/entitlements";
-import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
+import { StudentCards } from "./StudentCards";
+import type { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";
 import type { StudioViewProps } from "@/features/studio/useStudioController";
 
-const aiOrder = [
-  "heading", "focus", "studyPlan", "score", "progress",
-  "quickActions", "activity", "performance", "classrooms", "classroomResults", "recentResults",
-] as const;
-
-const dynamicOrder: typeof aiOrder[number][] = [
-  "focus", "score", "studyPlan", "quickActions", "progress", "activity",
-  "performance", "classrooms", "classroomResults", "recentResults",
-];
+import { Overview } from "./components/Overview";
+import { overviewOrder } from "@/lib/domain/overview";
 
 /**
  * The approved Hybrid student overview, connected to live student-owned data.
@@ -37,15 +30,16 @@ const dynamicOrder: typeof aiOrder[number][] = [
  * scores, target progress, solved questions or classroom memberships.
  */
 export function StudentDashboard({
-  data, navigate, tests, total, weakest, totals, accountName,
+  data, navigate, tests, total, weakest, totals, accountName, accountId,
   recommendation, focusPractice, openClassroom, toggleTask, openTutor, cloudConflict,
-  openDiagnostic, openReview, openPlanSetup, access, practiceBusy, examHistoryLoading, examHistoryError, dashboardLayout,
+  openDiagnostic, resumePractice, openReview, openPlanSetup, settings, practiceBusy, examHistoryLoading, examHistoryError,
 }: StudioViewProps & {
-  dashboardLayout: WorkspaceAppearance["dashboard"];
+  settings: ReturnType<typeof useStudentAppearance>;
   openPlanSetup: () => void;
-  access?: EntitlementSnapshot;
+
 }) {
   const dynamic = useDynamicPage();
+  const {access, appearance:{dashboard:dashboardLayout}} = settings;
   const today = localDateKey();
   const snapshot = useMemo(() => buildDashboardSnapshot(data, today), [data, today]);
   const firstName = (accountName || data.name).trim().split(/\s+/)[0] || "Student";
@@ -90,11 +84,16 @@ export function StudentDashboard({
   const diagnostic = latestDiagnostic(data.practices);
   const canPractice = access?.features["practice.sets"].allowed;
   const canPlan = access?.features["study.adaptive"].allowed;
-  const resume = data.activePractice?.kind === "diagnostic";
+  const resume = Boolean(data.activePractice);
+  function continuePractice() {
+    navigate("practice");
+    void resumePractice();
+  }
+  const diagnosticActive = data.activePractice?.kind === "diagnostic";
   const baselineLabel = diagnostic
     ? `Diagnostic · ${diagnostic.correct} of ${diagnostic.total} correct`
     : data.practices.length || data.mockExams?.length ? "Question results recorded"
-    : resume ? "Diagnostic in progress" : "Optional diagnostic";
+    : diagnosticActive ? "Diagnostic in progress" : "Optional diagnostic";
 
   const sections = {
     heading: <header className="hybrid-student-welcome">
@@ -158,9 +157,8 @@ export function StudentDashboard({
       <div className="hybrid-student-hero__copy">
         {!dynamic && <div className="student-focus-label"><Sparkles size={16} aria-hidden="true" />Personalized study</div>}
         <h3>Your next focus</h3>
-        <p>{snapshot.hasActiveExam ? "Finish your timed exam first. Your other study options will be here when you return." : needsSkillBaseline
+        <p>{snapshot.hasActiveExam ? "Finish your timed exam first. Your other study options will be here when you return." : resume ? "Your practice is saved. Pick up where you left off before starting another set." : needsSkillBaseline
           ? canPractice === false ? "Set your goals and choose study times. Check your plan to see which practice tools you can use."
-          : resume ? "Your diagnostic is unfinished. Return to Practice to resume your saved answers."
           : `Start with ${DIAGNOSTIC_QUESTION_COUNT} Reading & Writing and Math questions. ${data.tests.length ? "Use your previous score as a starting point and see which skills need practice." : "Your results will help you choose what to practice first."}`
           : weakest
           ? `${weakest} has the most recorded mistakes${focusMistakes ? " (" + focusMistakes + ")" : ""}. Try a focused practice set, then review your answers.`
@@ -169,11 +167,11 @@ export function StudentDashboard({
           {snapshot.hasActiveExam ? <>
             <button className="btn hybrid-white-btn" onClick={() => navigate("exams")}>Continue timed exam</button>
             <button className="btn hybrid-outline-btn" onClick={() => navigate("daily")}>See other priorities</button>
-          </> : needsSkillBaseline ? <>
+          </> : needsSkillBaseline || resume ? <>
             {canPractice === false ?
               <button className="btn hybrid-white-btn" type="button" onClick={() => navigate("billing")}>Check practice access</button> :
-              <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy || !canPractice} onClick={resume ? () => navigate("practice") : openDiagnostic}>
-                {resume ? "Continue diagnostic" : "Start SAT diagnostic"} <ArrowRight size={16}/>
+              <button className="btn hybrid-white-btn" type="button" disabled={practiceBusy || !canPractice} onClick={resume ? continuePractice : openDiagnostic}>
+                {resume ? diagnosticActive ? "Continue diagnostic" : "Resume practice" : "Start SAT diagnostic"} <ArrowRight size={16}/>
               </button>}
             <button className="btn hybrid-outline-btn" type="button" onClick={canPlan ? openPlanSetup : () => navigate("plan")}>
               Review your study plan <ClipboardList size={15}/>
@@ -320,26 +318,48 @@ export function StudentDashboard({
       <DashboardPanel title="Reading & Writing insights"
         detail="Mistakes recorded in your completed work">
         <MistakeChart totals={totals ?? {}}/>
+        <button className="btn ghost small" type="button" onClick={() => navigate("mistakes")}>Review mistakes <ArrowRight size={14}/></button>
       </DashboardPanel>
     </div>,
   };
 
-  const standardOrder = dynamic ? dynamicOrder : aiOrder;
-  const priority = dashboardLayout === "study" ? ["studyPlan", "focus", "quickActions"]
-    : dashboardLayout === "progress" ? ["score", "progress", "performance"] : [];
-  const sectionOrder = priority.length
-    ? [
-        ...standardOrder.filter(section => section === "heading"),
-        ...standardOrder.filter(section => priority.includes(section)).sort((a, b) => priority.indexOf(a) - priority.indexOf(b)),
-        ...standardOrder.filter(section => section !== "heading" && !priority.includes(section)),
-      ]
-    : standardOrder;
-
+  const { sections: sectionOrder, customized } = overviewOrder(dynamic, dashboardLayout,
+    access?.features["personalization.dashboard"].allowed ? access.preferences.values.dashboardLayout : undefined);
+  const exam = snapshot.hasActiveExam;
+  const next = exam ? "exams" : resume && canPractice ? "practice" : tasks.some(({task}) => !task.done) ? "plan"
+    : weakest && focusMistakes ? "mistakes" : canPractice ? "practice" : "plan";
+  const suggestion = {
+    exams: ["Resume exam", "Finish your timed exam before returning to study tools."],
+    practice: ["Open practice", resume ? "Your unfinished set is saved. Return to the next question." :
+      "Start a short practice set to find the skills worth reviewing."],
+    mistakes: ["Review mistakes", `Review ${weakest} first. You have ${focusMistakes} recorded mistakes in this topic.`],
+    plan: ["Open Study Planner", snapshot.taskDueCount ? `${snapshot.taskDueCount} ${snapshot.taskDueCount === 1 ? "task is" : "tasks are"} due today or overdue. Start with the earliest one.` : "Set a weekly goal and choose a time to study."],
+  }[next];
   return (
-    <div className="dash-page dash-page--student hybrid-student-dashboard" data-dashboard-layout={dashboardLayout}>
-      {sectionOrder.map(section => (
-        <Fragment key={section}>{sections[section]}</Fragment>
-      ))}
-    </div>
+    <Overview assistant={{
+      scope: [accountId, exam, access?.features["ai.tutoring"].allowed].join(":"),
+      tutorAccount: !exam && access?.features["ai.tutoring"].allowed ? accountId : null,
+      insight: suggestion[1],
+      action: { label: suggestion[0], onClick: next === "practice" && resume ? continuePractice : () => navigate(next) },
+      prompts: exam ? [{label:"How do I resume?",answer:"Open Exams and continue your saved attempt. Study assistance is paused during the exam."}] : [
+        { label: "How is my weekly progress?", answer: weeklyTarget
+          ? `You logged ${snapshot.weekMinutes} of ${weeklyTarget} planned minutes in the last seven days. Review your calendar to adjust your next session.`
+          : "Choose your weekly availability to track your study minutes against a goal.",
+          action:{label:"Check study plan", onClick:()=>navigate("plan")} },
+        { label: "Which mistakes should I review?", answer: weakest && focusMistakes
+          ? `Start with ${weakest}. Try a missed question again and explain which step changed your answer.`
+          : "Your mistake log collects missed questions from completed work. Look for a repeated pattern before choosing a new skill.",
+          action:{ label:"View mistake log", onClick:()=>navigate("mistakes") } },
+      ],
+    }}>
+      {!access && settings.error && <p className="notice" role="alert">{settings.error} <button type="button" className="btn ghost" disabled={settings.busy} onClick={()=>void settings.load()}>Retry access</button></p>}
+      <div className="dash-page dash-page--student hybrid-student-dashboard" data-dashboard-layout={dashboardLayout}
+        data-custom-order={customized || undefined}>
+        {sectionOrder.map(section => (
+          <Fragment key={section}>{sections[section]}</Fragment>
+        ))}
+      </div>
+      <StudentCards settings={settings} dynamic={dynamic}/>
+    </Overview>
   );
 }

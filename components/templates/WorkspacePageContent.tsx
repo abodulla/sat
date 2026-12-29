@@ -14,7 +14,7 @@ import { FamilyMeetings } from "@/features/parent/FamilyMeetings";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import {StudentChat} from "@/features/connections/StudentChat";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { WorkspaceAppearance } from "@/lib/domain/workspace-appearance";
+import type { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";
 import type { Page } from "@/features/studio/model";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import { HelpCenter } from "@/features/help/HelpCenter";
@@ -26,6 +26,7 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
 import { InstructorDashboard } from "@/features/dashboard/InstructorDashboard";
 import { StudentDashboard } from "@/features/dashboard/StudentDashboard";
@@ -98,16 +99,14 @@ export function WorkspacePageContent({
   onSignIn,
   dynamic,
   alerts,
-  dashboardLayout,
-  studentAccess,
+  studentSettings,
   appearanceSettings,
 }: {
   controller: StudioController;
   onSignIn: () => void;
   dynamic: boolean;
   alerts: import("@/lib/domain/display").Display["alerts"];
-  dashboardLayout: WorkspaceAppearance["dashboard"];
-  studentAccess?: import("@/lib/domain/entitlements").EntitlementSnapshot;
+  studentSettings: ReturnType<typeof useStudentAppearance>;
   appearanceSettings?: ReactNode;
   data: NonNullable<StudioController["data"]>;
 }) {
@@ -141,7 +140,17 @@ export function WorkspacePageContent({
   const [bankQuestionIds, setBankQuestionIds] = useState<string[]>([]);
   const bankSelection = {bankQuestionIds, setBankQuestionIds};
   // This template is keyed by account. Keep only the selection between pages.
-  const [learnerId, setLearnerId] = useState("");
+  const [learnerId, setLearnerId] = useState(() => {
+    if (accountRole !== "parent" || !accountId) return "";
+    try { return sessionStorage.getItem("sat:family:selection:" + accountId) ?? ""; }
+    catch { return ""; }
+  });
+  useEffect(() => {
+    if (accountRole === "parent" && accountId && learnerId) {
+      try { sessionStorage.setItem("sat:family:selection:" + accountId, learnerId); }
+      catch { /* Keep the selection in this view when storage is disabled. */ }
+    }
+  }, [accountId, accountRole, learnerId]);
   const [messageRoomId, setMessageRoomId] = useState("");
   const [planSetup, setPlanSetup] = useState(false);
   const [showExamTask, setShowExamTask] = useState(false);
@@ -172,6 +181,7 @@ export function WorkspacePageContent({
 
   return (
     <main id="workspace-main-content" aria-labelledby="workspace-page-title" className="content" tabIndex={-1}>
+      <OverviewAI.Provider value={controller.workspaceExperience === "ai"}>
       <DynamicPage active={dynamic} page={page} data={data} navigate={navigate} accountName={controller.accountName}>
       {accountRole === "student" && controller.examHistoryError && (
         <StudioError
@@ -233,7 +243,7 @@ export function WorkspacePageContent({
             onToast={controller.showToast}
           />
         ) : (
-          <StudentDashboard {...viewProps} dashboardLayout={dashboardLayout} access={studentAccess} openPlanSetup={openPlanSetup} />
+          <StudentDashboard {...viewProps} settings={studentSettings} openPlanSetup={openPlanSetup} />
         ))}
 
       {/* ADMINISTRATOR WORKSPACE */}
@@ -452,7 +462,7 @@ export function WorkspacePageContent({
       {/* COMMON / STUDENT SHARED TOOLS */}
       {page === "add-test" && <AddTestView {...viewProps} />}
       {page === "history" && <HistoryView {...viewProps} />}
-      {page === "plan" && <PlanView {...viewProps} planSetup={planSetup} access={studentAccess?.features["study.adaptive"]} showExamTask={showExamTask} alertTaskId={alertTaskId} />}
+      {page === "plan" && <PlanView {...viewProps} planSetup={planSetup} access={studentSettings.access?.features["study.adaptive"]} showExamTask={showExamTask} alertTaskId={alertTaskId} />}
       {accountRole==="student" && accountId && !data.activeExam && !controller.practice.kind && !controller.logoutBusy &&
         ["practice","daily","plan","concepts","vocabulary","mistakes","question-bank"].includes(page) &&
         <FocusAudio key={"focus-audio:"+accountId} data={data} changeData={controller.changeData}/>}
@@ -572,6 +582,7 @@ export function WorkspacePageContent({
           ai={controller.workspaceExperience === "ai"} />
       )}
       </DynamicPage>
+      </OverviewAI.Provider>
     </main>
   );
 }

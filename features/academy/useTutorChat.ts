@@ -28,9 +28,15 @@ export function useTutorChat(
   const [error, setError] = useState("");
   const sending = useRef(false);
   const requestVersion = useRef(0);
+  const inFlight = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    requestVersion.current++;
+    inFlight.current?.abort();
+  }, [accountId]);
 
   const clear = useCallback(() => {
     requestVersion.current += 1;
+    inFlight.current?.abort();
     setMessages([]);
     setError("");
   }, []);
@@ -57,6 +63,8 @@ export function useTutorChat(
     setBusy(true);
     setError("");
     const version = requestVersion.current;
+    const controller = new AbortController();
+    inFlight.current = controller;
     const history = messages
       .slice(-10)
       .map(({ role, content }) => ({ role, content: content.slice(0, 1500) }));
@@ -74,7 +82,10 @@ export function useTutorChat(
         context,
         ...(questionId ? { questionId } : {}),
         history,
-      }, { accountId: accountId ?? undefined });
+      }, {
+        accountId: accountId ?? undefined,
+        fetcher: (url, init) => fetch(url, {...init, signal:AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])}),
+      });
       if (version !== requestVersion.current) return;
       setMessages((previous) => [
         ...previous.slice(-39),
@@ -89,7 +100,9 @@ export function useTutorChat(
     } catch (cause) {
       if (version === requestVersion.current) {
         setError(
-          cause instanceof Error
+          cause instanceof Error && cause.name === "TimeoutError"
+            ? "The tutor took too long. Your question is here if you want to retry."
+            : cause instanceof Error
             ? cause.message
             : "Your message could not be sent.",
         );
@@ -100,6 +113,7 @@ export function useTutorChat(
       }
     } finally {
       window.dispatchEvent(new Event("sat:study-usage"));
+      inFlight.current = null;
       sending.current = false;
       setBusy(false);
     }

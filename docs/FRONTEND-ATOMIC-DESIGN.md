@@ -25,6 +25,18 @@ SAT Studio has five role workspaces. Student, instructor, and administrator use 
 6. Mobile/responsive behavior, semantic buttons, loading/error states and abortable fetching are part of acceptance.
 7. Only the original, server-provisioned primary admin grants additional admin roles.
 
+## Workspace overviews
+
+Keep the same role component and authorized actions mounted across mode changes. Keep the non-Student mode switch in the overview top bar so it remains usable when navigation is collapsed. The shared `Overview` wraps every role. Dynamic keeps labeled navigation. AI adds the compact rail and an assistant that becomes an inline disclosure on small screens. Theme, card shape, accent and motion remain independent of mode.
+
+Student uses focus then score in Dynamic and focus then the study plan in AI. The entitlement-controlled `dashboardLayout` preference stores ordered kebab-case card identifiers. A `hide-` prefix hides a card. Unlisted cards follow the selected preset and resetting cards restores mode defaults. Shared classroom results stay separate from personal scores.
+
+Assistant prompts use the current role projection. Only the Student composer invokes the study tutor. Other roles offer local guidance and explicitly confirmed drafts through the existing assistant service. Discard the previous assistant context whenever learner, branch, account or access scope changes. Keep illustration files in `public/overview` decorative. All dates, charts, metrics and controls belong in the page. On desktop, place the Instructor grading queue beside upcoming classes, the Parent learner selector beside the title, the Learning Center branch filter above the room grid and the Admin service panel beside measured activity. Room shortcuts open Calendar with fresh availability and require confirmation.
+
+Count only released independent evidence for teaching drafts, shared enrollments for center seat usage and authorized sign-in events for administrator activity. Unique active users, uptime and backup times require separate measurements. Never substitute a directory sample or provider configuration.
+
+Run `npm run test:integration -- --overviews` after building with the repository's Playwright setup and an external `SAT_TEST_ARTIFACT_DIR`. This exercises both modes and themes at 320, 390, 820 and 1440 pixels using disposable accounts.
+
 ## Validation
 
 ```bash

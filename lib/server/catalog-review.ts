@@ -363,6 +363,12 @@ export async function handleCatalog(req: NextRequest, actor: Account) {
     } else log = (await read()) ?? emptyReviews();
     await recheck(actor);
     if (actor.role === "instructor") return json(reports(log, actor.id));
+    if (req.method === "GET" && req.nextUrl.searchParams.get("summary") === "1") {
+      const pending = catalogRows(catalog(), log).filter(({ status }) =>
+        status === "pending" || status === "changed" || status === "returned"
+      ).length;
+      return json({ pending });
+    }
     const id = req.nextUrl.searchParams.get("id");
     return json(id ? detail(id, log) : overview(log));
   } catch (e) {

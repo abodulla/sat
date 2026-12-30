@@ -55,7 +55,9 @@ export function Overview({
   );
 }
 
-function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
+export function Assistant({ guide, active, internal = false }: { guide: Guide; active: boolean; internal?: boolean }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const wide = internal ? "(min-width: 1180px)" : "(min-width: 980px)";
   const [topics, showTopics] = useState(true);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -89,8 +91,11 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
   const response = choice === null ? tutor.messages.at(-1) : undefined;
   const action = prompt?.action ?? guide.action;
   function toggle() {
-    setOpen(!open);
-    requestAnimationFrame(() => (open ? trigger : panel).current?.focus());
+    const desktop = matchMedia(wide).matches;
+    const closing = desktop ? !collapsed : open;
+    if (desktop) setCollapsed(closing);
+    else setOpen(!closing);
+    requestAnimationFrame(() => (closing ? trigger : panel).current?.focus());
   }
   function submit() {
     const text = tutor.draft.trim();
@@ -111,10 +116,11 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
   // discards it on a learner, grant, branch or evidence change.
   const [reviewText, setReviewText] = useState<string | null>(null);
   useEffect(() => {
-    const desktop = matchMedia("(min-width: 980px)");
+    const desktop = matchMedia(wide);
     function resize() {
       if (desktop.matches) {
         setOpen(false);
+        setCollapsed(false);
         if (document.activeElement === trigger.current) panel.current?.focus();
       } else if (panel.current?.contains(document.activeElement)) {
         setOpen(true);
@@ -122,14 +128,15 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
     }
     desktop.addEventListener("change", resize);
     return () => desktop.removeEventListener("change", resize);
-  }, []);
+  }, [wide]);
   if (!active) return null;
   return (
     <div
       className="ov-helper"
       data-open={open || undefined}
+      data-collapsed={collapsed || undefined}
       onKeyDown={(e) => {
-        if (open && e.key === "Escape") {
+        if ((open || (internal && !collapsed && matchMedia(wide).matches)) && e.key === "Escape") {
           e.preventDefault();
           toggle();
         }
@@ -142,8 +149,9 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
         onClick={toggle}
         aria-controls="overview-assistant"
         aria-expanded={open}
+        title="Studio Assistant"
       >
-        <Sparkles size={17} aria-hidden /> Studio Assistant
+        <Sparkles size={17} aria-hidden /> <span>Studio Assistant</span>
         {open ? (
           <X size={18} aria-hidden />
         ) : (
@@ -192,6 +200,7 @@ function Assistant({ guide, active }: { guide: Guide; active: boolean }) {
               type="button"
               key={label}
               disabled={tutor.busy}
+              aria-pressed={choice === i}
               onClick={() => setChoice(i)}
             >
               {label} <ArrowUpRight size={15} aria-hidden />

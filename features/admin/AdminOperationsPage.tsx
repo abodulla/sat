@@ -2,7 +2,9 @@
 import {PermissionHistory,RolePreview} from "./PermissionTools";
 import type {PermissionEvent} from "@/lib/domain/permissions";
 import {accountAction} from "@/lib/domain/admin-activity";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
 import {
   Activity,
   Database,
@@ -81,6 +83,7 @@ const TITLES: Record<AdminScreen, string> = {
 
 /** Operational pages use protected admin endpoints, never browser demo data. */
 export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen; accountId?: string | null }) {
+  const ai = useContext(OverviewAI);
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -120,7 +123,7 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
   return (
     <div
       className="role-operation-page"
-      style={{ maxWidth: 1050, margin: "0 auto" }}
+      style={ai ? undefined : { maxWidth: 1050, margin: "0 auto" }}
     >
       <header className="role-operation-header">
         <div>
@@ -163,16 +166,18 @@ export function AdminOperationsPage({ screen, accountId }: { screen: AdminScreen
 
       {/* Staff Approvals screens */}
       {screen === "approvals" && <AdminStaffRequestsPanel />}
-      {(screen === "activity" || screen === "security") && loading && (
+      {(screen === "activity" || screen === "security") && loading && (ai ? <StudioLoading>Loading records…</StudioLoading> : (
         <p className="card role-operation-status" role="status">
           Loading records…
         </p>
-      )}
-      {(screen === "activity" || screen === "security") && error && (
+      ))}
+      {(screen === "activity" || screen === "security") && error && (ai ? (
+        <StudioError title={TITLES[screen] + " unavailable"} message={error} onRetry={() => setVersion(v => v + 1)} busy={loading} />
+      ) : (
         <p className="dash-warning" role="alert">
           {error}
         </p>
-      )}
+      ))}
 
       {/* Activity screen */}
       {screen==="roles"&&accountId&&<RolePreview key={accountId} accountId={accountId}/>}

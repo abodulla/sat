@@ -4,7 +4,8 @@ import {DateInput} from "@/components/molecules/DateInput";
 import {accountAction} from "@/lib/domain/admin-activity";
 import { displayDateTime } from "@/lib/client/format";
 import { InternalInvitation } from "./InternalInvitation";
-import { useEffect,useRef,useState, type FormEvent } from "react";
+import { useContext,useEffect,useRef,useState, type FormEvent } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { AdminDirectoryPanel } from "./AdminDirectoryPanel";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
@@ -28,6 +29,7 @@ type PendingRoleReview={
   previousRole:AccountRole;nextRole:AccountRole;
 };
 export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|null;onOpenApprovals:()=>void}){
+  const ai = useContext(OverviewAI);
   const [invite,setInvite]=useState("");
   const [issuing,setIssuing]=useState(false);
   const [inviteError,setInviteError]=useState("");
@@ -303,9 +305,9 @@ export function AdminUsersPanel({accountId,onOpenApprovals}:{accountId:string|nu
       <h3>{user.suspended?"Access suspended":"Account access"}</h3>
       <div className="role-actions">
         {(Object.keys(actions) as (keyof typeof actions)[]).filter(key=>key==="export"||key==="delete"?canManageAdmins:user.suspended?key==="reinstate":key!=="reinstate"&&(key!=="suspend"||user.role!=="center")).map(key=>
-          <button key={key} type="button" className="btn secondary small" disabled={busy} onClick={()=>void lifecycle(key)}>{actions[key]}</button>)}
+          <button key={key} type="button" className="btn secondary small" data-risk={ai && (key==="delete" || key==="suspend") ? key : undefined} disabled={busy} onClick={()=>void lifecycle(key)}>{actions[key]}</button>)}
       </div>
-      {sensitive && <form key={sensitive} onSubmit={confirmLifecycle} className="field">
+      {sensitive && <form key={sensitive} onSubmit={confirmLifecycle} className="field" data-risk={ai && sensitive==="delete" ? sensitive : undefined}>
         <h4>{actions[sensitive]}</h4>
         <p>{impact[sensitive]}</p>
         <label>Confirm account email<input name="confirmEmail" type="email" autoComplete="off" required/></label>

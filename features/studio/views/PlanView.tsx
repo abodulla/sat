@@ -2,7 +2,8 @@
 
 import type { EntitlementDecision } from "@/lib/domain/entitlements";
 import { DateInput } from "@/components/molecules/DateInput";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
+import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, ArrowRight, CalendarClock, CalendarDays, ChevronDown, Clock3, ListChecks, Plus, Trash2 } from "lucide-react";
 import { RW_CATEGORIES, type StudyTask } from "@/lib/core";
 import { STUDY_TOPICS } from "../model";
@@ -50,6 +51,7 @@ export function PlanView({
   | "deleteTask" | "changeData" | "showToast" | "mode" | "cloudConflict"
   | "openClassroom" | "examHistoryLoading" | "examHistoryError"
 > & { showExamTask: boolean; alertTaskId?: string; planSetup: boolean; access?: EntitlementDecision }) {
+  const ai = useContext(OverviewAI);
   const coursework = useStudyCommitments(mode === "cloud", accountId);
   const today = localDateKey();
   // Resolve the alert against the account's current schedule only on entry.
@@ -283,7 +285,7 @@ export function PlanView({
               <text x="90" y="89" className="analytics-donut__number" textAnchor="middle">{weekTasks.length ? Math.round(weekRatio) + "%" : "—"}</text>
               <text x="90" y="110" className="analytics-donut__label" textAnchor="middle">{weekDone}/{weekTasks.length} complete</text>
             </svg>}
-            <p className="analytics-note">{weekTasks.length ? (weekTasks.length - weekDone) + " scheduled tasks left" : "Schedule tasks to start tracking your week."}</p>
+            <p className="analytics-note">{weekTasks.length ? (ai && weekTasks.length - weekDone === 1 ? "1 scheduled task left" : (weekTasks.length - weekDone) + " scheduled tasks left") : "Schedule tasks to start tracking your week."}</p>
           </div>
           <button type="button" className="btn secondary analytics-wide" onClick={() => {
             if (filter === "unscheduled") checklistHeading.current?.focus();

@@ -13,7 +13,8 @@ import { FamilyPasses } from "./FamilyPasses";
 import { FamilyReminders } from "./FamilyReminders";
 import {ReviewedDraft} from "@/features/academy/ReviewedDraft";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
+import { useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -66,6 +67,7 @@ function FamilyView({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const ai = useContext(OverviewAI);
   const { links, loading, loadFailed, error, busy, refresh, mutate, generation } = useConsentLinks(
     "parent",
     onToast,
@@ -134,6 +136,62 @@ function FamilyView({
     select={id=>{selection.current++;setSelectedId(id);}} navigate={navigate}
     error={error} loading={loading} refresh={refresh}
   />;
+  const stats = screen === "progress" && progress && (scores || activity) && (
+    <div className="family-stat-grid">
+      {scores && <div className="card">
+        <small>Latest recorded result</small>
+        <strong>{progress.latestScore?.score ?? "—"}</strong>
+        <span>
+          {progress.latestScore?.date ? displayDate(progress.latestScore.date) : "No test scores yet"}
+        </span>
+      </div>}
+      {scores && <div className="card">
+        <small>Practice accuracy</small>
+        <strong>
+          {progress.practiceAccuracy === null
+            ? "—"
+            : progress.practiceAccuracy + "%"}
+        </strong>
+        <span>
+          {activity && <>{progress.questionsAttempted} answered questions</>}
+        </span>
+      </div>}
+      {activity && <div className="card">
+        <small>Total practice time</small>
+        <strong>{progress.minutesPracticed} min</strong>
+        <span>
+          {progress.practiceSessions} completed practice sessions
+        </span>
+      </div>}
+      {scores && <div className="card">
+        <small>Goal score</small>
+        <strong>{progress.target}</strong>
+        <span>Set by the learner</span>
+      </div>}
+    </div>
+  );
+  // Keep case drafts mounted when the workspace order changes.
+  const privacy = screen === "children" && accountId && (
+    <section key="privacy" className="card family-insight">
+      <h3>Privacy and corrections</h3>
+      <p>Remove a connection to end access. Purchases do not grant permission to view study records. For a link you do not recognize, remove it first and select Relationship dispute below. Reporting an issue does not change permissions. Choose Academic correction for incorrect study records.</p>
+      <CaseDesk key={accountId} accountId={accountId} admin={false}/>
+    </section>
+  );
+  const passes = screen === "children" && (
+    <section key="passes" className="card family-insight">
+      <h3>Family passes</h3>
+      <p>Check the status of gift orders you placed. A learner’s own purchases stay private.</p>
+      <button type="button" className="btn secondary small" onClick={() => navigate("billing")}>
+        Review gift orders <ArrowRight size={15} />
+      </button>
+      {connected.length > 0 && (
+        <button type="button" className="btn secondary small" onClick={() => navigate("parent-notifications")}>
+          Gift passes and notifications <ArrowRight size={15} />
+        </button>
+      )}
+    </section>
+  );
   return (
     <div className="role-operation-page family-workspace">
       <header className="role-operation-header">
@@ -171,11 +229,7 @@ function FamilyView({
         <StudioError title={"Family connections" + (loadFailed ? " unavailable" : " couldn’t update")}
           message={error} onRetry={loadFailed ? refresh : undefined} busy={busy || loading} />
       )}
-      {screen==="children" && accountId && <section className="card family-insight">
-        <h3>Privacy and corrections</h3>
-        <p>Remove a connection to end access. Purchases do not grant permission to view study records. For a link you do not recognize, remove it first and select Relationship dispute below. Reporting an issue does not change permissions. Choose Academic correction for incorrect study records.</p>
-        <CaseDesk key={accountId} accountId={accountId} admin={false}/>
-      </section>}
+      {!ai && privacy}
       {loading && <StudioLoading>Loading family connections…</StudioLoading>}
       {!loading && !loadFailed &&
         (screen === "progress" ||
@@ -243,12 +297,20 @@ function FamilyView({
             {screen === "notifications" && accountId && child && (
               <FamilyPasses key={accountId+child.id+child.updatedAt} accountId={accountId} learner={child.id} />
             )}
+            {ai && stats}
+            {ai && screen === "calendar" && child?.permissions?.calendar && (
+              <SharedDates learner={child} />
+            )}
             {child?.attendance && (screen === "progress" || screen === "calendar") && <section className="card family-insight"><h3>Attendance</h3>
               <p>Only recorded marks appear here. An unmarked date does not mean the learner was absent.</p>
               {child.attendance.length===0 ? "No attendance recorded." : child.attendance.map((mark,i)=><p key={i}>{displayDate(mark.date)} · {mark.roomName} · {mark.status}</p>)}
             </section>}
-            {child && !scores && !activity && (screen === "progress") && <p>Scores and activity are private.</p>}
-            {child && !progress?.calendar && screen === "calendar" && <p>Calendar sharing is off.</p>}
+            {child && !scores && !activity && screen === "progress" && (
+              <p className={ai ? "card role-operation-status" : undefined}>Scores and activity are private.</p>
+            )}
+            {child && !progress?.calendar && screen === "calendar" && (
+              <p className={ai ? "card role-operation-status" : undefined}>Calendar sharing is off.</p>
+            )}
             {progress?.practiceWeek && (screen === "progress") && (
               <section className="card family-insight" aria-label="Weekly practice summary">
                 <h3>Weekly practice for {child?.name || "your learner"}</h3>
@@ -272,38 +334,7 @@ function FamilyView({
                 <button type="button" className="btn secondary small" disabled={exporting} onClick={() => void exportProgress(child.id)}>
                   <Download size={16} /> {exporting ? "Preparing report…" : "Export progress report"}
                 </button>
-                <div className="family-stat-grid">
-                  {scores && <div className="card">
-                    <small>Latest recorded result</small>
-                    <strong>{progress.latestScore?.score ?? "—"}</strong>
-                    <span>
-                      {progress.latestScore?.date ? displayDate(progress.latestScore.date) : "No test scores yet"}
-                    </span>
-                  </div>}
-                  {scores && <div className="card">
-                    <small>Practice accuracy</small>
-                    <strong>
-                      {progress.practiceAccuracy === null
-                        ? "—"
-                        : progress.practiceAccuracy + "%"}
-                    </strong>
-                    <span>
-                      {activity && <>{progress.questionsAttempted} answered questions</>}
-                    </span>
-                  </div>}
-                  {activity && <div className="card">
-                    <small>Total practice time</small>
-                    <strong>{progress.minutesPracticed} min</strong>
-                    <span>
-                      {progress.practiceSessions} completed practice sessions
-                    </span>
-                  </div>}
-                  {scores && <div className="card">
-                    <small>Goal score</small>
-                    <strong>{progress.target}</strong>
-                    <span>Set by the learner</span>
-                  </div>}
-                </div>
+                {!ai && stats}
                 {scores && (
                   <section className="card family-insight" aria-label="Recorded score history">
                     <h3>Recorded score history</h3>
@@ -373,12 +404,14 @@ function FamilyView({
                     {progress.tasksCompleted} completed tasks ·{" "}
                     {progress.tasksOpen} open tasks.
                   </p>
-                  <button
-                    className="btn secondary"
-                    onClick={() => navigate("parent-calendar")}
-                  >
-                    Review calendar <ArrowRight size={15} />
-                  </button>
+                  {(!ai || child.permissions?.calendar) && (
+                    <button
+                      className="btn secondary"
+                      onClick={() => navigate("parent-calendar")}
+                    >
+                      Review calendar <ArrowRight size={15} />
+                    </button>
+                  )}
                 </section>}
               </>
             )}
@@ -390,7 +423,7 @@ function FamilyView({
             )}
             {accountId && screen === "calendar" && child?.permissions?.calendar && child.permissions.assignments &&
               <FamilyMeetings key={"meetings:"+accountId+child.id+child.updatedAt+JSON.stringify(child.permissions)} accountId={accountId} learner={child.id}/>}
-            {screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
+            {!ai && screen==="calendar"&&child?.permissions?.calendar&&<section className="card family-insight"><h3>Shared class dates</h3>
             {child.classDates?.map((e,i)=><p key={i}>{e.room} · {e.title} · {displayDateTime(e.startsAt)}</p>)}
             {child.assignments?.filter(a=>a.dueAt).map(a=><p key={a.roomId+a.assignmentId}>{a.title} due {displayDateTime(a.dueAt!)}</p>)}
             {!child.classDates?.length && !child.assignments?.some(a => a.dueAt) && <p>No class dates or deadlines shared yet.</p>}
@@ -513,18 +546,7 @@ function FamilyView({
       )}
       {screen === "children" && !loading && !loadFailed && (
         <>
-          <section className="card family-insight">
-            <h3>Family passes</h3>
-            <p>Check the status of gift orders you placed. A learner’s own purchases stay private.</p>
-            <button type="button" className="btn secondary small" onClick={() => navigate("billing")}>
-              Review gift orders <ArrowRight size={15} />
-            </button>
-            {connected.length > 0 && (
-              <button type="button" className="btn secondary small" onClick={() => navigate("parent-notifications")}>
-                Gift passes and notifications <ArrowRight size={15} />
-              </button>
-            )}
-          </section>
+          {!ai && passes}
           <section className="card family-link-form">
             <div>
               <h3>Connect a student</h3>
@@ -554,9 +576,9 @@ function FamilyView({
           <div className="role-operation-section-head">
             <div>
               <h3>Connection requests</h3>
-              <p>
+              {!ai && <p>
                 Students choose whether to share scores, activity, assignments, attendance and calendar details.
-              </p>
+              </p>}
             </div>
           </div>
           {!links.length && (
@@ -697,8 +719,53 @@ function FamilyView({
               </article>
             ))}
           </div>
+          {ai && passes}
         </>
       )}
+      {ai && privacy}
     </div>
+  );
+}
+
+// The consent projection already limits both sources. Only combine deadlines
+// when the learner also allows this guardian to see assignment summaries.
+function SharedDates({ learner }: { learner: ConsentLink }) {
+  const deadlines = learner.permissions?.assignments && learner.shareAssignments
+    ? learner.assignments ?? []
+    : [];
+  const dates = [
+    ...(learner.classDates ?? []).map(event => ({
+      at: event.startsAt, label: event.title, room: event.room, deadline: false,
+    })),
+    ...deadlines.flatMap(item => item.dueAt ? [{
+      at: item.dueAt, label: item.title + " due", room: item.roomName, deadline: true,
+    }] : []),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const now = Date.now();
+  const upcoming = dates.filter(item => Date.parse(item.at) >= now);
+  const past = dates.filter(item => Date.parse(item.at) < now).reverse();
+  function entries(items: typeof dates) {
+    return items.map(({at, label, room, deadline}, index) => (
+      <div className="family-date" key={at + ":" + index}>
+        <time dateTime={at}>{displayDateTime(at)}</time>
+        <div>
+          <strong>{label}</strong>
+          <p>{room}</p>
+        </div>
+        {deadline && <span className="tag blue">Deadline</span>}
+      </div>
+    ));
+  }
+  return (
+    <section className="card family-insight">
+      <h3><CalendarDays size={19} aria-hidden /> Shared class dates</h3>
+      {!dates.length ? <p>No class dates or deadlines shared yet.</p> : (
+        <>
+          <h4>Upcoming</h4>
+          {upcoming.length ? entries(upcoming) : <p>No upcoming dates shared.</p>}
+          {past.length > 0 && <><h4>Past dates</h4>{entries(past)}</>}
+        </>
+      )}
+    </section>
   );
 }

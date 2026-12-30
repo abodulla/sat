@@ -1,4 +1,6 @@
 "use client";
+import { useContext } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { useScopedResource } from "@/features/connections/useScopedResource";
 import type { CenterProposalView } from "@/lib/domain/center-management";
 import { centerConflicts } from "@/lib/domain/center-conflicts";
@@ -15,6 +17,7 @@ export function CenterAlerts({
   overview: boolean;
   branch: string;
 }) {
+  const ai = useContext(OverviewAI);
   const { value, error, update } = useScopedResource<{
     proposals: CenterProposalView[];
   }>(accountId, "/api/center/classrooms");
@@ -37,7 +40,9 @@ export function CenterAlerts({
       style={{ overflowWrap: "anywhere" }}
     >
       <h3>Schedule and approvals</h3>
-      {!alerts.length ? (
+      {ai && !visible.length ? (
+        <p>Schedule conflicts will appear once instructors share their classrooms.</p>
+      ) : !alerts.length ? (
         <p>
           No overlapping lessons or exams with recorded end times in these
           shared classes.
@@ -50,6 +55,7 @@ export function CenterAlerts({
         ))
       )}
       {!value && !error && <p role="status">Loading classroom approvals…</p>}
+      {ai && error && <p role="alert">Classroom approvals unavailable. {error}</p>}
       {error && (
         <button
           type="button"

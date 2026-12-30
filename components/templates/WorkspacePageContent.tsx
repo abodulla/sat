@@ -26,6 +26,7 @@ import { BookmarksPanel } from "@/features/study/BookmarksPanel";
 import { VocabularyPanel } from "@/features/study/VocabularyPanel";
 import { ConceptLibraryPanel } from "@/features/study/ConceptLibraryPanel";
 import { MockExamsPanel } from "@/features/exams/MockExamsPanel";
+import { PageAssistant } from "@/features/ai/PageAssistant";
 import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { AdminDashboard } from "@/features/dashboard/AdminDashboard";
 import { InstructorDashboard } from "@/features/dashboard/InstructorDashboard";
@@ -123,6 +124,11 @@ export function WorkspacePageContent({
     cloudRecoveryBusy,
     recoverLatestCloud,
   } = controller;
+  const showCases = useRef(false);
+  const openAdminCases = () => {
+    showCases.current = true;
+    navigate("admin-security");
+  };
   const supportDesk = useRef<HTMLDetailsElement>(null);
   const reviewDesk = useRef<HTMLDetailsElement>(null);
   const canReviewHere = accountId && (
@@ -156,6 +162,10 @@ export function WorkspacePageContent({
   const [showExamTask, setShowExamTask] = useState(false);
   const [alertTaskId, setAlertTaskId] = useState<string>();
   useEffect(() => {
+    if (showCases.current) {
+      showCases.current = false;
+      if (page === "admin-security") openDesk(supportDesk.current);
+    }
     if (page !== "plan") {
       setShowExamTask(false);
       setPlanSetup(false);
@@ -173,6 +183,17 @@ export function WorkspacePageContent({
   };
   const familyScreen = familyPages[page];
   const teachingScreen = teachingScreens[page];
+  // Keep the keyed tools at the same depth so switching workspaces
+  // preserves expanded controls and in-progress edits.
+  const toolsAfterPage = page !== "dashboard" && controller.workspaceExperience === "ai";
+  const lessonDesk = accountId&&accountRole&&["instructor","student","center"].includes(accountRole)&&
+        (["classrooms","student-assignments","instructor-assignments","instructor-feedback","instructor-gradebook","instructor-lessons","center-classrooms","center-calendar"].includes(page)||(page==="dashboard"&&accountRole!=="student"))&&
+        <LessonDesk key={"lesson-"+accountId+page} account={accountId} role={accountRole} ai={controller.workspaceExperience==="ai"} open={controller.openClassroom}/>;
+  const academicCalendar = accountId&&((accountRole==="instructor"&&["instructor-centers","instructor-calendar","instructor-lessons"].includes(page))||(accountRole==="center"&&["center-classrooms","center-calendar","center-instructors"].includes(page)))&&<AcademicCalendar key={accountId+page} account={accountId} admin={accountRole==="center"}/>;
+  const permissions = accountId && ((accountRole==="instructor" && (page==="instructor-centers"||page==="classrooms"))||(accountRole==="center"&&page==="center-classrooms"))&&<PermissionPanel key={accountId} accountId={accountId} center={accountRole==="center"}/>;
+  const familyMeetings = accountRole === "instructor" && accountId && page === "instructor-calendar" && (
+    <FamilyMeetings key={"meetings:" + accountId} accountId={accountId} />
+  );
   const viewProps = { ...controller, data };
   const openPlanSetup = () => {
     setPlanSetup(true);
@@ -228,7 +249,7 @@ export function WorkspacePageContent({
       )}
       {page === "dashboard" && accountRole !== "parent" &&
         (accountRole === "admin" ? (
-          <AdminDashboard navigate={navigate} accountId={accountId} ai={controller.workspaceExperience === "ai"} />
+          <AdminDashboard onOpenCases={controller.workspaceExperience === "ai" ? openAdminCases : undefined} navigate={navigate} accountId={accountId} ai={controller.workspaceExperience === "ai"} />
         ) : accountRole === "instructor" ? (
           <InstructorDashboard accountId={accountId} alerts={alerts}
             navigate={navigate}
@@ -297,23 +318,22 @@ export function WorkspacePageContent({
         /> : <section className="card"><h2>Plans & billing</h2><p className="muted">Sign in to your SAT Studio account to view available plans and payment history.</p></section>
       )}
 
-      {accountId&&accountRole&&["instructor","student","center"].includes(accountRole)&&
-        (["classrooms","student-assignments","instructor-assignments","instructor-feedback","instructor-gradebook","instructor-lessons","center-classrooms","center-calendar"].includes(page)||(page==="dashboard"&&accountRole!=="student"))&&
-        <LessonDesk key={"lesson-"+accountId+page} account={accountId} role={accountRole} ai={controller.workspaceExperience==="ai"} open={controller.openClassroom}/>}
-      {accountId&&((accountRole==="instructor"&&["instructor-centers","instructor-calendar","instructor-lessons"].includes(page))||(accountRole==="center"&&["center-classrooms","center-calendar","center-instructors"].includes(page)))&&<AcademicCalendar key={accountId+page} account={accountId} admin={accountRole==="center"}/>}
+      {!toolsAfterPage && lessonDesk}
+      {!toolsAfterPage && academicCalendar}
       {/* INSTRUCTOR WORKSPACE */}
-      {accountRole==="instructor" && accountId && page==="instructor-calendar" &&
-        <FamilyMeetings key={"meetings:"+accountId} accountId={accountId}/>}
+      {!toolsAfterPage && familyMeetings}
       {accountRole === "instructor" && page === "instructor-question-bank" && (
         <TeacherQuestionBankPage {...bankSelection} onToast={controller.showToast} onAssign={() => navigate("instructor-assignments")} />
       )}
       {accountRole === "instructor" && accountId && teachingScreen && (
         <ClassroomWorkspacePage key={accountId + ":" + teachingScreen} screen={teachingScreen} role="instructor" accountId={accountId}
+          bankSelectionCount={bankQuestionIds.length}
+          onOpenQuestionBank={() => controller.openDestination("instructor-question-bank")}
           selectedId={selectedId} onSelectRoom={onSelectRoom}
           openClassroom={controller.openClassroom} onToast={controller.showToast}
           onOpenClassroomList={() => navigate("classrooms")}/>
       )}
-      {accountId && ((accountRole==="instructor" && (page==="instructor-centers"||page==="classrooms"))||(accountRole==="center"&&page==="center-classrooms"))&&<PermissionPanel key={accountId} accountId={accountId} center={accountRole==="center"}/>}
+      {!toolsAfterPage && permissions}
       {accountRole==="instructor" && accountId && page==="instructor-centers" && <MyDuties key={"duties:"+accountId} accountId={accountId}/>}
       {accountRole === "instructor" && accountId && page === "instructor-centers" && (
         <IncomingConnections accountId={accountId} kind="center" onToast={controller.showToast} />
@@ -396,6 +416,7 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
         />
       )}
+
 
       {/* STUDENT WORKSPACE */}
       {page === "student-assignments" && accountRole === "student" && (
@@ -523,6 +544,10 @@ export function WorkspacePageContent({
           onToast={controller.showToast}
         />
       )}
+      {toolsAfterPage && familyMeetings}
+      {toolsAfterPage && permissions}
+      {toolsAfterPage && lessonDesk}
+      {toolsAfterPage && academicCalendar}
       {page === "concepts" && (
         <ConceptLibraryPanel accountId={accountId} cloudConflict={cloudConflict}
           askGeometry={prompt=>controller.openTutor("study",undefined,prompt)}
@@ -582,6 +607,10 @@ export function WorkspacePageContent({
           ai={controller.workspaceExperience === "ai"} />
       )}
       </DynamicPage>
+      {controller.workspaceExperience === "ai" && accountRole && page !== "dashboard" &&
+        !data.activeExam && !(page === "practice" && controller.practice.questions) && (
+          <PageAssistant key={page} page={page} role={accountRole} navigate={controller.openDestination} />
+        )}
       </OverviewAI.Provider>
     </main>
   );

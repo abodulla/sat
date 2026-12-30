@@ -13,6 +13,7 @@ export async function verifyOverviews({
   base,
   cookieJars,
   adminId,
+  capturePages = false,
 }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
   const folder = process.env.SAT_TEST_ARTIFACT_DIR;
@@ -115,6 +116,8 @@ export async function verifyOverviews({
           .waitFor();
         assert.equal(await page.locator(".ov-helper details").count(), 0);
       }
+      if (capturePages && folder)
+        await page.screenshot({ path: join(folder, role + "-empty.jpg"), animations: "disabled" });
       await context.close();
       console.log("Checked empty overview", role);
     }
@@ -351,6 +354,10 @@ export async function verifyOverviews({
   assert.deepEqual(Object.keys(await call("admin", catalog)), ["pending"]);
   await call("parent", catalog, undefined, 403);
   await call("parent", "/api/dashboard/instructor-review", undefined, 403);
+  if (capturePages) {
+    const { verifyPages } = await import("./test-ai-pages.mjs");
+    return verifyPages(openSession, folder);
+  }
   const additional = [];
   const checks = [],
     failures = [];

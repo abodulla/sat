@@ -62,7 +62,7 @@ export async function watchWorkspaceAvailability(page, errors) {
   }, unavailableControls);
 }
 
-function inspectLayout(main, { role, mode, theme, id, width }) {
+export function inspectLayout(main, { role, mode, theme, id, width }) {
   const issues = [];
   const shell = main.closest(".role-layout");
   if (!shell?.classList.contains("role-" + role) ||

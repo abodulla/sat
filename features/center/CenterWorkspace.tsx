@@ -5,7 +5,8 @@ import { CenterOverview } from "./CenterOverview";
 import { RoomCalendar } from "./RoomCalendar";
 
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { useRef, useState, type FormEvent } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
+import { useContext, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -66,12 +67,15 @@ export function CenterWorkspace({
   navigate: (page: Page) => void;
   onToast: (message: string, error?: boolean) => void;
 }) {
+  const ai = useContext(OverviewAI);
   const { links, loading, loadFailed, error, busy, refresh, mutate } = useConsentLinks(
     "center",
     onToast,
     accountId ?? undefined,
   );
   const [email, setEmail] = useState("");
+  const branchFilter = useRef<HTMLSelectElement>(null);
+  const roomFilter = useRef<HTMLSelectElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState("");
   const [branch, setBranch] = useState("");
@@ -91,6 +95,8 @@ export function CenterWorkspace({
     classrooms: link.classrooms?.filter(room => atBranch.includes(room) && (!classroomId || room.id === classroomId)),
   })).filter(link => link.classrooms?.length) : approved;
   const classrooms = linked.flatMap((link) => link.classrooms ?? []);
+  const unavailableBranch = Boolean(branchId && !branches.has(branchId));
+  const unavailableRoom = Boolean(classroomId && !classrooms.length);
   const visible = classrooms.filter((item) =>
     (item.name + " " + item.instructorName)
       .toLowerCase()
@@ -176,12 +182,20 @@ export function CenterWorkspace({
           {["reports","performance"].includes(screen) && (!!branches.size || !!branchId) && (
             <label className="field" style={{minWidth:0}}>
               Filter by branch
-              <select value={branchId} onChange={event=>{setBranch(event.target.value);setSelected("");}}>
+              <select
+                ref={branchFilter}
+                value={branchId}
+                aria-invalid={ai ? unavailableBranch : undefined}
+                onChange={event => {setBranch(event.target.value); setSelected("");}}
+              >
                 <option value="">All shared branches</option>
                 {[...branches].map(([id,name])=><option key={id} value={id}>{name}</option>)}
                 {branchId && !branches.has(branchId) && <option value={branchId}>No longer shared</option>}
               </select>
             </label>
+          )}
+          {ai && branchId && branches.has(branchId) && (
+            <p className="center-scope" role="status">Selected branch · {branches.get(branchId)}</p>
           )}
           {screen==="notifications" && accountId &&
             <CenterAlerts key={accountId + ":" + overviewVersion} accountId={accountId} links={approved} overview={false} branch={branchId} />}
@@ -253,7 +267,7 @@ export function CenterWorkspace({
                     className="card consent-link-card"
                   >
                     <div className="consent-link-primary">
-                      <span className="role-operation-avatar">
+                      <span className="role-operation-avatar" aria-hidden={ai || undefined}>
                         {(item.name ?? item.email).slice(0, 2).toUpperCase()}
                       </span>
                       <div>
@@ -442,96 +456,145 @@ export function CenterWorkspace({
             <>
               <label className="field" style={{minWidth:0}}>
                 Filter by classroom
-                <select value={classroomId} onChange={event=>setSelected(event.target.value)}>
+                <select
+                  ref={roomFilter}
+                  value={classroomId}
+                  disabled={ai && !atBranch.length && !classroomId}
+                  aria-invalid={ai ? unavailableRoom : undefined}
+                  onChange={event => setSelected(event.target.value)}
+                >
                   <option value="">All shared classrooms</option>
-                  {atBranch.map(room=><option key={room.id} value={room.id}>{room.name}</option>)}
-                  {classroomId && !classrooms.length && <option value={classroomId}>No longer shared</option>}
+                  {atBranch.map(room => (
+                    <option key={room.id} value={room.id}>
+                      {room.name}
+                      {ai && " · " + room.instructorName}
+                      {ai && room.branch && !branchId && " · " + room.branch.name}
+                    </option>
+                  ))}
+                  {unavailableRoom && <option value={classroomId}>No longer shared</option>}
                 </select>
               </label>
-              {classroomId&&classrooms.length>0&&<p role="status" style={{overflowWrap:"anywhere"}}>Selected classroom · {classrooms[0].name}</p>}
-              <ReleasedPerformance rooms={classrooms} />
-              <div className="family-stat-grid">
-                <div className="card">
-                  <small>Published assignments</small>
-                  <strong>{assignments}</strong>
-                  <span>Shared classes only</span>
-                </div>
-                <div className="card">
-                  <small>Recorded submissions</small>
-                  <strong>{submissions}</strong>
-                  <span>Across shared classes</span>
-                </div>
-                <div className="card">
-                  <small>Shared classrooms</small>
-                  <strong>{classrooms.length}</strong>
-                  <span>Approved instructors only</span>
-                </div>
-                <div className="card">
-                  <small>Class enrollments</small>
-                  <strong>{students}</strong>
-                  <span>Across the linked classes</span>
-                </div>
-              </div>
-              <section className="card role-operation-security">
-                <h3>Activity by instructor</h3>
-                <p className="muted">
-                  Compare the number of classes, assignments and submissions
-                  for each connected instructor.
+              {classroomId && classrooms.length > 0 && (
+                <p className={ai ? "center-scope" : undefined} role="status" style={{overflowWrap:"anywhere"}}>
+                  Selected classroom · {classrooms[0].name}
+                  {ai && " · " + classrooms[0].instructorName}
+                  {ai && !branchId && classrooms[0].branch && " · " + classrooms[0].branch.name}
                 </p>
-                {linked.map((item) => {
-                  const items = item.classrooms ?? [];
-                  return (
-                    <div className="center-performance-row" key={item.id}>
-                      <span>
-                        <Building2 size={18} />
-                        <span>
-                          <strong dir="auto">{item.name || item.email}</strong>
-                          {item.name && <small dir="ltr">{item.email}</small>}
-                        </span>
-                      </span>
-                      <p>
-                        {items.length} classrooms ·
-                        {" " + items.reduce((n, r) => n + r.assignments, 0)}{" "}
-                        assignments ·
-                        {" " + items.reduce((n, r) => n + r.submissions, 0)}{" "}
-                        submissions
-                      </p>
+              )}
+              {ai && !classrooms.length ? (
+                <section className="card role-operation-empty">
+                  <h3>No shared performance data</h3>
+                  <p role="status">
+                    {unavailableBranch
+                      ? "This branch no longer has shared classrooms."
+                      : unavailableRoom
+                        ? "This classroom is no longer shared."
+                        : approved.length
+                          ? "An instructor must approve reporting for each classroom before results appear here."
+                          : "Connect with an instructor, then request reporting access for each classroom."}
+                  </p>
+                  {unavailableBranch || unavailableRoom ? (
+                    <button type="button" className="btn secondary" onClick={() => {
+                      setSelected("");
+                      if (unavailableBranch) setBranch("");
+                      (unavailableBranch ? branchFilter : roomFilter).current?.focus();
+                    }}>
+                      {unavailableBranch ? "Show all shared branches" : "Show all shared classrooms"}
+                    </button>
+                  ) : (
+                    <button type="button" className="btn secondary"
+                      onClick={() => navigate(approved.length ? "center-classrooms" : "center-instructors")}>
+                      {approved.length ? "Open classrooms" : "Manage instructors"} <ArrowRight size={15} />
+                    </button>
+                  )}
+                </section>
+              ) : (
+                <>
+                  <ReleasedPerformance rooms={classrooms} />
+                  <div className="family-stat-grid">
+                    <div className="card">
+                      <small>Published assignments</small>
+                      <strong>{assignments}</strong>
+                      <span>Shared classes only</span>
                     </div>
-                  );
-                })}
-                {!linked.length && (
-                  <p className="role-operation-status">
-                    No approved instructors to summarize yet.
+                    <div className="card">
+                      <small>Recorded submissions</small>
+                      <strong>{submissions}</strong>
+                      <span>Across shared classes</span>
+                    </div>
+                    <div className="card">
+                      <small>Shared classrooms</small>
+                      <strong>{classrooms.length}</strong>
+                      <span>Approved instructors only</span>
+                    </div>
+                    <div className="card">
+                      <small>Class enrollments</small>
+                      <strong>{students}</strong>
+                      <span>Across the linked classes</span>
+                    </div>
+                  </div>
+                  <section className="card role-operation-security">
+                    <h3>Activity by instructor</h3>
+                    <p className="muted">
+                      Compare the number of classes, assignments and submissions
+                      for each connected instructor.
+                    </p>
+                    {linked.map((item) => {
+                      const items = item.classrooms ?? [];
+                      return (
+                        <div className="center-performance-row" key={item.id}>
+                          <span>
+                            <Building2 size={18} />
+                            <span>
+                              <strong dir="auto">{item.name || item.email}</strong>
+                              {item.name && <small dir="ltr">{item.email}</small>}
+                            </span>
+                          </span>
+                          <p>
+                            {items.length} classrooms ·
+                            {" " + items.reduce((n, r) => n + r.assignments, 0)}{" "}
+                            assignments ·
+                            {" " + items.reduce((n, r) => n + r.submissions, 0)}{" "}
+                            submissions
+                          </p>
+                        </div>
+                      );
+                    })}
+                    {!linked.length && (
+                      <p className="role-operation-status">
+                        No approved instructors to summarize yet.
+                      </p>
+                    )}
+                  </section>
+                  <section className="card family-insight">
+                    <h3>Recorded attendance</h3>
+                    {attendance.recorded ? (
+                      <p>
+                        {attendance.present} present · {attendance.late} late ·{" "}
+                        {attendance.absent} absent · {attendance.excused} excused
+                      </p>
+                    ) : (
+                      <p>
+                        No attendance marks have been recorded in the shared classrooms.
+                      </p>
+                    )}
+                    <p className="muted">
+                      These totals count recorded student/date attendance marks. Missing marks are not absences. They do not identify individual learners.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => navigate("center-reports")}
+                    >
+                      View and export report
+                    </button>
+                  </section>
+                  <p className="role-operation-footnote">
+                    <ShieldCheck size={15} />
+                    Individual student results are never included in center reports.
                   </p>
-                )}
-              </section>
-              <section className="card family-insight">
-                <h3>Recorded attendance</h3>
-                {attendance.recorded ? (
-                  <p>
-                    {attendance.present} present · {attendance.late} late ·{" "}
-                    {attendance.absent} absent · {attendance.excused} excused
-                  </p>
-                ) : (
-                  <p>
-                    No attendance marks have been recorded in the shared classrooms.
-                  </p>
-                )}
-                <p className="muted">
-                  These totals count recorded student/date attendance marks. Missing marks are not absences. They do not identify individual learners.
-                </p>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => navigate("center-reports")}
-                >
-                  View and export report
-                </button>
-              </section>
-              <p className="role-operation-footnote">
-                <ShieldCheck size={15} />
-                Individual student results are never included in center reports.
-              </p>
+                </>
+              )}
             </>
           )}
           {screen === "calendar" && (

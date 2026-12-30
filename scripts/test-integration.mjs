@@ -17,7 +17,7 @@ import { testProfileIntegration } from "./test-profile-integration.mjs";
 // ports, Redis map, accounts, cookies, provider stubs and application server.
 let interruptedAcademicWrite;
 const suite = process.argv[2] ?? "--all";
-assert.ok(["--all", "--core", "--overviews", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7", "--phase-8-ui"].includes(suite), "Unknown integration suite: " + suite);
+assert.ok(["--all", "--core", "--overviews","--ai-pages", "--phase-2", "--phase-3", "--phase-4", "--phase-5", "--phase-6", "--phase-7", "--phase-8-ui"].includes(suite), "Unknown integration suite: " + suite);
 
 if (suite === "--all") {
   // Wait for both workers even on failure so teardown and diagnostics finish.
@@ -414,10 +414,10 @@ const app = spawn(
       NEXT_TELEMETRY_DISABLED: "1",
       NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE: String(dynamicWorkspaceEnabled),
       OPENAI_API_KEY: "",
-      SAT_ENABLE_ROLE_DRAFTS:suite === "--overviews" ? "" : "1",
+      SAT_ENABLE_ROLE_DRAFTS:["--overviews","--ai-pages"].includes(suite) ? "" : "1",
       SAT_REQUIRE_CENTER_REVIEW:"1",
       SAT_AI_USD_PER_MILLION:JSON.stringify({"sat-fixture-tutor":{input:2,cached:1,output:5}}),
-      SAT_TUTOR_TEST_MODE:suite === "--overviews" ? "" : "isolated-http-fixture",
+      SAT_TUTOR_TEST_MODE:["--overviews","--ai-pages"].includes(suite) ? "" : "isolated-http-fixture",
       SAT_ACADEMIC_COPY:"isolated-http-fixture",
       SAT_AGENT_TEST_MODE: "isolated-http-fixture",
       SAT_AGENT_FIXTURE_URL:
@@ -4482,7 +4482,7 @@ try {
     await delay(200);
   }
   assert.ok(ready, "Application startup timed out; run npm run build first.");
-  if (["--overviews","--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7","--phase-8-ui"].includes(suite)) {
+  if (["--overviews","--ai-pages","--phase-2","--phase-3","--phase-4","--phase-5","--phase-6","--phase-7","--phase-8-ui"].includes(suite)) {
     // The dedicated worker needs only the primary admin. testPhase2 creates
     // its own learners, teachers, reviewer, centers and classroom records.
     await request("/api/auth/login", {
@@ -4491,9 +4491,9 @@ try {
   } else {
     await runCore();
   }
-  if (suite === "--overviews") {
+  if (["--overviews","--ai-pages"].includes(suite)) {
     const { verifyOverviews } = await import("./test-overviews.mjs");
-    await verifyOverviews({ request, registerAccount, base, cookieJars, adminId });
+    await verifyOverviews({ request, registerAccount, base, cookieJars, adminId, capturePages: suite === "--ai-pages" });
   }
   if (suite === "--phase-8-ui") {
     await runIsolated("scripts/test-public-ui.mjs", base);

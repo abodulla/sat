@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { Download, Filter, GraduationCap, ShieldCheck } from "lucide-react";
 import { buildGradebook, gradebookCounts, type GradebookStatus, type GradebookFeedbackFilter } from "@/lib/domain/gradebook";
 import type { RoomDetail } from "./types";
@@ -10,6 +11,8 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
   initialStatus?:GradebookStatus | "";
   onWriteFeedback?:(submissionId:string)=>void;
   initialFeedbackStatus?:GradebookFeedbackFilter | "";}) {
+  const ai = useContext(OverviewAI);
+  const mobileLabel = (text: string) => ai && <span className="gradebook-label" aria-hidden="true">{text}</span>;
   const [studentId,setStudentId] = useState("");
   const [assignmentId,setAssignmentId] = useState(initialAssignmentId);
   const [status,setStatus] = useState<GradebookStatus | "">(initialStatus);
@@ -129,15 +132,15 @@ export function TeacherGradebookPanel({room,onWriteFeedback,initialFeedbackStatu
               <tbody>
                 {rows.slice(0,visible).map(row=><tr key={row.studentId+":"+row.assignmentId}>
                   <td><strong>{row.studentName}</strong></td>
-                  <td>{row.assignmentTitle}</td>
+                  <td>{mobileLabel("Activity")}{row.assignmentTitle}</td>
                   <td><span className={`gradebook-status ${row.status}`}>{
                     row.status==="submitted"?"Submitted":row.status.charAt(0).toUpperCase()+row.status.slice(1)
                   }</span></td>
-                  <td>{row.correct===null?"—":`${row.correct}/${row.total}`}</td>
-                  <td>{row.accuracy===null?"—":`${row.accuracy}%`}</td>
-                  <td>{row.dueAt && Number.isFinite(Date.parse(row.dueAt))
+                  <td>{mobileLabel("Result")}{row.correct===null?"—":`${row.correct}/${row.total}`}</td>
+                  <td>{mobileLabel("Accuracy")}{row.accuracy===null?"—":`${row.accuracy}%`}</td>
+                  <td>{mobileLabel("Due date")}{row.dueAt && Number.isFinite(Date.parse(row.dueAt))
                     ? new Date(row.dueAt).toLocaleDateString("en-US"):"—"}</td>
-                  <td>{row.submittedAt && Number.isFinite(Date.parse(row.submittedAt))
+                  <td>{mobileLabel("Submitted at")}{row.submittedAt && Number.isFinite(Date.parse(row.submittedAt))
                     ? new Date(row.submittedAt).toLocaleDateString("en-US"):"—"}</td>
                   <td>{row.feedback?"Provided":row.submissionId?"Needs feedback":"—"}</td>
                   <td>{row.submissionId?

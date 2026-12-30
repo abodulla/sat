@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
+import { buildGradebook } from "@/lib/domain/gradebook";
 import {
   ArrowRight,
   CalendarDays,
@@ -45,6 +48,8 @@ type Props = {
   onOpenClassroomList: () => void;
   selectedId: string;
   onSelectRoom: (id: string) => void;
+  bankSelectionCount?: number;
+  onOpenQuestionBank?: () => void;
 };
 
 const COPY: Record<
@@ -111,6 +116,35 @@ function formatDate(value: string | null | undefined) {
       })
     : "No due date";
 }
+// Render only this classroom's eligible assignments, including individual extensions.
+function StudentRecord({ room, studentId }: { room: RoomDetail; studentId: string }) {
+  const [open, setOpen] = useState(false);
+  const rows = open ? buildGradebook(room, { studentId }) : [];
+  return (
+    <details className="student-work-record" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>Student coursework</summary>
+      {open && (rows.length ? (
+        <ul>
+          {rows.map(row => (
+            <li key={row.assignmentId}>
+              <div>
+                <strong>{row.assignmentTitle}</strong>
+                <small>{row.dueAt ? "Due " + formatDate(row.dueAt) : "No deadline"}</small>
+              </div>
+              <span className={"gradebook-status " + row.status}>
+                {row.status.charAt(0).toUpperCase() + row.status.slice(1)}
+              </span>
+              {row.submissionId && (
+                <span>{row.correct}/{row.total} correct · {row.feedback ? "Feedback provided" : "Needs feedback"}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : <p>No classroom work assigned to this student.</p>)}
+    </details>
+  );
+}
+
 export function ClassroomWorkspacePage({
   accountId,
   screen,
@@ -120,6 +154,8 @@ export function ClassroomWorkspacePage({
   onOpenClassroomList,
   selectedId,
   onSelectRoom,
+  bankSelectionCount = 0,
+  onOpenQuestionBank,
 }: Props) {
   const [list, setList] = useState<RoomSummary[]>([]);
   const [listError, setListError] = useState("");
@@ -142,6 +178,10 @@ export function ClassroomWorkspacePage({
     "all" | "upcoming" | "past"
   >("all");
   const owner = role === "instructor";
+  const ai = useContext(OverviewAI) && owner;
+  // A refresh can remove the last available room and abort its in-flight read.
+  const readingRoom = roomLoading && (!ai || !!selectedId);
+  const refresh = () => setRefreshVersion((value) => value + 1);
   const copy = COPY[screen];
 
   useEffect(() => {
@@ -272,12 +312,23 @@ export function ClassroomWorkspacePage({
         <button
           type="button"
           className="btn secondary"
-          disabled={roomLoading || listLoading}
-          onClick={() => setRefreshVersion((value) => value + 1)}
+          disabled={readingRoom || listLoading}
+          onClick={refresh}
         >
           <RefreshCcw size={16} /> Refresh
         </button>
       </header>
+      {ai && screen === "assignments" && bankSelectionCount > 0 && (
+        <div className="bank-selection-bar">
+          <div>
+            <strong>{bankSelectionCount} {bankSelectionCount === 1 ? "question" : "questions"} selected from your bank</strong>
+            <p>Choose a classroom and create an assignment with at least {bankSelectionCount} {bankSelectionCount === 1 ? "question" : "questions"}.</p>
+          </div>
+          {onOpenQuestionBank && (
+            <button type="button" className="btn secondary" onClick={onOpenQuestionBank}>Review selection</button>
+          )}
+        </div>
+      )}
       {list.length > 0 && (
         <section className="card role-operation-select">
           <label className="field" htmlFor="role-classroom-selection">
@@ -322,16 +373,18 @@ export function ClassroomWorkspacePage({
           )}
         </section>
       )}
-      {listError && (
+      {listError && (ai ? (
+        <StudioError title="Classroom list unavailable" message={listError} onRetry={refresh} busy={readingRoom || listLoading} />
+      ) : (
         <p role="alert" className="dash-warning">
           {listError}
         </p>
-      )}
-      {listLoading && (
+      ))}
+      {listLoading && (ai ? <StudioLoading>Loading classrooms…</StudioLoading> : (
         <p role="status" className="card role-operation-status">
           Loading classrooms…
         </p>
-      )}
+      ))}
       {!listLoading && !listError && list.length === 0 && (
         <section className="card role-operation-empty">
           <h3>
@@ -354,16 +407,18 @@ export function ClassroomWorkspacePage({
           </button>
         </section>
       )}
-      {roomLoading && (
+      {readingRoom && (!ai || !listLoading) && (ai ? <StudioLoading>Loading classroom data…</StudioLoading> : (
         <p role="status" className="card role-operation-status">
           Loading classroom data…
         </p>
-      )}
-      {roomError && (
+      ))}
+      {roomError && (!ai || !!selectedId) && (ai ? (
+        <StudioError title="Classroom unavailable" message={roomError} onRetry={refresh} busy={readingRoom || listLoading} />
+      ) : (
         <p role="alert" className="dash-warning">
           {roomError}
         </p>
-      )}
+      ))}
       {room && room.id === selectedId && (
         <div className="role-operation-content">
           {owner &&
@@ -490,6 +545,7 @@ export function ClassroomWorkspacePage({
                         >
                           Open gradebook <ArrowRight size={14} />
                         </button>
+                        {ai && <StudentRecord room={room} studentId={member.id} />}
                       </article>
                     );
                   })}

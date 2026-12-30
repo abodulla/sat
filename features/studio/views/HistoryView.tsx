@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudentTrendWidth } from "./useStudentTrendWidth";
 import { useMemo, useState } from "react";
 import {
   ArrowRight, BookOpen, Calculator, ChevronDown, FileCheck2, Plus,
@@ -20,10 +21,11 @@ const rwColor = "var(--appearance-chart-rw, var(--analytics-violet))";
 const mathColor = "var(--appearance-chart-math, var(--analytics-teal))";
 const totalColor = "var(--appearance-chart-total, var(--v2-accent))";
 
-function ScoreTrend({ records, target, mode }: {
-  records: TestRecord[]; target: number; mode: ChartMode;
+function ScoreTrend({ records, target, mode, ai }: {
+  records: TestRecord[]; target: number; mode: ChartMode; ai: boolean;
 }) {
-  const W = 680, H = 260, left = 49, right = 651, top = 22, bottom = 222;
+  const { ref, width: W } = useStudentTrendWidth(ai, 680);
+  const H = 260, left = 49, right = W - 29, top = 22, bottom = 222;
   const min = mode === "total" ? 400 : 200;
   const max = mode === "total" ? 1600 : 800;
   const x = (index: number) => records.length === 1
@@ -36,8 +38,10 @@ function ScoreTrend({ records, target, mode }: {
       { key: "math", label: "Math", color: mathColor, values: records.map(t => t.math) },
     ];
   const ticks = mode === "total" ? [400, 700, 1000, 1300, 1600] : [200, 350, 500, 650, 800];
-  const labelIndexes = Array.from(new Set([0, Math.floor((records.length - 1) / 2), records.length - 1]));
-  return <div className="analytics-trend">
+  const labelIndexes = Array.from(new Set(W < 360
+    ? [0, records.length - 1]
+    : [0, Math.floor((records.length - 1) / 2), records.length - 1]));
+  return <div className="analytics-trend" ref={ref}>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", marginBottom: 8 }}>
       {series.map(s => <span data-series={s.key} key={s.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>
         <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 3, background: s.color }} />{s.label}
@@ -94,8 +98,8 @@ function GoalRing({ score, target }: { score: number | null; target: number }) {
 }
 
 export function HistoryView({
-  navigate, setHistoryFilter, historyFilter, data, tests, deleteTest, openReview,
-}: Pick<StudioViewProps, "navigate" | "setHistoryFilter" | "historyFilter" | "data" | "tests" | "deleteTest" | "openReview">) {
+  workspaceExperience, navigate, setHistoryFilter, historyFilter, data, tests, deleteTest, openReview,
+}: Pick<StudioViewProps, "workspaceExperience" | "navigate" | "setHistoryFilter" | "historyFilter" | "data" | "tests" | "deleteTest" | "openReview">) {
   const [mode, setMode] = useState<ChartMode>("total");
   const [range, setRange] = useState<ChartRange>("all");
   const records = useMemo(() => tests.filter(t =>
@@ -144,7 +148,7 @@ export function HistoryView({
               <option value="all">All tests</option><option value="5">Last 5 tests</option><option value="10">Last 10 tests</option>
             </select><ChevronDown size={15} aria-hidden="true" /></span></label>
           </div>
-          <ScoreTrend records={shown} target={data.target} mode={mode} />
+          <ScoreTrend ai={workspaceExperience === "ai"} records={shown} target={data.target} mode={mode} />
         </> : <div className="analytics-chart-empty"><TrendingUp size={32} aria-hidden="true" /><p>Log a scored SAT or Bluebook practice test to start your score history.</p>
           <button type="button" className="btn secondary" onClick={() => navigate("add-test")}>Record first score <ArrowRight size={15} /></button>
         </div>}

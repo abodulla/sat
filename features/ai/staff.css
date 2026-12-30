@@ -1,0 +1,433 @@
+/* Teaching tools and administrative records share the AI page container. */
+.role-layout[data-workspace-variant="ai"]:is(.role-instructor,.role-admin):not([data-page="dashboard"]) {
+  --teaching-serif: var(--studio-font);
+  --staff-radius: var(--appearance-card-radius, var(--studio-radius-card));
+  --staff-soft: color-mix(in srgb, var(--v2-accent) 7%, var(--v2-surface));
+
+  & .dynamic-page :is(.role-operation-page,.role-operation-content,.role-operation-cards,.role-dashboard,.class-directory,.teaching-room,.room-section:not([hidden])) {
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(14px, 2cqi, 20px);
+    overflow-wrap: anywhere;
+  }
+  & .dynamic-page .role-operation-page {
+    width: 100%;
+    max-width: none;
+  }
+  & .dynamic-page .role-operation-header {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0;
+    min-height: 0;
+    background: none;
+    border: 0;
+    gap: 12px;
+  }
+  & .role-operation-header > div { flex: 1 1 23rem; min-width: 0; }
+  & .dynamic-page .role-operation-header h2 {
+    color: var(--v2-foreground);
+    margin: 0;
+    font: 730 clamp(1.5rem, 3.75cqi, 2.15rem)/1.2 var(--studio-font);
+    letter-spacing: -.042em;
+  }
+  & .dynamic-page .role-operation-header p {
+    margin: 6px 0 0;
+    line-height: 1.55;
+    font-size: .94rem;
+    max-width: 72ch;
+    color: var(--v2-muted);
+  }
+  & .role-operation-eyebrow { display: none; }
+  & .role-operation-select {
+    align-items: center;
+    padding: 14px 18px;
+    gap: 12px;
+  }
+  & .role-operation-select .field { margin: 0; grid-template-columns: minmax(0, 1fr); }
+  & .role-operation-select .field span { font-size: .84rem; color: var(--v2-muted); }
+  & .role-operation-select .field select { font-size: .95rem; font-weight: 620; }
+  & .role-operation-content > :is(.card,details), & .role-operation-page > .card {
+    margin-block: 0 !important;
+  }
+  & .role-operation-empty, & .role-operation-status {
+    padding: clamp(14px, 2.6cqi, 24px);
+    min-height: auto;
+    font-size: .94rem;
+    line-height: 1.55;
+  }
+  & .role-operation-empty p { margin: 6px 0 16px; color: var(--v2-muted); }
+  & .role-operation-search {
+    min-width: 0;
+    gap: 10px;
+    background: var(--v2-surface);
+    border-color: var(--v2-border);
+    border-radius: var(--studio-radius-control);
+  }
+  & .dynamic-page :is(.role-operation-search,.directory-search) input {
+    background: transparent;
+    border: 0;
+    font-size: .94rem;
+    padding: 9px 0;
+    min-width: 0;
+    box-shadow: none;
+    outline: none;
+  }
+  & :is(.role-operation-search,.directory-search):focus-within {
+    outline: 2px solid var(--studio-focus);
+    outline-offset: 2px;
+  }
+  & .role-operation-row :is(small,strong),
+  & .role-operation-section-head p,
+  & .role-operation-assignment :is(p,.role-operation-assignment-top,.role-operation-meta) {
+    font-size: .875rem;
+    line-height: 1.5;
+  }
+
+  /* Class setup, the classroom directory and individual teaching rooms. */
+  & .class-directory .teaching-banner,
+  & .teaching-room .room-masthead {
+    border: 1px solid var(--v2-border);
+    border-radius: var(--staff-radius);
+    padding: clamp(16px, 2.6cqi, 26px);
+    color: var(--v2-foreground);
+    background: var(--staff-soft);
+    min-height: 0;
+  }
+  & .class-directory .teaching-banner::after { content: none; }
+  & .teaching-banner::before {
+    background: url(/overview/instructor-library.svg) right bottom / contain no-repeat;
+    width: 38%;
+    opacity: 1;
+    inset: 0 0 0 auto;
+  }
+  & .teaching-banner-copy { max-width: 62%; }
+  & :is(.teaching-banner,.room-masthead) h2 {
+    font: 740 clamp(1.5rem, 3.75cqi, 2.15rem)/1.2 var(--studio-font);
+    color: var(--v2-foreground);
+    margin: 6px 0;
+  }
+  & :is(.teaching-banner-copy,.room-masthead > div) > p,
+  & .room-totals, & .room-invite > span { color: var(--v2-muted); }
+  & .teaching-kicker, & .room-invite button { color: var(--v2-accent); }
+  & .teaching-banner-action {
+    background: var(--ov-button);
+    color: var(--appearance-ink,#fff);
+    border-color: transparent;
+  }
+  & .teaching-banner-quiet { background: var(--v2-surface); color: var(--v2-foreground); border-color: var(--v2-border); }
+  & :is(.teaching-banner,.room-masthead) button:focus-visible { outline-color: var(--studio-focus); }
+  & .teaching-banner-actions { margin-top: 16px; gap: 9px; }
+  & .teaching-banner-actions button {
+    min-height: 42px;
+    margin: 0;
+    max-width: 100%;
+    font-size: .9rem;
+    border-radius: var(--appearance-button-radius,var(--studio-radius-control));
+  }
+  & .teaching-banner-actions button:hover { box-shadow: 0 0 0 2px var(--v2-accent); }
+  & .room-invite { border-color: var(--v2-border); max-width: 100%; }
+  & .room-invite button, & .room-nav a, & .directory-room-link { min-height: 42px; font-size: .9rem; }
+  & .room-nav, & .class-summary, & .class-directory .directory-room { border-radius: var(--staff-radius); }
+  & .room-nav a[aria-current="page"] { background: var(--staff-soft); color: var(--v2-accent); }
+  & .class-directory :is(.directory-heading h3,.directory-room h4,.class-entry h3,.directory-empty h4) {
+    font: 710 1.17rem/1.3 var(--studio-font);
+    letter-spacing: -.024em;
+  }
+  & .class-directory .directory-room:focus-within { border-color: var(--v2-accent); }
+  & .class-directory .directory-rule { background: var(--v2-accent); }
+  & .directory-empty { min-height: auto; padding: 18px; }
+  & .class-directory :is(.directory-status,.directory-room-meta,.directory-room > small),
+  & .class-summary > div > div > span { font-size: .82rem; }
+  & .directory-filters, & .instructor-operation-filters {
+    background: var(--staff-soft);
+    padding: 4px;
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+  }
+  & :is(.directory-filters,.instructor-operation-filters) button {
+    min-height: 40px;
+    padding-inline: 12px;
+    font-size: .875rem;
+  }
+  & :is(.directory-filters,.instructor-operation-filters) button[aria-pressed=true] {
+    background: var(--v2-surface);
+    box-shadow: inset 0 0 0 1px var(--v2-border);
+    color: var(--v2-accent);
+  }
+
+  /* Authoring and enrollment. Keep the selected bank count beside the next step. */
+  & .bank-selection-bar, & .instructor-operation-attention {
+    border-radius: var(--staff-radius);
+    padding: 14px 16px;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: var(--staff-soft);
+    border: 1px solid var(--v2-border);
+    color: var(--v2-foreground);
+  }
+  & :is(.bank-selection-bar,.instructor-operation-attention) > div { flex: 1 1 18rem; }
+  & :is(.bank-selection-bar,.instructor-operation-attention) p { font-size: .875rem; margin: 4px 0 0; color: var(--v2-muted); }
+  & :is(.bank-selection-bar,.instructor-operation-attention) strong { font-size: .96rem; }
+  & .instructor-assignment-records { grid-template-columns: repeat(auto-fit,minmax(min(100%,21rem),1fr)); }
+  & .instructor-assignment-records .role-operation-assignment { grid-template-rows: auto auto 1fr auto auto; }
+  & .role-operation-assignment h3 { font-size: 1.06rem; margin: 0; }
+  & .academy-question:has(button[aria-pressed="true"]) { border-color: var(--v2-accent); background: var(--staff-soft); }
+  & .academy-compose h4:focus, & .role-operation-page [tabindex="-1"]:focus-visible {
+    scroll-margin-top: 8rem;
+    outline: 2px solid var(--studio-focus);
+    outline-offset: 4px;
+  }
+  & :is(.academy-form-grid,.class-calendar-fields,.classroom-upload-form) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  & .classroom-upload-form > :is(small,.academy-check,.btn,p) { grid-column: 1 / -1; }
+  & .classroom-upload-form > .btn { justify-self: start; }
+  & :is(.classroom-upload-form,.academy-compose,.class-calendar-form,.class-announcement-form) {
+    padding: clamp(12px, 2cqi, 20px);
+    background: var(--staff-soft);
+    border-radius: var(--staff-radius);
+    border: 1px solid var(--v2-border);
+  }
+  & :is(.class-calendar-month,.class-calendar-agenda,.class-calendar-item,.class-announcement,.classroom-file-row,.gradebook-table,.gradebook-filters,.gradebook-table-wrap) {
+    background: var(--v2-surface);
+    color: var(--v2-foreground);
+    border-color: var(--v2-border);
+  }
+  & :is(.class-calendar-icon,.gradebook-symbol,.class-announcements-symbol,.gradebook-filters,.class-announcement.is-pinned) {
+    background: var(--staff-soft);
+    color: var(--v2-accent);
+    border-color: var(--v2-border);
+  }
+  & :is(.class-calendar-heading-left,.class-announcements-title,.gradebook-heading) { min-width: 0; flex-basis: 16rem; }
+  & :is(.class-calendar,.class-announcements,.gradebook-shell) :is(p,.field span,.class-calendar-month-heading span,.class-calendar-item time,.class-announcement-meta) {
+    color: var(--v2-muted);
+    font-size: .875rem;
+  }
+  & :is(.class-calendar,.class-announcements,.gradebook-shell) :is(strong,h4,.gradebook-filter-heading,.class-announcement-text) {
+    color: var(--v2-foreground);
+  }
+  & :is(.class-calendar-kind,.class-calendar-agenda-heading > span,.class-announcement-pin,.class-calendar-empty > svg,.class-announcement-empty > svg) {
+    color: var(--v2-accent);
+  }
+  & .class-calendar-month { padding: clamp(8px,1.5cqi,16px); }
+  & .class-calendar-grid { gap: clamp(1px,.4cqi,4px); }
+  & .class-calendar-day, & .class-calendar-arrow, & .class-calendar-day-name {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--v2-foreground);
+    background: var(--v2-surface);
+    border-color: transparent;
+  }
+  & .class-calendar-day-name { color: var(--v2-muted); font-size: .76rem; }
+  & .class-calendar-day { padding-inline: 0; min-height: 34px; aspect-ratio: auto; height: clamp(34px,5cqi,48px); }
+  & .class-calendar-arrow { height: 40px; width: 40px; }
+  & .class-calendar-day.outside { color: var(--v2-muted); }
+  & :is(.class-calendar-day,.class-calendar-arrow):hover { background: var(--staff-soft); }
+  & .class-calendar-day.today { border-color: var(--v2-accent); }
+  & .class-calendar-day.selected { background: var(--v2-accent); color: var(--v2-surface); }
+  & .class-calendar-dot { background: currentColor; }
+  & .class-calendar-agenda-heading { border-color: var(--v2-border); }
+  & .class-calendar-item { border-inline-start: 3px solid var(--v2-accent); }
+  & .class-calendar-item.assignment { border-inline-start-color: var(--studio-success); }
+  & :is(.class-calendar-empty,.class-announcement-empty,.classroom-empty,.gradebook-empty) {
+    padding: 16px;
+    min-height: auto;
+    font-size: .9rem;
+    background: var(--staff-soft);
+    border-radius: 12px;
+  }
+  & .classroom-messages-list button { min-height: 44px; white-space: normal; }
+  & .classroom-messages-list button[aria-pressed=true] { border-inline-start: 3px solid var(--v2-accent); }
+  & .classroom-messages-thread textarea { min-height: 7rem; }
+  & .instructor-student-record__performance strong { font-size: 1.1rem; }
+  & .instructor-student-record__identity strong { font-size: 1rem; }
+  & .instructor-student-record { flex-wrap: wrap; }
+  & .student-work-record { flex-basis: 100%; grid-column: 1/-1; min-width: 0; border-top: 1px solid var(--v2-border); }
+  & .student-work-record summary { cursor: pointer; padding: 12px 0 0; color: var(--v2-accent); font-weight: 650; font-size: .88rem; }
+  & .student-work-record ul { list-style: none; padding: 0; margin-bottom: 0; }
+  & .student-work-record li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: .88rem; padding-block: 8px; }
+  & .student-work-record li > div { flex: 1 1 12rem; }
+  & .teaching-insights :is(h3,h4) { letter-spacing: -.02em; }
+  & .class-results-roster :is(th,td) { font-size: .875rem; font-variant-numeric: tabular-nums; }
+  & .class-results-roster tbody tr:hover { background: var(--staff-soft); }
+
+  /* Grades, recovery checks and audit details. */
+  & .gradebook-metrics, & .role-operation-metrics, & .admin-classroom-metrics {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr));
+  }
+  & .gradebook-metrics { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+  & :is(.gradebook-metrics,.role-operation-metrics,.admin-classroom-metrics) > div {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+    background: var(--staff-soft);
+    overflow-wrap: anywhere;
+    align-content: space-between;
+  }
+  & :is(.gradebook-metrics,.role-operation-metrics,.admin-classroom-metrics) > div :is(strong,span) {
+    color: var(--v2-foreground);
+    font-size: 1.13rem;
+    font-weight: 680;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  & :is(.gradebook-metrics,.role-operation-metrics,.admin-classroom-metrics) > div span {
+    color: var(--v2-muted);
+    font-size: .84rem;
+    font-weight: 570;
+  }
+  & .gradebook-table-wrap { max-width: 100%; min-width: 0; overflow-x: auto; }
+  & .gradebook-shell .gradebook-privacy {
+    color: var(--v2-muted);
+    background: var(--v2-surface);
+    border-color: var(--v2-border);
+  }
+  & .gradebook-privacy svg { color: var(--studio-success); }
+  & .gradebook-table thead, & .gradebook-table tbody tr:nth-child(even) { background: var(--staff-soft); }
+  & .gradebook-label { display: none; }
+  & .gradebook-table :is(th,td) { font-size: .86rem; padding: 12px 10px; color: var(--v2-foreground); border-color: var(--v2-border); }
+  & .gradebook-table tbody tr:is(:hover,:focus-within) { background: var(--v2-selection); }
+  & .gradebook-status { font-size: .8rem; border-radius: .45rem; padding: 4px 7px; border-color: transparent; }
+  & .gradebook-status:is(.overdue,.missing), & [aria-label="Not verified"] { color: var(--studio-danger); background: var(--studio-danger-surface); }
+  & .gradebook-status:is(.pending,.late), & .admin-integrations [data-state=unconfigured] {
+    color: var(--studio-warning);
+    background: color-mix(in srgb,var(--studio-warning) 11%,var(--v2-surface));
+  }
+  & .gradebook-status.submitted, & .admin-integrations [data-state=configured], & [aria-label="Passed"] {
+    color: var(--studio-success);
+    background: color-mix(in srgb,var(--studio-success) 11%,var(--v2-surface));
+  }
+  & .role-operation-security dl > div { align-items: baseline; gap: 6px 16px; }
+  & .role-operation-security :is(dt,dd) { margin: 0; font-size: .91rem; line-height: 1.55; }
+  & .role-operation-security dt { color: var(--v2-muted); }
+  & .role-operation-security .permission-list dd { font-weight: 480; }
+  & .role-operation-security .role-operation-row { align-items: flex-start; padding: 14px; }
+  & .role-operation-security .role-operation-row small { margin-top: 3px; }
+  & .role-list { gap: 10px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+  & .role-list-item {
+    min-width: 0;
+    padding: clamp(12px,2cqi,18px);
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+    background: var(--v2-surface);
+    overflow-wrap: anywhere;
+  }
+  & .role-list-item:focus-within { border-color: var(--v2-accent); }
+  & .role-list-item > * { min-width: 0; max-width: 100%; }
+  & .role-list-item :is(p,small) { font-size: .875rem; line-height: 1.5; }
+  & .role-list-item p { margin: 4px 0; }
+  & .role-list-item > form.role-actions {
+    align-items: end;
+    flex: 1 1 100%;
+    padding-top: 14px;
+    border-top: 1px solid var(--v2-border);
+  }
+  & .role-list-item .role-actions .field { flex: 1 1 14rem; margin: 0; }
+  & .role-dashboard .range-visual {
+    align-items: center;
+    background: var(--staff-soft);
+    border: 1px solid var(--v2-border);
+    border-radius: 12px;
+    padding: 16px;
+    & > div { min-width: 0; overflow-wrap: anywhere; }
+    & strong { font-size: 1.05rem; color: var(--v2-foreground); }
+    & p { margin: 4px 0 0; color: var(--v2-muted); }
+  }
+  & .role-dashboard .admin-role-review {
+    background: var(--staff-soft);
+    border-inline-start: 4px solid var(--studio-warning);
+  }
+  & .role-dashboard .admin-role-review__actions { gap: 14px; }
+  & [aria-label="Platform classroom directory"] .card-title {
+    flex-wrap: wrap;
+    gap: 12px;
+    & > div { flex: 1 1 22rem; min-width: 0; }
+    & > .btn { flex-shrink: 0; }
+  }
+  & .admin-classroom-metrics + details { margin-top: 14px; }
+  & .admin-classroom-metrics + details form { gap: 12px; padding-block: 12px; }
+  & .approval-search { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+  & .approval-search .field { flex: 1 1 15rem; min-width: 0; margin: 0; }
+  & .approval-search [role="status"] { font-size: .875rem; color: var(--v2-muted); padding-block: 10px; }
+  & .role-actions button.btn[data-risk], & .role-dashboard form[data-risk] {
+    border: 1px solid color-mix(in srgb,var(--studio-danger) 46%,var(--v2-surface));
+    color: var(--studio-danger);
+    background: var(--studio-danger-surface);
+  }
+  & .role-dashboard form[data-risk] { padding: 16px; border-radius: var(--staff-radius); margin-top: 14px; }
+  & .role-dashboard form[data-risk] .btn.primary { background: var(--studio-danger); color: var(--v2-surface); }
+
+  @container ai-page (max-width: 56rem) {
+    & .gradebook-table-wrap { border: 0; }
+    & .gradebook-table, & .gradebook-table tbody { display: block; min-width: 0; width: 100%; }
+    & .gradebook-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+    & .gradebook-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid var(--v2-border);
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: var(--v2-surface);
+      overflow-wrap: anywhere;
+    }
+    & .gradebook-table tbody tr td { padding: 0; border: 0; min-width: 0; }
+    & .gradebook-table td:first-child, & .gradebook-table td:nth-child(2),
+    & .gradebook-table td:last-child { grid-column: 1 / -1; }
+    & .gradebook-table td:nth-child(8) { grid-column: 2; grid-row: 3; }
+    & .gradebook-table td:nth-child(3) { grid-column: 1; grid-row: 3; }
+    & .gradebook-table .gradebook-label { display: block; font-size: .8rem; color: var(--v2-muted); }
+    & .gradebook-table .gradebook-status { white-space: normal; }
+  }
+
+  @container ai-page (max-width: 46rem) {
+    & .class-directory .directory-room:only-child { display: flex; }
+    & .directory-room:only-child .directory-room-top { display: flex; }
+    & .directory-room:only-child .directory-room-link { align-self: stretch; }
+    & .class-calendar-layout, & .classroom-messages-layout { grid-template-columns: minmax(0,1fr); }
+    & .class-summary > div { flex-direction: column; align-items: flex-start; padding-inline: 10px; gap: 8px; }
+    & .gradebook-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .role-operation-row { flex-wrap: wrap; }
+    & .admin-integrations .role-operation-row { display: grid; grid-template-columns: minmax(0,1fr); }
+    & .admin-integration-details { text-align: start; justify-items: start; }
+  }
+  @container ai-page (max-width: 35rem) {
+    & .classroom-messages-thread form { flex-direction: column; }
+    & .class-calendar-day-name { font-size: .68rem; }
+    & .teaching-banner-copy { max-width: none; width: 100%; }
+    & .teaching-banner-copy > p { max-width: none; }
+    & .teaching-banner::before { display: none; }
+    & .room-masthead { flex-direction: column; align-items: stretch; gap: 12px; }
+    & .room-invite { border-left: 0; padding: 10px 0 0; border-top: 1px solid var(--v2-border); }
+    & .room-nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .room-nav a { padding: 7px; font-size: .83rem; }
+    & :is(.class-calendar-fields,.gradebook-filters,.academy-form-grid,.classroom-upload-form,.role-operation-security .permission-list > div) { grid-template-columns: minmax(0,1fr); }
+    & .gradebook-metrics, & .admin-classroom-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .role-operation-header .btn, & .role-operation-select .btn, & .bank-selection-bar .btn { width: 100%; }
+    & .role-operation-select .field { max-width: none; }
+    & .role-list-item .role-actions > *, & .role-operation-page .card-title .btn { flex: 1 1 100%; }
+    & .instructor-operation-filters { width: 100%; }
+    & .instructor-operation-filters button { flex: 1 1 auto; min-width: 0; white-space: normal; }
+    & .instructor-student-record { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    & .instructor-student-record .role-operation-avatar { display: none; }
+    & .instructor-student-record :is(.instructor-student-record__identity,.btn) { grid-column: 1/-1; }
+    & .instructor-student-record__performance { min-width: 0; }
+  }
+}

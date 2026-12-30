@@ -1,4 +1,4 @@
-/* Scope the variable face and palette to the signed-in overview. */
+/* The AI shell shares the approved overview tokens. Dynamic stays overview-only. */
 @font-face {
   font-family: "Studio Inter";
   src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
@@ -7,7 +7,7 @@
   font-display: swap;
 }
 
-.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
+.role-layout.layout:is([data-page="dashboard"], [data-workspace-variant="ai"]:where(:not([data-exam-session="active"])))[data-workspace-theme] {
   --studio-font: "Studio Inter", Inter, ui-sans-serif, system-ui, sans-serif;
   font-family: var(--studio-font);
   --ov-ink: #102140;
@@ -226,7 +226,7 @@
     }
   }
 }
-.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
+.role-layout.layout:is([data-page="dashboard"], [data-workspace-variant="ai"]:where(:not([data-exam-session="active"])))[data-workspace-theme] {
   & .ov-helper {
     min-width: 0;
     & aside {
@@ -476,20 +476,20 @@
 
 /* Keep the rail's width reserved while labels expand over the page. */
 @media (min-width: 781px) {
-  .role-layout.layout[data-page="dashboard"][data-workspace-variant="ai"][data-workspace-theme].navigation-expanded
+  .role-layout.layout:not([data-exam-session="active"])[data-workspace-variant="ai"][data-workspace-theme].navigation-expanded
     > .sidebar {
     --rail: 80px;
     --expanded: 264px;
     flex: 0 0 var(--rail);
     width: var(--rail);
-    &:is(:hover, :focus-within) {
+    &:is(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
       flex-basis: var(--expanded);
       width: var(--expanded);
       margin-inline-end: calc(var(--rail) - var(--expanded));
       box-shadow: var(--studio-shadow);
       z-index: 35;
     }
-    &:not(:hover, :focus-within) {
+    &:not(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
       & .hybrid-sidebar-brand {
         padding: 18px 7px;
         display: grid;
@@ -640,7 +640,7 @@
 }
 
 /* Mode and account controls remain outside the scrolling content. */
-.role-layout.layout[data-page="dashboard"][data-workspace-theme] {
+.role-layout.layout:is([data-page="dashboard"], [data-workspace-variant="ai"]:where(:not([data-exam-session="active"])))[data-workspace-theme] {
   & .ov-layout .ov-body .btn.primary:not(:disabled),
   & .ov-helper .ov-insight button,
   & .ov-helper form button {
@@ -843,7 +843,7 @@
       background: var(--ov-paper);
       border-right: 1px solid var(--ov-line);
     }
-    & .sidebar:not(:hover, :focus-within) {
+    & .sidebar:not(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
       & .hybrid-sidebar-brand {
         padding: 9px 6px;
         grid-template-columns: 38px;

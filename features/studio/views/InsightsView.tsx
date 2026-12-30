@@ -4,6 +4,7 @@ import { showStreaks } from "@/lib/domain/study-options";
 import { PracticeEvidence, WeeklyRecap } from "./AcademicProgress";
 import { fmt } from "@/lib/client/format";
 import { useLearningFeature } from "../useLearningFeature";
+import { useStudentTrendWidth } from "./useStudentTrendWidth";
 import { useState } from "react";
 import {
   ArrowRight, BookOpen, Calculator, ChartNoAxesCombined, CheckCircle2,
@@ -17,15 +18,18 @@ const dateLabel=(value:string)=>new Date(value.length===10?value+"T12:00:00Z":va
 const subjectName=(section:"rw"|"math")=>section==="rw"?"Reading & Writing":"Math";
 const timeLabel=(seconds:number)=>seconds>=3600?`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`:seconds>=60?`${Math.floor(seconds/60)} min`:seconds>0?"<1 min":"0 min";
 type Point={id:string;date:string;value:number;detail:string};
-function TrendChart({points,min,max,suffix,label}:{points:Point[];min:number;max:number;suffix:string;label:string}){
-  const x=(i:number)=>points.length===1?320:53+i*536/Math.max(1,points.length-1);
+function TrendChart({points,min,max,suffix,label,ai}:{ai:boolean;points:Point[];min:number;max:number;suffix:string;label:string}){
+  const {ref,width}=useStudentTrendWidth(ai,620);
+  const right=width-31;
+  const x=(i:number)=>points.length===1?width/2+10:53+i*(right-53)/Math.max(1,points.length-1);
   const y=(value:number)=>18+(max-value)/(max-min)*160;
   const ticks=Array.from({length:5},(_,i)=>max-i*(max-min)/4);
   const key=points.map(p=>p.id+":"+p.value+":"+p.date).join("|");
   if(!points.length)return null;
-  return <div className="analytics-trend">
-    <svg viewBox="0 0 620 215" role="img" aria-label={label}>
-      {ticks.map(tick=><g key={tick}><line x1="53" x2="589" y1={y(tick)} y2={y(tick)} className="analytics-trend__grid"/><text x="43" y={y(tick)+4} textAnchor="end">{tick}{suffix}</text></g>)}
+  const axisDate=(date:string)=>width < 300 ? dateLabel(date).replace(/, \d{4}$/,"") : dateLabel(date);
+  return <div className="analytics-trend" ref={ref}>
+    <svg viewBox={`0 0 ${width} 215`} role="img" aria-label={label}>
+      {ticks.map(tick=><g key={tick}><line x1="53" x2={right} y1={y(tick)} y2={y(tick)} className="analytics-trend__grid"/><text x="43" y={y(tick)+4} textAnchor="end">{tick}{suffix}</text></g>)}
       <g key={key} className="analytics-trend__series">
         {points.length>1&&<>
           <path className="analytics-trend__area" d={`M ${x(0)} ${y(min)} L ${points.map((p,i)=>x(i)+" "+y(p.value)).join(" L ")} L ${x(points.length-1)} ${y(min)} Z`}/>
@@ -33,8 +37,8 @@ function TrendChart({points,min,max,suffix,label}:{points:Point[];min:number;max
         </>}
         {points.map((p,i)=><circle key={p.id} className="analytics-trend__point sat-chart-point" cx={x(i)} cy={y(p.value)} r="4.5" style={{animationDelay:Math.min(i*55,500)+"ms"}}><title>{dateLabel(p.date)} · {p.value}{suffix} · {p.detail}</title></circle>)}
       </g>
-      {points.length===1?<text x={x(0)} y="204" textAnchor="middle">{dateLabel(points[0].date)}</text>:<>
-        <text x="53" y="204">{dateLabel(points[0].date)}</text><text x="589" y="204" textAnchor="end">{dateLabel(points.at(-1)!.date)}</text>
+      {points.length===1?<text x={x(0)} y="204" textAnchor="middle">{axisDate(points[0].date)}</text>:<>
+        <text x="53" y="204">{axisDate(points[0].date)}</text><text x={right} y="204" textAnchor="end">{axisDate(points.at(-1)!.date)}</text>
       </>}
     </svg>
     <details className="analytics-trend__data"><summary>View chart data <ChevronDown size={15} aria-hidden="true"/></summary>
@@ -105,7 +109,7 @@ export function InsightsView({accountId,data,focusPractice,navigate,workspaceExp
       <section className="card analytics-card" aria-label="Accuracy trend">
         <div className="analytics-card-heading"><span className="analytics-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span><div><h3>Accuracy trend</h3><p>Latest 12 sessions, equally spaced. Content and difficulty vary.</p></div></div>
         {trend.length>0?<><div className="analytics-trend__summary"><strong>{latest!.value}%</strong><span>Latest session</span><span>{latest!.detail}</span></div>
-          <TrendChart points={trend} min={0} max={100} suffix="%" label="Line chart of completed session accuracy"/></>:<div className="analytics-chart-empty"><ChartNoAxesCombined size={32}/><p>Complete a session to begin your accuracy history.</p></div>}
+          <TrendChart ai={workspaceExperience === "ai"} points={trend} min={0} max={100} suffix="%" label="Line chart of completed session accuracy"/></>:<div className="analytics-chart-empty"><ChartNoAxesCombined size={32}/><p>Complete a session to begin your accuracy history.</p></div>}
       </section>
       <section className="card analytics-card" aria-label="Question accuracy"><div className="analytics-card-heading"><span className="analytics-icon"><PieChart size={21} aria-hidden="true"/></span><div><h3>Question accuracy</h3><p>All graded questions in this selection</p></div></div><AccuracyDonut counts={result.overall}/></section>
     </div>
@@ -150,7 +154,7 @@ export function InsightsView({accountId,data,focusPractice,navigate,workspaceExp
     </div>
     <section className="card analytics-card analytics-score" aria-label="Logged SAT score history">
       <div className="analytics-card-heading"><span className="analytics-icon"><TrendingUp size={21}/></span><div><h3>Logged SAT score history</h3><p>Latest 12 recorded scores · independent of activity filters</p></div><button type="button" className="btn secondary" onClick={()=>navigate("add-test")}>Log a score <ArrowRight size={15}/></button></div>
-      {scores.length?<><div className="analytics-trend__summary"><strong>{scores.at(-1)!.value}</strong><span>Latest logged score</span></div><TrendChart points={scores} min={400} max={1600} suffix="" label="Line chart of logged SAT scores"/></>:<div className="analytics-chart-empty"><TrendingUp size={32}/><p>Log a scored practice test to build your score history.</p></div>}
+      {scores.length?<><div className="analytics-trend__summary"><strong>{scores.at(-1)!.value}</strong><span>Latest logged score</span></div><TrendChart ai={workspaceExperience === "ai"} points={scores} min={400} max={1600} suffix="" label="Line chart of logged SAT scores"/></>:<div className="analytics-chart-empty"><TrendingUp size={32}/><p>Log a scored practice test to build your score history.</p></div>}
       <p className="analytics-note">Question accuracy is not a scaled SAT score. Scores are taken from your logged test results, not estimated from simulator or practice accuracy.</p>
     </section>
   </div>;

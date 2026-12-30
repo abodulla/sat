@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { BookOpen, ChevronLeft, ChevronRight, RefreshCcw, Users } from "lucide-react";
 import { Alert } from "@/components/atoms/Alert";
 import { request } from "@/lib/client/api";
@@ -58,6 +59,7 @@ function RelationshipOptions({ room, disabled }: { room: ClassroomSummary; disab
 
 /** Admin-only directory with aggregate metrics; never renders learner-level records. */
 export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|null}) {
+  const ai = useContext(OverviewAI);
   const directoryHeading = useRef<HTMLHeadingElement>(null);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<DirectoryResponse | null>(null);
@@ -132,6 +134,9 @@ export function AdminClassroomsDirectoryPanel({accountId}:{accountId?:string|nul
                 </div>
                 <details style={{overflowWrap:"anywhere"}}>
                   <summary>Review relationships</summary>
+                  {ai && !room.management && !room.relationships.length && (
+                    <p className="muted">No enrollment or center management relationships to review.</p>
+                  )}
                   {room.management && <p>{room.management.center} · {room.management.status} · {room.management.scopes.join(", ")}</p>}
                   {accountId && (room.management||room.relationships.length>0) && <form className="field" onSubmit={async e=>{
                     e.preventDefault();

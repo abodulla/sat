@@ -69,6 +69,7 @@ export function WorkspaceTopbar({
             ? "Saved locally"
             : "Cloud synced"
           : "Saved in this browser";
+  const focusedExam = page === "exams" && Boolean(data?.activeExam);
   const HelpIcon = HELP_NAVIGATION.icon;
 
   return (
@@ -104,7 +105,7 @@ export function WorkspaceTopbar({
             <PanelLeftOpen size={18} />
           )}
         </button>
-        {page === "dashboard" && (onSwitchWorkspace ?
+        {!focusedExam && (onSwitchWorkspace ?
           <OverviewSwitch onOpen={onSwitchWorkspace} /> :
           <RoleLayoutPicker controller={controller} />)}
         <div className={accountRole === "student" ? "student-topbar-page" : undefined}>
@@ -123,7 +124,7 @@ export function WorkspaceTopbar({
           role={accountRole}
           workspace={activeTrack}
         />
-        {page !== "dashboard" && onSwitchWorkspace && accountRole === "student" && mode === "cloud" && (
+        {focusedExam && onSwitchWorkspace && accountRole === "student" && mode === "cloud" && (
           <button
             id="workspace-experience-switch"
             className="hybrid-topbar-help workspace-experience-switch"
@@ -138,7 +139,7 @@ export function WorkspaceTopbar({
           </button>
         )}
         <WorkspaceThemeToggle theme={theme} onToggle={onToggleTheme} />
-        {page === "dashboard" && <OverviewNotifications controller={controller} />}
+        {!focusedExam && <OverviewNotifications controller={controller} />}
         <button
           className="hybrid-topbar-help"
           type="button"

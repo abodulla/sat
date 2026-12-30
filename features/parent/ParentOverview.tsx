@@ -1,5 +1,5 @@
 "use client";
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -15,7 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { displayDate } from "@/lib/client/format";
-import { Overview } from "@/features/dashboard/components/Overview";
+import { Overview, OverviewAI } from "@/features/dashboard/components/Overview";
 import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import {
   dashboardJson,
@@ -59,6 +59,7 @@ export function ParentOverview({
   loading,
   refresh,
 }: Props) {
+  const ai = useContext(OverviewAI);
   const scope = familyOverviewScope(accountId, child);
   const labels = learnerLabels(connected);
   const initials = (child?.name || child?.email || "")
@@ -94,6 +95,10 @@ export function ParentOverview({
         : summary.calendar
           ? dates
           : connections;
+  const bannerAction =
+    ai && child && !child.permissions?.scores && !child.permissions?.activity
+      ? action
+      : null;
   const scoreText = latest
     ? `The latest recorded total is ${latest.score}.${change === undefined ? "" : change === 0 ? " It matches the previous result." : ` That is ${Math.abs(change)} points ${change > 0 ? "above" : "below"} the previous result.`}`
     : "";
@@ -298,10 +303,10 @@ export function ParentOverview({
                     type="button"
                     className="btn primary"
                     onClick={
-                      child ? progressAction.onClick : connections.onClick
+                      bannerAction?.onClick ?? (child ? progressAction.onClick : connections.onClick)
                     }
                   >
-                    {child ? "View progress" : "Connection settings"}{" "}
+                    {bannerAction?.label ?? (child ? "View progress" : "Connection settings")}{" "}
                     <ArrowRight size={16} />
                   </button>
                 </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -9,7 +9,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
-import { Overview } from "@/features/dashboard/components/Overview";
+import { Overview, OverviewAI } from "@/features/dashboard/components/Overview";
 import { RoleStart } from "@/features/dashboard/components/RoleStart";
 import type { ConsentLink } from "@/features/connections/types";
 import { useScopedResource } from "@/features/connections/useScopedResource";
@@ -56,6 +56,7 @@ export function CenterOverview({
   loadFailed,
   refresh,
 }: Props) {
+  const ai = useContext(OverviewAI);
   const prefs = useBranchPreferences(accountId);
   const rooms = useScopedResource<SiteCalendar>(accountId, "/api/center/rooms");
   const key = "sat:center:overview:branch:" + accountId;
@@ -226,7 +227,10 @@ export function CenterOverview({
         <header className={`ov-banner ${styles.hero}`}>
           <div className={`ov-art ${styles.cairo}`} aria-hidden="true" />
           <div className={`ov-copy ${styles.copy}`}>
-            <span className="ov-kicker">{name || "Learning center"}</span>
+            <span className="ov-kicker">
+              {name || "Learning center"}
+              {ai && branch && ready && " · All branches"}
+            </span>
             {ready && (
               <div className={`role-operation-metrics ${styles.totals}`}>
                 <strong>

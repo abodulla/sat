@@ -280,6 +280,7 @@ function TeachingOverview({
         : error
           ? "Refresh to check your classroom records."
           : "Checking your classrooms…";
+  const retry = { label: "Refresh overview", onClick: refresh };
   const assistant = {
     scope: JSON.stringify([
       accountId,
@@ -292,7 +293,7 @@ function TeachingOverview({
       pending,
     ]),
     insight,
-    action: gapRoom?.gap
+    action: error ? retry : gapRoom?.gap
       ? {
           label: "Review class analytics",
           onClick: () => openClassroom(gapRoom.id, undefined, "analytics"),
@@ -339,10 +340,12 @@ function TeachingOverview({
       },
       {
         label: "Prepare my next lesson",
-        answer: next
+        answer: error || incomplete
+          ? "Some lesson times are unavailable. Refresh the overview before planning your next lesson."
+          : next
           ? `Start with the materials for ${next.event.title} in ${next.room.name}. Choose one example to solve together, then prepare a short independent check.`
           : "Open the calendar to choose a classroom and schedule a lesson.",
-        action: next
+        action: error || incomplete ? retry : next
           ? {
               label: "Lesson materials",
               onClick: () =>

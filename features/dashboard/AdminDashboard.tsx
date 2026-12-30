@@ -53,11 +53,12 @@ async function loadAdminData(signal: AbortSignal, accountId: string) {
 }
 const configStatus=(flag:boolean|undefined)=>flag===undefined?"—":flag?"Configured":"Not configured";
 type Navigate = (page: Page) => void;
-export function AdminDashboard({navigate,accountId}:{accountId?:string|null;ai?:boolean;navigate:Navigate}) {
+type AdminHomeProps = { accountId:string; navigate:Navigate; onOpenCases?:()=>void };
+export function AdminDashboard({navigate,accountId,ai,onOpenCases}:{accountId?:string|null;ai?:boolean;navigate:Navigate;onOpenCases?:()=>void}) {
   if (!accountId) return <p role="alert">Sign in to open administration.</p>;
-  return <AdminHome key={accountId} accountId={accountId} navigate={navigate}/>;
+  return <AdminHome key={accountId} accountId={accountId} navigate={navigate} onOpenCases={ai ? onOpenCases : undefined}/>;
 }
-function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
+function AdminHome({accountId,navigate,onOpenCases}:AdminHomeProps) {
   const load = useCallback((signal: AbortSignal) => loadAdminData(signal, accountId), [accountId]);
   const {data:result,error,loading,refresh:reload}=useDashboardResource(load);
   const data = error ? null : result;
@@ -133,7 +134,7 @@ function AdminHome({accountId,navigate}:{accountId:string;navigate:Navigate}) {
           <span><Ticket size={18}/><b>{queues.tickets}</b> open support {queues.tickets === 1 ? "ticket" : "tickets"}</span>
           <button type="button" className={styles.link} onClick={()=>briefing.showQueue("Unassigned")}><Users size={18}/><b>{queues.unassigned}</b> unassigned {queues.unassigned === 1 ? "case" : "cases"}</button>
         </> : <p>Case totals unavailable. Refresh the daily briefing.</p>}
-        <button type="button" className={styles.link} onClick={()=>navigate("admin-security")}>Case assignments <ArrowRight size={16}/></button>
+        <button type="button" className={styles.link} onClick={onOpenCases ?? (()=>navigate("admin-security"))}>Case assignments <ArrowRight size={16}/></button>
       </section>
       <div className={styles.heading}>
         <h3>Platform control center</h3>

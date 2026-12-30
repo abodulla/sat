@@ -15,6 +15,10 @@ import { WorkspaceEligibility } from "@/features/studio/WorkspaceExperiencePicke
 import { WorkspaceExperienceDialog } from "@/features/studio/WorkspaceExperienceDialog";
 import "@/features/dynamic/dynamic-active-exam.css";
 import "@/features/studio/appearance/appearance.css";
+import "@/features/ai/pages.css";
+import "@/features/ai/student.css";
+import "@/features/ai/staff.css";
+import "@/features/ai/family.css";
 import { AppearanceSettings } from "@/features/studio/appearance/AppearanceSettings";
 import { appearancePresentation } from "@/features/studio/appearance/presentation";
 import { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";

@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
+import { StudioError, StudioLoading } from "@/components/atoms/StudioStatus";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import { request, ApiError } from "@/lib/client/api";
 import type { TeacherQuestion, TeacherQuestionDraft } from "@/lib/domain/teacher-bank";
 import { MATH_CATEGORIES, RW_CATEGORIES } from "@/lib/core";
@@ -20,6 +22,11 @@ type Props = {
   onToast: (message: string, error?: boolean) => void;
 };
 export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
+  const ai = useContext(OverviewAI);
+  const [loadError, setLoadError] = useState("");
+  const [version, setVersion] = useState(0);
+  const searchField = useRef<HTMLInputElement>(null);
+  const editor = useRef<HTMLHeadingElement>(null);
   const [items, setItems] = useState<TeacherQuestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -35,12 +42,21 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
   const patch = (p: Partial<TeacherQuestionDraft>) => setDraft(prev => ({...prev, ...p}));
   useEffect(() => {
     let live = true;
+    setLoadError("");
+    setLoading(true);
     request<{questions:TeacherQuestion[]}>("/api/question-bank")
       .then(x => { if(live) setItems(x.questions); })
-      .catch((error: Error) => {if(live) onToast(error.message, true);})
+      .catch((error: Error) => {
+        if (!live) return;
+        setLoadError(error.message || "Try loading the bank again.");
+        onToast(error.message, true);
+      })
       .finally(() => {if(live) setLoading(false);});
     return () => {live = false;};
-  }, [onToast]);
+  }, [onToast, version]);
+  useEffect(() => {
+    if (open) editor.current?.focus();
+  }, [open, editing]);
   const reset = () => {
     operation.current = "";
     setDraft(fresh());setEditing(null);setEditingVersion(null);
@@ -128,12 +144,12 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       .join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const numeric = draft.answerType === "numeric";
   return <section className="card" aria-label="Teacher reusable question bank" style={{marginBottom:18}}>
-    <div className="card-title"><h3>My Question Bank</h3><span className="tag lime">{items.filter(x=>x.exam==="sat"&&x.status!=="archived").length} SAT QUESTIONS</span></div>
+    <div className="card-title"><h3>My Question Bank</h3>{(!ai || !(loading || loadError)) && <span className="tag lime">{active.length} SAT QUESTIONS</span>}</div>
     <p className="muted">Build and reuse your own original or appropriately licensed questions. Drafts stay private. Published SAT questions can be added to your next assignment; their answers are hidden from students until grading.</p>
     <div className="academy-row" style={{gap:12,margin:"12px 0",flexWrap:"wrap"}}>
       <label className="field" style={{flex:"1 1 190px"}}>
         <span>Find a saved question</span>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by skill, prompt or tag"/>
+        <input ref={searchField} value={search} onChange={e=>setSearch(e.target.value)} placeholder={ai ? "Skill, prompt or tag" : "Search by skill, prompt or tag"}/>
       </label>
       {collections.length > 0 && <label className="field" style={{flex:"1 1 180px", minWidth:0}}>
         <span>Filter by collection</span>
@@ -142,7 +158,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
           {collections.map(c=><option key={c}>{c}</option>)}
         </select>
       </label>}
-      <button className="btn secondary" type="button" disabled={busy} onClick={()=>{reset();setOpen(true);}}>
+      <button className="btn secondary" type="button" disabled={busy || (ai && (loading || !!loadError))} onClick={()=>{reset();setOpen(true);}}>
         Add question
       </button>
     </div>
@@ -154,7 +170,12 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       {!!search.trim() && <small>Clear search to select the full collection.</small>}
       {selectedIds.length + reusable.length > 40 && <small>Choose individual questions to stay within the 40-question limit.</small>}
     </div>}
-    {loading ? <p className="muted">Loading your question bank…</p> :
+    {loading ? (ai ? <StudioLoading>Loading your question bank…</StudioLoading> : <p className="muted">Loading your question bank…</p>) :
+      ai && loadError ? <StudioError title="Question bank unavailable" message={loadError} onRetry={()=>setVersion(v=>v+1)} retryLabel="Retry question bank" /> :
+      ai && visible.length === 0 && (search.trim() || selectedCollection) ?
+        <p className="role-operation-status" role="status">No questions match these filters. <button className="btn ghost small" type="button"
+          onClick={()=>{setSearch("");setCollection("");searchField.current?.focus();}}>Clear filters</button></p> :
+      ai && active.length === 0 ? <p className="role-operation-status" role="status">Your bank is empty. Add an original question to save a draft or publish it for your next assignment.</p> :
       visible.length === 0 ? <p className="muted">No matching questions yet. Add your first original question.</p> :
       <div className="academy-stack">{visible.slice().reverse().map(q=><div className="academy-question" key={q.id}>
         <div className="academy-row"><strong>{q.category}</strong><span className="tag">{q.exam.toUpperCase()} · {q.status} · v{q.version}</span></div>
@@ -165,7 +186,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
         <div className="academy-row" style={{gap:8,justifyContent:"flex-start",flexWrap:"wrap",marginTop:10}}>
           <button className="btn ghost small" type="button" disabled={busy} onClick={()=>edit(q)}>Edit</button>
           {q.status==="published" && q.exam==="sat" &&
-            <button className="btn secondary small" type="button" onClick={()=>onToggle(q.id)}>
+            <button className="btn secondary small" type="button" aria-pressed={ai ? selectedIds.includes(q.id) : undefined} onClick={()=>onToggle(q.id)}>
               {selectedIds.includes(q.id)?"Remove from next quiz":"Use in next quiz"}
             </button>}
           <button className="btn ghost small" type="button" disabled={busy} onClick={()=>void archive(q)}>Archive</button>
@@ -175,7 +196,7 @@ export function TeacherQuestionBank({selectedIds, onToggle, onToast}: Props) {
       {selectedIds.length} saved SAT question(s) selected for the next classroom activity. Set the question count to at least {selectedIds.length}, when publishing the activity.
     </p>}
     {open && <form className="academy-compose academy-stack" onSubmit={save} style={{marginTop:18}}>
-      <div className="academy-row"><h4>{editing?"Edit saved question":"Create saved question"}</h4>
+      <div className="academy-row"><h4 ref={editor} tabIndex={ai ? -1 : undefined}>{editing?"Edit saved question":"Create saved question"}</h4>
         {editingVersion!==null&&<span className="tag">Editing version {editingVersion}</span>}
         <button className="btn ghost small" type="button" disabled={busy} onClick={reset}>Cancel</button></div>
       {editConflict&&<div className="notice" role="alert">

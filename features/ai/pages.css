@@ -1,0 +1,222 @@
+/* Internal AI pages use the same Inter, palette and header geometry as Overview.
+   The page host stays mounted when switching layouts, including unsaved forms. */
+.role-layout.layout[data-workspace-variant="ai"]:not([data-exam-session="active"]) {
+  --ai-gap: clamp(14px, 1.4vw, 22px);
+  --ai-padding: clamp(14px, 2vw, 24px);
+  --ai-control: 42px;
+  --ai-transition: calc(160ms * var(--appearance-speed-factor, 1));
+  --studio-radius-control: var(--appearance-button-radius, 9px);
+  --studio-radius-card: var(--ov-radius);
+  --studio-ink: var(--ov-ink);
+  --studio-muted: var(--ov-muted);
+  --studio-border: var(--ov-line);
+  --studio-selection: var(--ov-soft);
+  --studio-surface: var(--ov-paper);
+  --studio-focus: var(--ov-accent);
+  --v2-selection: var(--ov-soft);
+  --ai-raised: var(--ov-paper);
+  --ai-success: #0a7356;
+  --ai-warning: #925009;
+  --ai-error: var(--studio-danger);
+  --ai-chart: var(--appearance-chart-total, var(--ov-accent));
+  &[data-workspace-theme="dark"] {
+    --ai-raised: #162942;
+    --ai-success: #70e2bf;
+    --ai-warning: #ffce89;
+  }
+  &[data-appearance-effects="default"]:not(.role-student) > .main {
+    background: var(--ov-canvas) url("/workspace-art/student-light.svg") center top/cover fixed no-repeat;
+  }
+  &[data-workspace-theme="dark"][data-appearance-effects="default"]:not(.role-student) > .main {
+    background-image: url("/workspace-art/student-dark.svg");
+  }
+  /* Always leave room for the current page. Expansion overlays the gutter
+     instead of resizing a focused form. The brand alone never opens the rail. */
+  @media (min-width: 781px) and (prefers-reduced-motion: no-preference) {
+    &[data-appearance-motion="default"] .sidebar {
+      transition: width var(--ai-transition), flex-basis var(--ai-transition),
+        margin-inline-end var(--ai-transition), box-shadow var(--ai-transition);
+    }
+  }
+  & .topbar .top-right { align-items:center; }
+  & .ov-helper aside:focus-visible { outline: 3px solid var(--ov-accent); outline-offset:-4px; }
+  & .ov-helper .ov-prompts button[aria-pressed="true"] {
+    color: var(--ov-accent);
+    border-color: currentColor;
+    background: var(--ov-soft);
+  }
+}
+
+.role-layout.layout[data-workspace-variant="ai"]:not([data-page="dashboard"],[data-exam-session="active"]) {
+  & #workspace-main-content:focus-visible {
+    outline: 2px solid var(--studio-focus);
+    outline-offset: -3px;
+  }
+  & .main > .content {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    gap:var(--ai-gap);
+    overflow-wrap:anywhere;
+    padding:var(--ai-gap) var(--ov-gutter) 32px;
+  }
+  & .content > .dynamic-page {
+    display: flow-root;
+    container: ai-page / inline-size;
+    width:100%;
+    min-width:0;
+    color:var(--ov-ink);
+    font-family:var(--studio-font);
+    & > * { min-width:0; max-width:100%; }
+    & > :is(.dash-page,.role-operation-page,.cards-spaced,.student-settings,.help-center) {
+      width:100%;
+      margin-inline:auto;
+    }
+    & > :is(.card,details,.studio-status,.cards-spaced,.dash-page,.role-operation-page):not(:last-child) {
+      margin-block-end:var(--ai-gap);
+    }
+    & :is(.card,.dash-panel,.dash-stat) {
+      border-color:var(--ov-line);
+      border-radius:var(--ov-radius);
+      box-shadow:var(--ov-shadow);
+    }
+    & :is(.field,fieldset,form,.btn,.dash-panel,.card) {min-width:0;}
+    & :is(.field,fieldset,form) :where(input:not([type="checkbox"],[type="radio"],[type="color"],[type="range"],[type="file"]),select,textarea) {
+      max-width:100%;
+      min-width:0;
+      min-height:var(--ai-control);
+      border-color:var(--ov-line);
+      border-radius:var(--studio-radius-control);
+      font-family:inherit;
+    }
+    & .btn:not(.icon) {
+      min-height:var(--ai-control);
+      height:auto;
+      max-width:100%;
+      line-height:1.35;
+      white-space:normal;
+      border-radius:var(--studio-radius-control);
+      font-weight:630;
+      & svg { flex:none; }
+      &.small { min-height:36px; }
+      &.primary:not(:disabled) {
+        color:var(--appearance-ink,#fff);
+        background:var(--ov-button);
+        border-color:transparent;
+        box-shadow:none;
+        &:hover {filter:brightness(.92);}
+      }
+    }
+    & :is(.table-wrap,.table-scroll,.dash-table-wrap) {
+      max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain;
+    }
+    & table {
+      font-variant-numeric:tabular-nums;
+      color:var(--ov-ink);
+      & :is(th,td) { border-color:var(--ov-line); vertical-align:middle; }
+      & th { font-weight:700; line-height:1.4; }
+      & tbody tr:focus-within { background:var(--ov-soft); }
+    }
+    & :is(.notice,.studio-status,.role-operation-empty,.role-operation-status) {
+      line-height:1.55;
+      overflow-wrap:anywhere;
+    }
+    & :is(.notice,.studio-status--error)[role="alert"] { color:var(--ai-error); }
+    & :is(.tag.lime,.consent-status.approved) { color:var(--ai-success); background:color-mix(in srgb,var(--ai-success) 10%,var(--ov-paper)); }
+    & :is(.tag.amber,.consent-status.pending) { color:var(--ai-warning); background:color-mix(in srgb,var(--ai-warning) 10%,var(--ov-paper)); }
+    & :is(h2,h3,h4,summary,[tabindex="-1"]) {scroll-margin-top:calc(var(--ov-header) + 2rem);}
+    & dialog {max-inline-size:min(96%,42rem);max-block-size:90dvh;overflow:auto;background:var(--ai-raised);color:var(--ov-ink);}
+    & .role-settings-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));
+      gap:var(--ai-gap);
+      align-items:start;
+      & .dash-panel {padding:var(--ai-padding);}
+      & form {display:grid;gap:12px;}
+      & .hint {margin:0;color:var(--ov-muted);}
+    }
+    & :is(.role-settings-actions,.settings-index) {display:flex;flex-wrap:wrap;gap:8px;}
+    & .student-settings {max-width:70rem;}
+    & .settings-index a {display:inline-flex;align-items:center;min-height:40px;}
+    & .billing-workspace {
+      display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ai-gap);
+      & > .card {margin:0;padding:var(--ai-padding);}
+      & .section-head {align-items:center;}
+      & .settings-row {flex-wrap:wrap;gap:12px;}
+    }
+    & .help-center {
+      max-width:64rem;
+      gap:var(--ai-gap);
+      & :is(.help-center__header,section) {border-radius:var(--ov-radius);padding:var(--ai-padding);}
+      & .help-center__search {max-width:none;min-height:46px;}
+      & summary {line-height:1.5;}
+      & details[open] > summary {color:var(--ov-accent);}
+    }
+    @container ai-page (max-width: 36rem) {
+      & :is(.role-settings-actions,.settings-index) > * { flex:1 1 9rem;justify-content:center; }
+      & .btn:not(.icon) {min-height:44px;}
+      & :is(.field input,.field select,.field textarea) {font-size:1rem;}
+    }
+  }
+  & .content > .ov-helper {
+    min-width:0;
+    & .ov-close {display:flex;margin-left:auto;justify-content:center;min-width:36px;}
+    & .ov-topic-toggle {font-size:.88rem;}
+    & aside {overscroll-behavior:contain;}
+    & .ov-insight p {font-size:clamp(1rem,1.25vw,1.2rem);}
+    & .ov-toggle {min-height:44px;}
+  }
+  /* A classroom attempt owns the main area, including keyboard navigation. */
+  & .content:has(.academy-clock) > .ov-helper { display:none; }
+  @media (min-width:1180px) {
+    & .main > .content:has(> .ov-helper):not(:has(.academy-clock)) {
+      padding-block-start:0;
+      padding-inline-end:0;
+      gap:var(--ov-gutter);
+      grid-template-columns:minmax(0,1fr) clamp(272px,22.23vw,350px);
+      & .dynamic-page {padding-block-start:24px;}
+      &:has(.ov-helper[data-collapsed]) {grid-template-columns:minmax(0,1fr) 60px;}
+    }
+    & .content > .ov-helper[data-collapsed] {
+      background:none;border:none;padding-top:22px;
+      & aside {display:none;}
+      & .ov-toggle {
+        display:flex;
+        padding:12px;
+        & span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+        & svg:last-child {display:none;}
+      }
+    }
+  }
+  @media (max-width:1179px) {
+    & .main > .content {gap:12px;}
+    & .content > .ov-helper {
+      position:static;
+      grid-row:1;
+      border:0;
+      background:none;
+      max-height:none;
+      overflow:visible;
+      & .ov-toggle {display:flex;align-items:center;gap:8px;padding:8px 12px;width:100%;}
+      & .ov-toggle svg:last-child {margin-left:auto;}
+      &:not([data-open]) aside, &[data-open] .ov-toggle {display:none;}
+      & aside {min-height:0;border:1px solid var(--ov-line);border-radius:var(--ov-radius);padding:14px;gap:10px;}
+      & .ov-insight {padding-block:12px;}
+      & form input {font-size:1rem;}
+    }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    &[data-appearance-motion="default"] .ov-helper[data-open] aside {animation:overview-enter var(--ai-transition) ease-out;}
+    &[data-appearance-motion="default"] .dynamic-page :is(.btn,summary) {transition:background-color var(--ai-transition),border-color var(--ai-transition);}
+  }
+}
+
+/* The learner's save status needs its own tools row in the compact header. */
+@media (max-width:780px) {
+  .role-layout.layout.role-student[data-workspace-variant="ai"][data-workspace-theme]:not([data-exam-session="active"]) .main > .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    & :is(.top-right,.hybrid-topbar-title) { min-width:0; flex:1 1 100%; }
+  }
+}

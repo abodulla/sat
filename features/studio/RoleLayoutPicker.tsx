@@ -9,7 +9,7 @@ export function RoleLayoutPicker({
 }) {
   if (!dynamicWorkspaceEnabled || c.mode !== "cloud" || !c.accountRole || c.accountRole === "student")
     return null;
-  const overview = c.page === "dashboard";
+  const overview = c.page === "dashboard" || c.workspaceExperience === "ai";
   const Icon = c.workspaceExperience === "ai" ? Sparkle : Layers;
   return (
     <div className="role-layout-picker">

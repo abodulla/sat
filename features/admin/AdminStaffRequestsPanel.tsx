@@ -1,7 +1,8 @@
 "use client";
 import { briefingOffset, focusBriefingTarget } from "@/features/admin/briefing-target";
 import { DateInput } from "@/components/molecules/DateInput";
-import {useEffect,useRef,useState} from "react";
+import {useContext,useEffect,useRef,useState} from "react";
+import { OverviewAI } from "@/features/dashboard/components/Overview";
 import {ApiError,request} from "@/lib/client/api";
 import { dashboardJson } from "@/features/dashboard/hooks/useDashboardResource";
 import {ShieldCheck,GraduationCap,RefreshCcw} from "lucide-react";
@@ -13,7 +14,13 @@ const roleLabel = (role: string) => role === "admin" ? "Administrator" :
   role === "center" ? "Learning center" : role.charAt(0).toUpperCase() + role.slice(1);
 
 export function AdminStaffRequestsPanel(){
+  const ai = useContext(OverviewAI);
+  const [search,setSearch] = useState("");
+  const searchField = useRef<HTMLInputElement>(null);
   const [inbox,setInbox]=useState<Inbox|null>(null);
+  const term = ai ? search.trim().toLowerCase() : "";
+  const rows = (inbox?.requests ?? []).filter(item => !term ||
+    [item.name,item.email,roleLabel(item.requestedRole)].some(value=>value.toLowerCase().includes(term)));
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const [error,setError]=useState(""),[notice,setNotice]=useState("");
   const [expiry,setExpiry]=useState<Record<string,string>>({});
@@ -99,7 +106,19 @@ export function AdminStaffRequestsPanel(){
     {notice&&<p className="notice" role="status">{notice}</p>}
     {loading?<p className="muted" role="status">Loading access requests…</p>:
       inbox?.requests.length?<div className="role-list">
-        {inbox.requests.map(item=><div className="role-list-item" key={reviewKey(item)} ref={node=>focusBriefingTarget(node,"staff:"+(item.requestId??item.id))}>
+        {ai && (inbox.requests.length > 1 || !!search) && (
+          <div className="approval-search">
+            <label className="field">
+              Search this page of requests
+              <input type="search" ref={searchField} value={search} disabled={busy}
+                onChange={event=>setSearch(event.target.value)} placeholder="Name, email or requested role"/>
+            </label>
+            <span role="status">{rows.length ? rows.length+" of "+inbox.requests.length+" shown" : "No matching requests on this page."}</span>
+            {search && <button type="button" className="btn ghost small" disabled={busy}
+              onClick={()=>{setSearch("");searchField.current?.focus();}}>Clear search</button>}
+          </div>
+        )}
+        {rows.map(item=><div className="role-list-item" key={reviewKey(item)} ref={node=>focusBriefingTarget(node,"staff:"+(item.requestId??item.id))}>
           <div style={{minWidth:0,flex:"1 1 220px"}}><strong>{item.name}</strong>
             <p>{item.email}</p>
             <p>{roleLabel(item.currentRole)} → {roleLabel(item.requestedRole)}</p>
@@ -116,7 +135,7 @@ export function AdminStaffRequestsPanel(){
             <button className="btn primary small" type="submit" disabled={busy}>
               {item.requestedRole==="admin"?<ShieldCheck size={15}/>:<GraduationCap size={15}/>} Approve</button>
             {item.requestedRole==="instructor"&&<button type="button" className="btn secondary small" disabled={busy} onClick={()=>void review(item,"correct")}>Request changes</button>}
-            <button className="btn secondary small" type="button" disabled={busy} onClick={()=>void review(item,"decline")}>Decline</button>
+            <button className="btn secondary small" type="button" data-risk={ai ? "decline" : undefined} disabled={busy} onClick={()=>void review(item,"decline")}>Decline</button>
           </form>
         </div>)}
       </div>:inbox&&<p className="muted">
@@ -129,14 +148,14 @@ export function AdminStaffRequestsPanel(){
       <div className="role-actions">
         <button type="button" className="btn secondary small"
           disabled={loading || busy || offset === 0}
-          onClick={() => setOffsets(previous => previous.slice(0, -1))}>
+          onClick={()=>{setSearch("");setOffsets(previous => previous.slice(0, -1));}}>
           Previous requests
         </button>
         <button type="button" className="btn secondary small"
           disabled={loading || busy || inbox?.nextOffset == null}
           onClick={() => {
             const next = inbox?.nextOffset;
-            if (next != null) setOffsets(previous => [...previous, next]);
+            if (next != null) {setSearch("");setOffsets(previous => [...previous, next]);}
           }}>
           More requests
         </button>

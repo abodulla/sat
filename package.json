@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "demo:prepare": "node --experimental-strip-types scripts/demo/cli.mjs prepare",
+    "demo:start": "node --experimental-strip-types scripts/demo/cli.mjs start",
+    "demo:verify": "node --experimental-strip-types scripts/demo/cli.mjs verify",
+    "demo:snapshot": "node --experimental-strip-types scripts/demo/cli.mjs snapshot",
+    "demo:restore": "node --experimental-strip-types scripts/demo/cli.mjs restore",
+    "demo:open": "node --experimental-strip-types scripts/demo/open.mjs",
+    "demo:rehearse": "node --experimental-strip-types scripts/demo/rehearse.mjs",
     "predev": "node scripts/check-dev-dependencies.mjs",
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",

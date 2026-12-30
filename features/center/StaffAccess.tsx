@@ -102,8 +102,8 @@ export function StaffAccess({
               ))}
           </select>
         </label>
-        <GrantDates key={who}/>
-        <fieldset key={who}>
+        <GrantDates key={"dates:" + who} />
+        <fieldset key={"duties:" + who}>
           <legend>Permitted actions</legend>
           {dutyNames.filter(d=>room.scopes.includes(d)).map((d) => (
             <label className="checkline" key={d}>

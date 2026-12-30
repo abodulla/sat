@@ -102,6 +102,8 @@ export function useTutorChat(
         setError(
           cause instanceof Error && cause.name === "TimeoutError"
             ? "The tutor took too long. Your question is here if you want to retry."
+            : cause instanceof TypeError
+            ? "Couldn’t reach the tutor. Check your connection and send your question again."
             : cause instanceof Error
             ? cause.message
             : "Your message could not be sent.",

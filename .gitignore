@@ -11,6 +11,11 @@ out
 # Private, real local-development accounts: never commit to GitHub.
 .sat-studio-local/
 
+# Disposable offline rehearsal, credentials, server cache and recovery copies.
+.sat-studio-demo/
+DEMO-EVIDENCE/
+DEMO-EVIDENCE.zip
+
 # Offline academic review includes protected assessment material.
 sat-content-review-*/
 sat-review-*.json

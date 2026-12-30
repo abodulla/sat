@@ -23,6 +23,7 @@ export type Health = {
   aiAgentConfigured: boolean;
   checkedAt: string;
   storageLatencyMs: number | null;
+  localProcessSeconds?: number;
 };
 export type SignIns = {
   generatedAt: string;
@@ -268,6 +269,7 @@ export function ServiceHealth({
   navigate,
   refresh,
 }: Action & { services: Health; operations: Report | null }) {
+  const age = services.storageProvider === "local-file-dev" ? services.localProcessSeconds : undefined;
   return (
     <section className={`ov-card ${styles.panel}`}>
       <h3>Service health</h3>
@@ -284,9 +286,9 @@ export function ServiceHealth({
         <div>
           <dt>
             <Activity size={17} />
-            Uptime
+            {age == null ? "Uptime" : "Local process uptime"}
           </dt>
-          <dd>Unavailable</dd>
+          <dd>{age == null ? "Unavailable" : `${Math.floor(age / 60)} min ${age % 60} s`}</dd>
         </div>
         <div>
           <dt>

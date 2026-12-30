@@ -24,6 +24,8 @@ export async function GET(){
         storageLatencyMs: storageConnected ? Math.round(performance.now() - started) : null,
         checkedAt: new Date().toISOString(),
         storageProvider:cloudProvider,
+        // A local Node worker's age does not measure hosted service availability.
+        ...(cloudProvider === "local-file-dev" ? { localProcessSeconds: Math.floor(process.uptime()) } : {}),
         aiAgentConfigured:Boolean(studyAgentProvider()),
       },
       permissions:{

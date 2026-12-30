@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { approveFixtureCenter } from "./test-center-review.mjs";
@@ -174,7 +175,7 @@ export async function testPhase4({
     })
   ).json();
   let before;
-  for (const mode of ["dynamic", "ai"]) {
+  for (const [now, mode] of availableWorkspaceModes.toReversed().entries()) {
     for (const [u, role] of Object.entries(roles)) {
       const path =
         role === "student"
@@ -192,8 +193,7 @@ export async function testPhase4({
         );
       assert.equal((await call(u, path)).workspaceExperience, mode);
     }
-    const now = mode === "dynamic" ? 0 : 1,
-      date = iso(-24 * (now + 1)).slice(0, 10),
+    const date = iso(-24 * (now + 1)).slice(0, 10),
       student = ids.student;
     const rooms = (await booking()).rooms;
     const seats = {

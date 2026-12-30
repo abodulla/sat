@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { checkLayout } from "./phase7-layout.mjs";
@@ -76,7 +77,7 @@ export async function classroomRelease({
   mode,
 }) {
   const learner = ids[author];
-  if (mode === "dynamic") await exhaustFreeTutor(api, author, learner);
+  if (mode === availableWorkspaceModes.at(-1)) await exhaustFreeTutor(api, author, learner);
   const usage = async () =>
     (await api(author, "/api/account/study-access")).usage.tutor;
   const before = await usage();

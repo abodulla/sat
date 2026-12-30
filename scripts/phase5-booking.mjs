@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -36,7 +37,8 @@ export async function verifyBooking({
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + 3600000).toISOString(),
   });
-  for (const mode of ["dynamic", "ai"]) {
+  // Both visits exercise state carried forward on the same account.
+  for (const [visit, mode] of [availableWorkspaceModes.at(-1), "ai"].entries()) {
     for (const [user, role] of [
       [parent, "parent"],
       [center, "center"],
@@ -132,7 +134,7 @@ export async function verifyBooking({
         );
         await task.press("Space");
         assert.equal((await save).status(), 200);
-        const checked = mode === "dynamic";
+        const checked = visit === 0;
         await guardian
           .locator(
             "input[type=checkbox]" + (checked ? ":checked" : ":not(:checked)"),

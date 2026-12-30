@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import { familyWithdrawal, finalSeat } from "./phase8-parent-center.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -34,7 +35,7 @@ export async function verifyParentCenter(ctx) {
     method: "POST",
     body: { expectedRevision: existing.revision, plan },
   });
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const ids = { admin };
     const call = (
       user,

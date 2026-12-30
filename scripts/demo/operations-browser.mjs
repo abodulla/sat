@@ -1,6 +1,7 @@
 // Rehearse the freshly prepared family, center and admin paths. Never change
 // grants or save a form during this walkthrough. Downloads stay in Chromium's
 // temporary context and are deleted immediately after checking their contents.
+import { availableWorkspaceModes } from "../../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -370,7 +371,7 @@ try {
     const checks = {};
     let result;
     try {
-      for (const variant of ["dynamic", "ai"]) {
+      for (const variant of availableWorkspaceModes.toReversed()) {
         console.log("Starting", role, variant);
         step = "Workspace preferences";
         await mode(page, variant);

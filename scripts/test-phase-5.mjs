@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 
 // All accounts and mail belong to the integration process. No external delivery.
@@ -15,7 +16,7 @@ export async function verifyAccountSettings({
       ? await (await import("playwright")).chromium.launch()
       : null;
   try {
-    for (const mode of ["dynamic", "ai"]) {
+    for (const mode of availableWorkspaceModes.toReversed()) {
       const user = "settings-" + mode;
       const email = user + "@example.test";
       const destination = user + "-updated@example.test";
@@ -68,7 +69,7 @@ export async function verifyAccountSettings({
       const before = await request("/api/workspace", { user: other });
       assert.deepEqual(before.data, studyData);
       let previousMode = mode;
-      for (const nextMode of [mode === "ai" ? "dynamic" : "ai", mode]) {
+      for (const nextMode of (dynamicWorkspaceEnabled ? [mode === "ai" ? "dynamic" : "ai", mode] : [mode])) {
         await request("/api/account/workspace-experience", {
           method: "PUT", user, expectedAccountId,
           body: { workspaceExperience: nextMode, expectedWorkspaceExperience: previousMode },

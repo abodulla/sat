@@ -12,7 +12,7 @@ import {
 } from "@/lib/http";
 import { WORKSPACE_FEATURES } from "@/lib/domain/entitlements";
 import {
-  defaultWorkspaceExperience,
+  effectiveWorkspaceExperience,
   isWorkspaceExperience,
 } from "@/lib/domain/workspace-experience";
 import { resolvedAccountRole } from "@/lib/server/auth/accounts";
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     const account = await studentAccount(request);
     if (account instanceof Response) return account;
     return json({
-      workspaceExperience: defaultWorkspaceExperience(
+      workspaceExperience: effectiveWorkspaceExperience(
         account.workspaceExperience,
       ),
     });

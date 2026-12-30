@@ -20,7 +20,7 @@ import { parseReportedSatBaseline } from "@/lib/domain/reported-sat-baseline";
 import { localDateKey } from "@/lib/domain/study";
 import type { StudentOnboarding } from "@/lib/domain/registration-onboarding";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
-import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { dynamicWorkspaceEnabled, effectiveWorkspaceExperience, type WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import { methods, explanations, validGoals, type SetupInput, type SignupProfile } from "@/lib/domain/account-setup";
 import { readProfilePhoto } from "../profilePhoto";
 import { SetupProgress } from "../onboarding/SetupProgress";
@@ -130,7 +130,7 @@ function AccountForm({
   const [studyMinutes,setStudyMinutes]=useState(30);
   const [studyDays,setStudyDays]=useState<boolean[]>([false,true,true,true,true,true,false]);
   const [roleReviewed,setRoleReviewed]=useState(false);
-  const [workspaceExperience, setWorkspaceExperience] = useState<WorkspaceExperience>("ai");
+  const [draftWorkspace, setDraftWorkspace] = useState<WorkspaceExperience>("ai");
   const [reading,setReading]=useState("");
   const [math,setMath]=useState("");
   const [method,setMethod]=useState("");
@@ -156,6 +156,8 @@ function AccountForm({
   const [remember,setRemember]=useState(false);
   const [savedDraft,setSavedDraft]=useState(false);
   const [eligible,setEligible]=useState<Record<WorkspaceExperience,boolean>>();
+  // Restoring a draft never activates or overwrites an unavailable design.
+  const workspaceExperience = eligible ? effectiveWorkspaceExperience(draftWorkspace, eligible) : null;
   const [loadFailed,setLoadFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
   const [emailForReset,setEmailForReset]=useState("");
@@ -186,7 +188,6 @@ function AccountForm({
       .then(next=>{
         if(!live)return;
         setEligible(next);
-        setWorkspaceExperience(old=>next[old]?old:next.ai?"ai":"dynamic");
       }).catch(()=>{if(live)setLoadFailed(true);});
     return ()=>{live=false;};
   },[authMode,onboardingRole,flow,cloudEnabled,attempt]);
@@ -201,14 +202,14 @@ function AccountForm({
       academicProfile:student?{graduationYear:academicProfile.graduationYear,satExperience:academicProfile.satExperience}:{},
       target:student?targetScore:"1450",date:student?targetDate:"",days:studyDays,minutes:studyMinutes,
       baseline:student&&includeBaseline?{date:baselineDraft.date,rw:baselineDraft.rw,math:baselineDraft.math,source:baselineDraft.source}:undefined,
-      workspace:workspaceExperience,reading:student?reading:"",math:student?math:"",
+      workspace:draftWorkspace,reading:student?reading:"",math:student?math:"",
       method:student?method:"",explanation:student?explanation:"",
       organization:onboardingRole==="center"||onboardingRole==="instructor"?organization:"",
       ...roleDetails,
       specialty:onboardingRole==="instructor"?specialty:"",
     });
     if (!saved) {setRemember(false);setError("Tab storage is unavailable. You can continue without saving a draft.");}
-  },[remember,binding,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,workspaceExperience,reading,math,method,explanation,organization,specialty,roleDetails,profile,studentProfile,resumeStep]);
+  },[remember,binding,authMode,flow,authBusy,onboardingRole,signupStep,authInput.name,authInput.email,academicProfile,targetScore,targetDate,studyDays,studyMinutes,includeBaseline,baselineDraft,draftWorkspace,reading,math,method,explanation,organization,specialty,roleDetails,profile,studentProfile,resumeStep]);
 
   useEffect(()=>{
     if(awaitingInvite && binding) resume();
@@ -239,7 +240,7 @@ function AccountForm({
     setMethod(draft.method);setExplanation(draft.explanation);
     setDetails({preference:draft.preference??"",qualification:draft.qualification??"",coordinator:draft.coordinator??"",documentation:draft.documentation??""});
     setSpecialty(draft.specialty);setOrganization(draft.organization);
-    setWorkspaceExperience(eligible && !eligible[draft.workspace] ? eligible.ai?"ai":"dynamic" : draft.workspace);
+    setDraftWorkspace(draft.workspace);
     setIncludeBaseline(Boolean(draft.baseline));
     if (draft.baseline) setBaselineDraft(draft.baseline);
     setRoleReviewed(false);
@@ -468,8 +469,8 @@ function AccountForm({
       setError("Account creation is unavailable until verification delivery is configured.");return;
     }
     const preferences:StudentOnboarding|undefined=onboardingRole==="student"?{...academicProfile,...(photo?{photo}:{}),...(baseline?{reportedBaseline:baseline}:{}),target:Number(targetScore),...(targetDate?{targetDate}:{}),weekdayMinutes:studyDays.map(day=>day?studyMinutes:0)}:undefined;
-    if (onboardingRole==="student" && !eligible?.[workspaceExperience]){
-      setError("Choose an available workspace under Study preferences.");return;
+    if (onboardingRole==="student" && !workspaceExperience){
+      setError("Student workspace access is currently unavailable. Try again later.");return;
     }
     if(onboardingRole!=="student" && !roleReviewed){setError("Review the setup requirements before continuing.");return;}
     const setup: SetupInput = onboardingRole==="student" ? {
@@ -479,7 +480,7 @@ function AccountForm({
       ...(onboardingRole==="instructor" && specialty.trim()?{specialty:specialty.trim()}:{}),
       ...((onboardingRole==="instructor"||onboardingRole==="center")&&organization.trim()?{organization:organization.trim()}:{}),
     };
-    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience : undefined,setup,invitation);
+    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience ?? undefined : undefined,setup,invitation);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setInvitation("");
@@ -789,8 +790,8 @@ function AccountForm({
                   value={baselineDraft} onChange={setBaselineDraft} disabled={pending}/>
 
                 </details>
-                <details className="auth-options" open={loadFailed||!studyDays.some(Boolean)||Boolean(eligible&&!eligible[workspaceExperience])||undefined}>
-                  <summary>Study preferences and workspace</summary>
+                <details className="auth-options" open={loadFailed||!studyDays.some(Boolean)||Boolean(eligible&&!workspaceExperience)||undefined}>
+                  <summary>{dynamicWorkspaceEnabled ? "Study preferences and workspace" : "Study preferences"}</summary>
                 <fieldset className="platinum-auth-preferences"><legend>Study days</legend><div className="platinum-auth-days">
                   {STUDY_DAYS.map((day,index)=><button type="button" key={day} aria-pressed={studyDays[index]} onClick={()=>setStudyDays(old=>old.map((selected,i)=>i===index?!selected:selected))}>{day}</button>)}
                 </div></fieldset>
@@ -808,11 +809,13 @@ function AccountForm({
                       {Object.entries(explanations).map(([value,label])=><option key={value} value={value}>{label}</option>)}
                     </select></label>
                 </div>
-                <p className="hybrid-auth-step-copy">Both layouts use the same SAT study tools. You can switch in Profile & Settings.</p>
-                {loadFailed?<button type="button" className="btn secondary" onClick={()=>setAttempt(n=>n+1)}>Retry workspace choices</button>
-                  :eligible?<WorkspaceEligibility.Provider value={eligible}><WorkspaceExperiencePicker value={workspaceExperience} onChange={setWorkspaceExperience} disabled={pending} />
-                    {!eligible.ai&&!eligible.dynamic&&<p role="alert">Student workspaces are currently unavailable.</p>}
-                  </WorkspaceEligibility.Provider>:<p role="status">Checking available workspaces…</p>}
+                {loadFailed ? <button type="button" className="btn secondary" onClick={()=>setAttempt(n=>n+1)}>Retry access check</button>
+                  : !eligible ? <p role="status">Checking workspace access…</p>
+                  : !workspaceExperience ? <p role="alert">Student workspace access is currently unavailable.</p>
+                  : dynamicWorkspaceEnabled && <WorkspaceEligibility.Provider value={eligible}>
+                    <p className="hybrid-auth-step-copy">Both layouts use the same SAT study tools. You can switch in Profile & Settings.</p>
+                    <WorkspaceExperiencePicker value={workspaceExperience} onChange={setDraftWorkspace} disabled={pending} />
+                  </WorkspaceEligibility.Provider>}
                 </details>
               </>}
               {signupStep===3&&roleGuide&&<>
@@ -828,7 +831,7 @@ function AccountForm({
               <span>Remember my answers in this tab for 30 minutes, including scores. Use a private device. Reopen your invitation and enter your password again to resume.</span>
             </label>}
             {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
-            <button type="submit" className="btn primary wide" disabled={pending||!cloudEnabled||(signupStep===3&&(mailUnavailable||onboardingRole==="student"&&!eligible?.[workspaceExperience]))}>
+            <button type="submit" className="btn primary wide" disabled={pending||!cloudEnabled||(signupStep===3&&(mailUnavailable||onboardingRole==="student"&&!workspaceExperience))}>
               {authBusy?"Creating…":"Continue"}
             </button>
             {signupStep>0&&<button type="button" className="hybrid-auth-text-link auth-previous" disabled={pending} onClick={()=>previousStep()}>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled, effectiveWorkspaceExperience } from "../lib/domain/workspace-experience.ts";
 import { chromium } from "playwright";
 import { approveFixtureCenter } from "./test-center-review.mjs";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
@@ -7,6 +8,7 @@ import {
   testScoreChart,
   testWeeklyAgenda,
   testWorkspaceUI,
+  watchWorkspaceAvailability,
 } from "./test-workspace-ui.mjs";
 import {
   checkNamedDestination,
@@ -62,7 +64,7 @@ async function verifyUndo(page, request, mode) {
   console.log("PASS Q11", mode, "preview, restore, reload, cancel and undo");
 }
 
-export async function verifyUI({ base, cookieJars, request, registerAccount }) {
+export async function verifyUI({ base, cookieJars, request, registerAccount, seedPreference }) {
   assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
   const admin = (await request("/api/auth/me", { user: "admin" })).user;
   const create = async (user, role = "student") => {
@@ -102,6 +104,7 @@ export async function verifyUI({ base, cookieJars, request, registerAccount }) {
           value: cookieJars.get(user).split("=")[1],
         },
       ]);
+    if (user) await watchWorkspaceAvailability(page, errors);
     await page.goto("/");
     return page;
   };
@@ -124,10 +127,10 @@ export async function verifyUI({ base, cookieJars, request, registerAccount }) {
     await scores.getByRole("button", { name: "Sections", exact: true }).click();
     await testForcedChart(scores, true);
     await scores.emulateMedia({ forcedColors: "none" });
-    for (const mode of ["dynamic", "ai"])
+    for (const mode of availableWorkspaceModes.toReversed())
       await verifyUndo(scores, request, mode);
     await scores.close();
-    for (const mode of ["ai", "dynamic"]) {
+    for (const mode of availableWorkspaceModes) {
       const cookies = [
         await create(mode + "-learner"),
         await create(mode + "-peer"),
@@ -137,8 +140,32 @@ export async function verifyUI({ base, cookieJars, request, registerAccount }) {
     let total = 0;
     for (const role of ["student", "instructor", "parent", "center", "admin"]) {
       if (role !== "admin") await create(role, role);
+      const account = (await request("/api/auth/me", { user: role })).user;
+      const verifyPreference = seedPreference(account.id, role);
+      const restored = effectiveWorkspaceExperience("dynamic");
+      const path = role === "student"
+        ? "/api/account/workspace-experience"
+        : "/api/account/role-experience?role=" + role;
+      const actor = { user: role, expectedAccountId: account.id };
+      assert.equal((await request(path, actor)).workspaceExperience, restored);
+      if (!dynamicWorkspaceEnabled) {
+        // A stale client cannot reactivate a dormant choice or overwrite it with AI.
+        for (const workspaceExperience of ["dynamic", "ai"]) {
+          await request(path, {
+            ...actor,
+            method: "PUT",
+            status: 403,
+            body: { workspaceExperience, expectedWorkspaceExperience: "dynamic" },
+          });
+          verifyPreference();
+        }
+      }
       const page = await open(role);
-      for (const mode of ["ai", "dynamic"]) {
+      const shell = page.locator(`.role-layout.role-${role}[data-workspace-variant="${restored}"]`);
+      await shell.waitFor();
+      await page.goto("/?view=dashboard&workspaceExperience=dynamic");
+      await shell.waitFor();
+      for (const mode of availableWorkspaceModes) {
         for (const theme of ["light", "dark"]) {
           await page.emulateMedia({ forcedColors: "none" });
           await page.goto("/?view=dashboard");
@@ -169,8 +196,9 @@ export async function verifyUI({ base, cookieJars, request, registerAccount }) {
         }
       }
       await page.close();
+      verifyPreference();
     }
-    assert.equal(total, 292);
+    assert.equal(total, 73 * 2 * availableWorkspaceModes.length);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { join } from "node:path";
 import { chromium } from "playwright";
 
-async function verifyManualPlanning(page, mode, reason) {
+async function verifyManualPlanning(page, mode, reason, title) {
   await page.goto("/?view=plan");
   await page.locator(`[data-workspace-variant="${mode}"]`).waitFor();
   await page.getByText(reason).waitFor({ timeout: 12000 });
   assert.ok(await page.getByRole("button", { name: "Generate my plan" }).isDisabled());
   const add = page.getByRole("button", { name: "Add study task" });
   assert.ok(await add.isEnabled());
-  const title = "Manual algebra review in " + mode;
   await page.getByLabel("New study task", { exact: true }).fill(title);
   const saved = page.waitForResponse(response =>
     new URL(response.url()).pathname === "/api/workspace" && response.request().method() === "PUT");
@@ -26,7 +26,7 @@ export async function verifyExhaustedPlanner(base, learnerCookie) {
     const context = await browser.newContext({ baseURL: base, viewport: { width: 390, height: 850 } });
     const [name, value] = learnerCookie.split("=");
     await context.addCookies([{ name, value, url: base, httpOnly: true, sameSite: "Lax" }]);
-    await verifyManualPlanning(await context.newPage(), "ai", /used your adaptive planning allowance/);
+    await verifyManualPlanning(await context.newPage(), "ai", /used your adaptive planning allowance/, "Manual algebra review after quota");
     console.log("PASS: Studio AI shows exhausted planning allowance and keeps manual tasks available.");
   } finally {
     await browser.close();
@@ -57,7 +57,8 @@ export async function verifyCommercialBrowser({
       width: 1200,
       height: 900,
     });
-    await restricted.locator('[data-workspace-variant="dynamic"]').waitFor();
+    const mode = dynamicWorkspaceEnabled ? "dynamic" : "ai";
+    await restricted.locator(`[data-workspace-variant="${mode}"]`).waitFor();
     const appearance = restricted.getByRole("region", {
       name: "Workspace appearance",
       exact: true,
@@ -85,7 +86,7 @@ export async function verifyCommercialBrowser({
       await restricted.getByRole("button", { name: "Make a card" }).count(),
       0,
     );
-    await verifyManualPlanning(restricted, "dynamic", /Your plan doesn’t include adaptive planning/);
+    await verifyManualPlanning(restricted, mode, /Your plan doesn’t include adaptive planning/, "Manual geometry review without adaptive access");
     await restricted.context().close();
     const admin = await open("admin-billing", adminCookie, {
       width: 1200,

@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -145,6 +146,12 @@ export async function login(browser, role, present = false) {
 }
 
 export async function mode(page, variant) {
+  assert.ok(availableWorkspaceModes.includes(variant));
+  if (availableWorkspaceModes.length === 1) {
+    assert.equal(await page.locator(".role-layout").getAttribute("data-workspace-variant"), variant);
+    assert.equal(await page.locator("#role-mode-choice, #workspace-experience-switch, .ov-mode").count(), 0);
+    return;
+  }
   const shell = page.locator(".role-layout");
   if ((await shell.getAttribute("data-workspace-variant")) === variant) return;
   if (await page.locator(".role-student").count())

@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -155,7 +156,7 @@ async function runBrowser({ browser, base, cookie, mode, theme, width }) {
         await page.screenshot({
           path: join(
             artifacts,
-            "phase3-" + mode + "-" + theme + "-" + label + ".png",
+            "phase3-" + mode + "-" + theme + "-" + width + "-" + label + ".png",
           ),
         });
     }
@@ -302,12 +303,12 @@ export async function testPhase3({
   const browser = await chromium?.launch({ headless: true });
   try {
     for (const [mode, theme, width] of [
-      ["dynamic", "light", 1366],
+      [availableWorkspaceModes.at(-1), "light", 1366],
       ["ai", "dark", 360],
-      ["dynamic", "dark", 390],
+      [availableWorkspaceModes.at(-1), "dark", 390],
       ["ai", "light", 820],
     ]) {
-      const user = "phase3-" + mode + "-" + theme;
+      const user = "phase3-" + mode + "-" + theme + "-" + width;
       const expectedAccountId = await register(user);
       const actor = { user, expectedAccountId };
       await request("/api/classrooms", {

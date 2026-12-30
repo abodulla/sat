@@ -19,6 +19,7 @@ import { AppearanceSettings } from "@/features/studio/appearance/AppearanceSetti
 import { appearancePresentation } from "@/features/studio/appearance/presentation";
 import { useStudentAppearance } from "@/features/studio/appearance/useStudentAppearance";
 import { useEffect, useRef, useState } from "react";
+import { dynamicWorkspaceEnabled, effectiveWorkspaceExperience } from "@/lib/domain/workspace-experience";
 import { defaultWorkspaceAppearance } from "@/lib/domain/workspace-appearance";
 import { DisplayControls, DisplayStatus } from "@/features/studio/appearance/DisplayControls";
 import { CaseDesk } from "@/features/help/CaseDesk";
@@ -62,19 +63,21 @@ export default function Studio() {
   const prefs = useWorkspaceTheme(session.sessionExpired ? null : session.accountId, session.accountRole);
   const { theme, toggleTheme, preference, selectTheme } = prefs;
   const { mode, data, toastMessage, accountRole } = session;
-  const canSwitchExperience = mode === "cloud" && accountRole === "student";
-  const studentAppearance = useStudentAppearance(canSwitchExperience && !session.sessionExpired ? session.accountId : null);
+  const cloudStudent = mode === "cloud" && accountRole === "student";
+  const canSwitchExperience = dynamicWorkspaceEnabled && cloudStudent;
+  const studentAppearance = useStudentAppearance(cloudStudent && !session.sessionExpired ? session.accountId : null);
   const eligible = studentAppearance.access?.workspaces;
   // Keep the stored choice for the conditional save and possible renewal.
-  const experience = !eligible || eligible[session.workspaceExperience] ? session.workspaceExperience
-    : eligible.ai ? "ai" as const : "dynamic" as const;
+  const available = effectiveWorkspaceExperience(session.workspaceExperience, eligible);
+  // Access denial is handled below. A running exam still needs a shell for recovery.
+  const experience = available ?? "ai";
   const pendingLayout = useRef<{ owner: string; scroll: number } | null>(null);
   const owner = session.accountId + ":" + accountRole;
   const controller = {
     ...session,
     workspaceExperience: experience,
     setWorkspaceExperience(next: typeof experience) {
-      if (!canSwitchExperience && next !== experience && !session.workspaceExperienceBusy) {
+      if (dynamicWorkspaceEnabled && !cloudStudent && next !== experience && !session.workspaceExperienceBusy) {
         pendingLayout.current = {owner, scroll: window.scrollY};
       }
       return session.setWorkspaceExperience(next);
@@ -91,7 +94,7 @@ export default function Studio() {
     window.scrollTo({top:pending.scroll,behavior:"instant"});
   }, [experience, owner, session.workspaceExperienceBusy, session.sessionExpired]);
   const { setAuthMode } = controller;
-  const dynamic = mode === "cloud" && controller.workspaceExperience === "dynamic";
+  const dynamic = dynamicWorkspaceEnabled && mode === "cloud" && controller.workspaceExperience === "dynamic";
   const Sidebar = dynamic ? DynamicWorkspaceSidebar : WorkspaceSidebar;
   const Topbar = dynamic ? DynamicWorkspaceTopbar : WorkspaceTopbar;
   const openExperienceDialog = () => {
@@ -100,7 +103,7 @@ export default function Studio() {
     experienceScroll.current = { top: window.scrollY, left: window.scrollX };
     setExperienceDialogOpen(true);
   };
-  const appearance = canSwitchExperience ? studentAppearance.appearance : {...defaultWorkspaceAppearance,...prefs.display};
+  const appearance = cloudStudent ? studentAppearance.appearance : {...defaultWorkspaceAppearance,...prefs.display};
   const sidebarPreference = appearance.sidebar;
   const workspacePresentation = appearancePresentation(appearance, theme);
 
@@ -238,14 +241,14 @@ export default function Studio() {
     <a className="btn primary" href="/?entry=login">Sign in again</a>
   </div></main>;
 
-  if (canSwitchExperience && session.accountId && !eligible) {
+  if (cloudStudent && session.accountId && !eligible) {
     if (!studentAppearance.error) return <PlatinumPageLoader message="Checking workspace access…" />;
     return <main className="studio-entry"><div className="studio-entry__card">
       <StudioError title="Workspace access unavailable" message={studentAppearance.error} onRetry={studentAppearance.load} retryLabel="Retry" />
       <button className="btn secondary" onClick={() => void controller.logout()}>Sign out</button>
     </div></main>;
   }
-  if (canSwitchExperience && session.accountId && eligible && !eligible.ai && !eligible.dynamic && !(controller.page === "exams" && data.activeExam))
+  if (cloudStudent && session.accountId && eligible && !available && !(controller.page === "exams" && data.activeExam))
     return (
       <div className="role-layout" data-workspace-theme={theme} data-session-owner={owner} data-text-size={prefs.display.text}>
         <main className="workspace-access">
@@ -256,7 +259,9 @@ export default function Studio() {
           <div className="workspace-access__notice">
             <div>
               <h1>Workspace access</h1>
-              <p>Your current plan doesn’t include either workspace. Your study history is saved.</p>
+              <p>{!dynamicWorkspaceEnabled && eligible.dynamic
+                ? "Your plan’s workspace is temporarily unavailable. Contact support to review your access."
+                : "Your current plan doesn’t include workspace access."} Your study history is saved.</p>
             </div>
             <div className="workspace-access__actions">
               {data.activeExam && <button className="btn primary" onClick={() => controller.navigate("exams")}>Resume current exam</button>}
@@ -323,15 +328,15 @@ export default function Studio() {
             onToggleSidebar={() => setSidebarExpanded((expanded) => !expanded)}
             theme={theme}
             onToggleTheme={toggleTheme}
-            onSwitchWorkspace={canSwitchExperience?openExperienceDialog:undefined}
+            onSwitchWorkspace={canSwitchExperience ? openExperienceDialog : undefined}
           />
           <DisplayStatus prefs={prefs} />
           {draftError && <p role="alert">Draft storage unavailable. Keep this tab open until you save your work.</p>}
-          <WorkspacePageContent alerts={prefs.display.alerts} key={controller.accountId + ":" + accountRole} controller={controller} data={data} dynamic={canSwitchExperience && dynamic}
+          <WorkspacePageContent alerts={prefs.display.alerts} key={controller.accountId + ":" + accountRole} controller={controller} data={data} dynamic={cloudStudent && dynamic}
             studentSettings={studentAppearance}
             appearanceSettings={accountRole && <>
               <DisplayControls prefs={prefs} role={accountRole} />
-              {canSwitchExperience && (
+              {cloudStudent && (
               <>
               <AppearanceSettings
                 settings={studentAppearance} theme={theme} experience={controller.workspaceExperience}

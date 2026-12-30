@@ -32,7 +32,7 @@ import {
 import { submitStaffRequest } from "../staff-requests";
 import { persistRegistration } from "./registration";
 import { studentOnboardingWorkspace } from "../../domain/registration-onboarding";
-import { isWorkspaceExperience } from "../../domain/workspace-experience";
+import { effectiveWorkspaceExperience, isWorkspaceExperience } from "../../domain/workspace-experience";
 import type { EmailRequestContext } from "./email-policy";
 
 export async function authenticate(
@@ -114,7 +114,7 @@ export async function authenticate(
     const id = randomId();
     if (isWorkspaceExperience(experience)) {
       const access = await entitlements.snapshot({ id, role: "student" });
-      if (!access.workspaces[experience])
+      if (effectiveWorkspaceExperience(experience, access.workspaces) !== experience)
         return reject("Choose an available student workspace.", 403);
     }
     const account: Account = {

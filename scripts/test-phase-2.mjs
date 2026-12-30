@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -642,7 +643,7 @@ async function matrix({ base, cookieJars, call }) {
     return { page, go, context, errors };
   }
   try {
-    for (const mode of ["dynamic", "ai"])
+    for (const mode of availableWorkspaceModes.toReversed())
       for (const theme of ["light", "dark"]) {
         for (const [role, user] of Object.entries(accounts)) {
           const { page, go, context, errors } = await open(

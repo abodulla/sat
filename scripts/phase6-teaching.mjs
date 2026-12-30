@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -49,7 +50,7 @@ export async function runTeaching({
         reason: "Academic review coverage",
       });
   }
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     for (const u of [owner, peer, learner, other, third]) {
       const path = [owner, peer].includes(u)
         ? "/api/account/role-experience?role=instructor"

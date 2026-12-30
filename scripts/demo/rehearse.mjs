@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -299,7 +300,7 @@ async function matrix(browser, chosen) {
     }
     contexts.set(role, page);
     const results = { role, openedMs, checks: [], menus: {} };
-    for (const variant of ["dynamic", "ai"]) {
+    for (const variant of availableWorkspaceModes.toReversed()) {
       await mode(page, variant);
       for (const color of ["light", "dark"])
         results.checks.push(await overview(page, role, variant, color));

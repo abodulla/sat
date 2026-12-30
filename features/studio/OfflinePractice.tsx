@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { effectiveWorkspaceExperience } from "@/lib/domain/workspace-experience";
 import { emptyData } from "@/lib/domain/workspace";
 import { offlineOwner } from "@/lib/client/offline-shell";
 import { offlineKey } from "@/lib/client/offline-practice";
@@ -42,11 +43,7 @@ export function OfflinePractice() {
         ? "dark"
         : "light",
     );
-    setMode(
-      sessionStorage.getItem("sat-practice-mode") === "dynamic"
-        ? "dynamic"
-        : "ai",
-    );
+    setMode(effectiveWorkspaceExperience(sessionStorage.getItem("sat-practice-mode")) ?? "ai");
     const clear = (e: StorageEvent) => {
       if (!e.key || (e.key === offlineKey(student) && !e.newValue))
         setOwner(null);

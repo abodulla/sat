@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import assert from "node:assert/strict";
 
@@ -109,7 +110,7 @@ export async function checkReplay({ page, go, mode, theme }) {
     await synced();
     const viewport = page.viewportSize();
     await page.setViewportSize({ width: 1366, height: 900 });
-    for (const target of [mode === "ai" ? "dynamic" : "ai", mode]) {
+    for (const target of (dynamicWorkspaceEnabled ? [mode === "ai" ? "dynamic" : "ai", mode] : [mode])) {
       await switchStudentWorkspace(page, target);
       assert.equal(await button(session, "Question 5, unanswered").getAttribute("aria-current"), "step");
       const state = await (await page.request.get("/api/workspace")).json();

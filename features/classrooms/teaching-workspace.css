@@ -789,6 +789,22 @@
 .role-instructor .role-operation-select {
   min-width: 0;
 }
+/* At high zoom the AI rail can leave less room than the desktop breakpoint
+   suggests. Reuse the compact calendar and search controls in that case. */
+@media (min-width: 1021px) {
+  .role-layout[data-workspace-variant="ai"][data-page="instructor-calendar"] > .main {
+    container: instructor-calendar / inline-size;
+  }
+  @container instructor-calendar (max-width: 600px) {
+    .class-calendar-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .topbar .command-trigger :is(span, kbd),
+    .role-layout.role-instructor .topbar .hybrid-topbar-title p {
+      display: none;
+    }
+  }
+}
 @media (max-width: 900px) {
   .role-layout.role-instructor
     .hybrid-topbar-title

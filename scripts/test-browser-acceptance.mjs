@@ -3,6 +3,7 @@
  * used by scripts/test-integration.mjs. No live accounts or production URLs.
  */
 import assert from "node:assert/strict";
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { chromium } from "playwright";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -293,7 +294,8 @@ export async function runSatBrowserAcceptance({
     await verificationContext.close();
     const secondLearner = await openAccount(phase5StudentCookie, "student", "UTC");
     await secondLearner.emulateMedia({ reducedMotion: "reduce" });
-    await verifyDiagnosticJourney(secondLearner, "dynamic");
+    const alternateMode = dynamicWorkspaceEnabled ? "dynamic" : "ai";
+    await verifyDiagnosticJourney(secondLearner, alternateMode);
     await secondLearner.context().close();
     // Verify the same Hybrid identity experience that visitors reach from
     // the public homepage. Do not create real accounts in this UI smoke test.
@@ -780,7 +782,7 @@ export async function runSatBrowserAcceptance({
     }
     if(originalTheme&&await studentShell.getAttribute("data-workspace-theme")!==originalTheme)
       await student.getByRole("button",{name:"Switch to "+originalTheme+" mode",exact:true}).click();
-    await switchStudentWorkspace(student, "dynamic");
+    await switchStudentWorkspace(student, alternateMode);
     await studentRoomHeader.waitFor();
     assert.equal(await innerNav.getByRole("button", { name: /^Resources(?:\s+\d+)?$/ }).getAttribute("aria-current"), "page",
       "Switching preserves the open classroom section");
@@ -799,10 +801,10 @@ export async function runSatBrowserAcceptance({
       await innerNav.getByRole("button", { name: /^Resources(?:\s+\d+)?$/ }).click();
       await student.locator(".classroom-files").waitFor();
       assert.ok(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2),
-        `Dynamic classroom sections fit a 390px viewport in ${theme} mode`);
+        `${alternateMode} classroom sections fit a 390px viewport in ${theme} mode`);
       if (process.env.SAT_TEST_ARTIFACT_DIR) {
         await student.locator(".toast-react").waitFor({ state: "hidden" });
-        await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, `workspaces-classroom-detail-dynamic-${theme}-mobile.png`) });
+        await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, `workspaces-classroom-detail-${alternateMode}-${theme}-mobile.png`) });
       }
     }
     if(originalTheme&&await studentShell.getAttribute("data-workspace-theme")!==originalTheme)
@@ -1602,17 +1604,17 @@ export async function runSatBrowserAcceptance({
     });
     const savedExamId=await persistedExamId();
     assert.match(savedExamId??"",/^[a-f0-9-]{36}$/i);
-    await switchStudentWorkspace(student, "dynamic");
+    await switchStudentWorkspace(student, alternateMode);
     await openDigitalSatExams(student);
     await student.locator(".exam-active-header").waitFor();
-    assert.equal(await persistedExamId(),savedExamId,"Dynamic Workspace resumes the same server exam attempt");
+    assert.equal(await persistedExamId(),savedExamId,alternateMode + " workspace resumes the same server exam attempt");
     assert.ok((await student.locator(".exam-question .academy-choices .option").first()
-      .getAttribute("class"))?.includes("selected"), "Dynamic Workspace resumes the same saved exam answer");
+      .getAttribute("class"))?.includes("selected"), alternateMode + " workspace resumes the same saved exam answer");
     assert.equal(await student.getByRole("button", { name: "Switch workspace", exact: true }).isVisible(), false,
       "A focused exam should not expose workspace switching");
     if (process.env.SAT_TEST_ARTIFACT_DIR) {
       await student.locator(".toast-react").waitFor({ state: "hidden" });
-      await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, "workspaces-exam-resumed-dynamic.png") });
+      await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, `workspaces-exam-resumed-${alternateMode}.png`) });
     }
 
     // Disaster-recovery acceptance drill: use a completely different
@@ -1958,7 +1960,7 @@ export async function runSatBrowserAcceptance({
     await breakScreen.getByRole("heading",{name:"Math · Module 1",exact:true}).waitFor();
     if (process.env.SAT_TEST_ARTIFACT_DIR) {
       await student.locator(".toast-react").waitFor({ state: "hidden" });
-      await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, "workspaces-exam-break-dynamic.png") });
+      await student.screenshot({ path: join(process.env.SAT_TEST_ARTIFACT_DIR, `workspaces-exam-break-${alternateMode}.png`) });
     }
 
     // Expire only the isolated test fixture's break, then exercise both

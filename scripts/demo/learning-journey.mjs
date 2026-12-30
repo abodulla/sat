@@ -1,6 +1,7 @@
 // Run on the isolated rehearsal before restoring the prepared snapshot.
 // Uses real learner actions. Practice appends a result. The timed check starts
 // a new exam at the very end, so never run this against a presentation session.
+import { availableWorkspaceModes } from "../../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -289,7 +290,7 @@ try {
     let stats;
     try {
       if (args.includes(role)) {
-        for (const variant of ["dynamic", "ai"]) {
+        for (const variant of availableWorkspaceModes.toReversed()) {
           step = role + " " + variant;
           await mode(page, variant);
           await theme(page, variant === "dynamic" ? "light" : "dark");
@@ -335,7 +336,7 @@ try {
             check,
             passed: true,
             time: new Date().toISOString(),
-            ...(check === role && { modes: ["dynamic", "ai"] }),
+            ...(check === role && { modes: availableWorkspaceModes.toReversed() }),
             consoleErrors: stats.console.length,
             networkErrors: stats.network.length,
             externalRequests: stats.external.length,

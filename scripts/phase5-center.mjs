@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -651,7 +652,7 @@ export async function verifyCenter({
     return csv;
   };
   await verify(0);
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const path = "/api/account/role-experience?role=center";
     const { workspaceExperience: expectedWorkspaceExperience } = await call(
       center,

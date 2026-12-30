@@ -12,7 +12,7 @@ import { pruneMockExamHistory } from "@/lib/domain/mock-exams";
 import { validAccountName, type StudentProfile } from "@/lib/domain/account-profile";
 import type { EmailDeliveryMode } from "@/lib/domain/auth-email";
 import type { AccountRole } from "@/lib/roles";
-import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { dynamicWorkspaceEnabled, type WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import type { AccountSetup, SetupInput } from "@/lib/domain/account-setup";
 import { silenceOtherPlayers } from "@/lib/client/focus-sound";
 import { setOfflineOwner } from "@/lib/client/offline-shell";
@@ -419,6 +419,7 @@ export function useWorkspace({
     }
   };
   async function setWorkspaceExperience(next: WorkspaceExperience) {
+    if (!dynamicWorkspaceEnabled) return;
     const accountId = cloudAccountId.current;
     const experienceEndpoint = accountRole==="student"?"/api/account/workspace-experience":"/api/account/role-experience?role="+accountRole;
     if (mode !== "cloud" || !accountRole || !accountId ||

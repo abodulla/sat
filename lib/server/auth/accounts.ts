@@ -7,7 +7,7 @@ import { legacyRole, parseExamTrack, type AccountRole, type ExamTrack } from "..
 import { effectiveAccountRole } from "../../domain/admin-access";
 import type { AdminAuditEntry } from "../../domain/admin-audit";
 import type { StaffAccessRequest } from "../../domain/staff-requests";
-import { defaultWorkspaceExperience, type WorkspaceExperience } from "../../domain/workspace-experience";
+import { effectiveWorkspaceExperience, type WorkspaceExperience } from "../../domain/workspace-experience";
 import type { WorkspaceAppearanceSnapshot } from "../../domain/workspace-appearance";
 import { sessionSetup, type AccountSetup } from "../../domain/account-setup";
 export type Account = {
@@ -68,8 +68,8 @@ export function publicSessionAccount(account: Account, verifiedRole?: AccountRol
     googleLinked:Boolean(account.googleSubject),
     emailVerified:Boolean(account.emailVerifiedAt && !account.emailVerificationRequired),
     ...(user.role === "student"
-      ? { workspaceExperience: defaultWorkspaceExperience(account.workspaceExperience) }
-      : {roleExperience:defaultWorkspaceExperience(account.roleExperiences?.[user.role])}),
+      ? { workspaceExperience: effectiveWorkspaceExperience(account.workspaceExperience) }
+      : {roleExperience:effectiveWorkspaceExperience(account.roleExperiences?.[user.role])}),
   };
 }
 /** Always revalidate a stored admin grant; an account's mutable role field alone cannot confer admin. */

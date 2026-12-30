@@ -1,5 +1,6 @@
 // All state belongs to this checkout's ignored demo. Never copy .env or use
 // a pre-existing development server. Next must really be in development mode.
+import { dynamicWorkspaceEnabled } from "../../lib/domain/workspace-experience.ts";
 import { isHostedEnvironment } from "../../lib/server/auth/local-email-runtime.mjs";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
@@ -288,6 +289,7 @@ export async function launch(dir, adminId, operation) {
   });
   const env = {
     NODE_ENV: "development",
+    NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE: String(dynamicWorkspaceEnabled),
     SAT_DEV_LOCAL_STORAGE: "1",
     SAT_REQUIRE_CENTER_REVIEW: "1",
     SAT_STUDENT_CHAT_ENABLED: "0",

@@ -5,7 +5,8 @@
  * Only source and dependencies are reused: accounts, mail, and Next output live
  * in a disposable directory. No .env files or external credentials are copied.
  */
-import { verifyRegistrationContinuity } from "./phase8-auth.mjs";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
+import { verifyRegistrationContinuity, studyPreferencesLabel, assertNoWorkspacePicker } from "./phase8-auth.mjs";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import { LocalFileStore } from "../lib/server/storage/local-file.ts";
 import { issueInvitation } from "../lib/server/auth/invitations.ts";
@@ -61,6 +62,7 @@ function cleanEnvironment(extra = {}) {
     TZ: "UTC",
     NODE_ENV: "development",
     NEXT_TELEMETRY_DISABLED: "1",
+    NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE: String(dynamicWorkspaceEnabled),
     SAT_DEV_LOCAL_STORAGE: "1",
     ...extra,
   };
@@ -711,6 +713,7 @@ async function run() {
         "/api/account/display?role=student",
         "/api/exams/history",
         "/api/account/workspace-experience",
+        "/api/access-requests",
         "/api/account/profile",
         "/api/account/plan",
         "/api/classrooms",
@@ -720,6 +723,7 @@ async function run() {
         "/api/account/learning-feature?feature=mastery.recovery",
         "/api/consent-links?kind=parent",
         "/api/lessons",
+        "/lessons/boundaries.webm",
         "/api/questions",
       ]) await http(path, { status: 401 });
       await http("/api/account/entitlements/preferences", { method: "PUT", body: {}, status: 401 });
@@ -769,6 +773,8 @@ async function run() {
         });
         const page = await context.newPage();
         page.setDefaultTimeout(30000);
+        // A cold dev navigation can compile routes while the other test device reconnects.
+        page.setDefaultNavigationTimeout(90000);
         page.on("pageerror", (error) => browserIssues.push("page runtime"));
         page.on("request", (request) =>
           observedRequestUrls.push(request.url()),
@@ -1219,7 +1225,7 @@ async function run() {
       await card.getByRole("checkbox",{name:"I have a previous SAT or practice score",exact:true}).check();
       assert.equal(await card.getByLabel("Previous Math score",{exact:true}).inputValue(),"620");
       await card.getByLabel("Test date",{exact:true}).fill("2090-03-10");
-      await card.getByText("Study preferences and workspace",{exact:true}).click();
+      await card.getByText(studyPreferencesLabel,{exact:true}).click();
       await card.getByLabel("How I like to learn").selectOption("mixed");
       await card.getByLabel("Explanations").selectOption("steps");
       await card.getByRole("button",{name:"45 min",exact:true}).click();
@@ -1239,12 +1245,14 @@ async function run() {
       await snap(page,"platinum-student-study-routine");
       const storedDraft=await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
       assert.ok(!storedDraft.includes(oldPassword),"No password in browser storage.");
-      await page.evaluate(() => {
+      await page.evaluate((dual) => {
         const stored = JSON.parse(sessionStorage.getItem("sat-registration-v1"));
         if ("language" in stored.draft.profile) throw Error("Unexpected language preference");
         stored.draft.profile.language = "ar";
+        // Resume an unfinished signup from a build that offered both layouts.
+        if (!dual) stored.draft.workspace = "dynamic";
         sessionStorage.setItem("sat-registration-v1", JSON.stringify(stored));
-      });
+      }, dynamicWorkspaceEnabled);
       // Simulate the provider cancellation redirect without contacting Google.
       await finishAuthChecks(page);
       await page.goto("/?entry=login&google=failed");
@@ -1280,31 +1288,39 @@ async function run() {
         "language" in JSON.parse(sessionStorage.getItem("sat-registration-v1")).draft.profile), false);
       assert.equal(await focusMath.isChecked(),true);
       assert.equal(await stepbar.getByRole("status").textContent(),"Goals");
-      await card.getByText("Study preferences and workspace",{exact:true}).click();
+      await card.getByText(studyPreferencesLabel,{exact:true}).click();
       await card.getByText("270 min / week",{exact:true}).waitFor();
       assert.equal(await card.getByLabel("How I like to learn").inputValue(),"mixed");
       const aiChoice = card.getByRole("radio", { name: "AI Workspace", exact: true });
       const dynamicChoice = card.getByRole("radio", { name: "Dynamic Workspace", exact: true });
-      assert.ok(await aiChoice.isChecked(), "New registrations select AI Workspace by default.");
-      await aiChoice.focus();
-      await aiChoice.press("ArrowRight");
-      assert.ok(await dynamicChoice.isChecked(), "The workspace picker supports radio-group keyboard navigation.");
+      if (dynamicWorkspaceEnabled) {
+        assert.ok(await aiChoice.isChecked(), "New registrations select AI Workspace by default.");
+        await aiChoice.focus();
+        await aiChoice.press("ArrowRight");
+        assert.ok(await dynamicChoice.isChecked(), "The workspace picker supports radio-group keyboard navigation.");
+      } else {
+        await assertNoWorkspacePicker(page);
+        assert.equal(await page.evaluate(() =>
+          JSON.parse(sessionStorage.getItem("sat-registration-v1")).draft.workspace), "dynamic");
+      }
       await page.setViewportSize({width:320,height:760});
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),"Workspace choice must fit a narrow phone.");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2),"Study preferences must fit a narrow phone.");
       await checkOpenTimeline();
-      await snap(page, "student-workspace-picker-dark-mobile");
+      await snap(page, "student-study-preferences-dark-mobile");
       await page.setViewportSize(authViewport);
       await page.getByRole("button", { name: "Switch to light mode" }).click();
       await page.waitForFunction(() => document.documentElement.dataset.publicTheme === "light");
-      await snap(page, "student-workspace-picker-light-desktop");
+      await snap(page, "student-study-preferences-light-desktop");
 
       await card.getByRole("button",{name:"Previous",exact:true}).click();
       assert.equal(await card.getByRole("button",{name:"Remove photo"}).count(),0);
       await avatar.setInputFiles(join(source,"public","auth-graduation.webp"));
       await card.getByRole("button",{name:"Remove photo"}).waitFor();
       await nextStep();
-      await card.getByText("Study preferences and workspace",{exact:true}).click();
-      assert.ok(await dynamicChoice.isChecked(), "Returning to workspace selection must preserve the registration draft.");
+      await card.getByText(studyPreferencesLabel,{exact:true}).click();
+      if (dynamicWorkspaceEnabled)
+        assert.ok(await dynamicChoice.isChecked(), "Returning to workspace selection must preserve the registration draft.");
+      else await assertNoWorkspacePicker(page);
       await checkOpenTimeline();
       await nextStep();
       await page
@@ -1375,6 +1391,7 @@ async function run() {
       await page.getByText("Student · Grade 11",{exact:true}).waitFor();
       await page.getByText(/Target score.*1350/).waitFor();
       assert.equal(await stepbar.getAttribute("data-step"),"5");
+      if (!dynamicWorkspaceEnabled) await assertNoWorkspacePicker(page);
       await snap(page,"onboarding-workspace-ready");
       await page.getByRole("button",{name:"Review my SAT roadmap"}).click();
       await page.getByText("Study focus · Math",{exact:true}).waitFor();
@@ -1415,7 +1432,9 @@ async function run() {
       await page.getByRole("region",{name:"Adaptive study planner"}).waitFor();
       await finishAuthChecks(page);
       await page.goto("/?view=dashboard");
-      await page.locator('.role-student[data-workspace-variant="dynamic"]').waitFor();
+      const registeredLayout = dynamicWorkspaceEnabled ? "dynamic" : "ai";
+      await page.locator(`.role-student[data-workspace-variant="${registeredLayout}"]`).waitFor();
+      if (!dynamicWorkspaceEnabled) await assertNoWorkspacePicker(page);
       const uiSession = (await context.cookies()).find(
         (cookie) => cookie.name === "sat_session_next",
       );
@@ -1439,18 +1458,24 @@ async function run() {
       const {photo, ...academics} = initializedWorkspace.studentProfile;
       assert.ok(photo.startsWith("data:image/jpeg;base64,") && photo.length <= 28_000);
       assert.deepEqual(academics,{graduationYear:2028,satExperience:"previously-tested"});
-      assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "dynamic");
+      assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, registeredLayout);
       // Drain session probes before navigation or disconnect so Chromium
       // retains each response body for the credential assertions.
       await finishAuthChecks(page);
       await page.goto("/?view=settings", { waitUntil: "domcontentloaded" });
       const workspaceSetting = page.getByRole("region", { name: "Student workspace", exact: true });
-      await workspaceSetting.getByRole("heading", { name: "Student workspace", exact: true }).waitFor();
+      await page.locator('.role-student[data-page="settings"]').waitFor();
       assert.equal(await page.getByLabel("Graduation year (optional)",{exact:true}).inputValue(),"2028");
       assert.equal(await page.getByLabel("SAT experience (optional)",{exact:true}).inputValue(),"previously-tested");
-      assert.ok(await workspaceSetting.getByRole("radio", { name: "Dynamic Workspace", exact: true }).isChecked());
-      await workspaceSetting.getByText("AI Workspace", { exact: true }).click();
-      await workspaceSetting.getByRole("button", { name: "Apply workspace design", exact: true }).click();
+      if (dynamicWorkspaceEnabled) {
+        await workspaceSetting.getByRole("heading", { name: "Student workspace", exact: true }).waitFor();
+        assert.ok(await workspaceSetting.getByRole("radio", { name: "Dynamic Workspace", exact: true }).isChecked());
+        await workspaceSetting.getByText("AI Workspace", { exact: true }).click();
+        await workspaceSetting.getByRole("button", { name: "Apply workspace design", exact: true }).click();
+      } else {
+        assert.equal(await workspaceSetting.count(), 0);
+        await assertNoWorkspacePicker(page);
+      }
       await page.locator('.role-student[data-workspace-variant="ai"][data-page="settings"]').waitFor();
       assert.equal((await http("/api/auth/me", { cookie: oldUiCookie })).result.user.workspaceExperience, "ai");
       assert.deepEqual((await http("/api/workspace", { cookie: oldUiCookie })).result.data, initializedWorkspace,
@@ -1611,7 +1636,7 @@ async function run() {
       assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await phone.getByRole("button",{name:"Set up this challenge"}).click();
       await phone.locator(".practice-builder").waitFor();
-      for(const mode of ["ai","dynamic"]){
+      for(const mode of availableWorkspaceModes){
         await finishAuthChecks(page);
         await page.goto("/?view=dashboard");
         await switchStudentWorkspace(page,mode);
@@ -1663,7 +1688,7 @@ async function run() {
       await finishAuthChecks(page);
       await page.goto("/?view=dashboard");
       await switchStudentWorkspace(page,"ai");
-      assert.equal((await readWork()).practices.length,4);
+      assert.equal((await readWork()).practices.length, 2 + availableWorkspaceModes.length);
       const { page: recoveryPage } = await openPage();
       await openSignIn(recoveryPage);
       await recoveryPage

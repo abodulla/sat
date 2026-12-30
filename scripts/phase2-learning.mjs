@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 import assert from "node:assert/strict";
 
@@ -131,7 +132,7 @@ export async function learning(page, go, role, mode, theme) {
   await lab.getByRole("spinbutton").fill("150.8");
   const viewport = page.viewportSize();
   await page.setViewportSize({ width: 1366, height: 900 });
-  for (const target of [mode === "ai" ? "dynamic" : "ai", mode]) {
+  for (const target of (dynamicWorkspaceEnabled ? [mode === "ai" ? "dynamic" : "ai", mode] : [mode])) {
     await switchStudentWorkspace(page, target);
     assert.equal(await lab.getByRole("spinbutton").inputValue(), "150.8");
     assert.equal(await rotate.inputValue(), "42");

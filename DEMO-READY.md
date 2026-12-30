@@ -44,7 +44,9 @@ The private file `.sat-studio-demo/credentials.json` contains the generated iden
 | learner2 | Omar Farid, optional separate exam resume |
 | learner3 | Salma Nabil, additional class member |
 
-For the student choose **Switch workspace**, choose **AI Workspace** or **Dynamic Workspace**, then **Apply workspace**. For staff and family accounts use **Workspace layout** in the header. Use the sun or moon button to switch themes. Ctrl+K opens page search. Escape closes the dialog.
+All five roles open in the AI layout by default. No layout selection is needed. Existing demo preferences are preserved. Use the sun or moon button to switch themes. Ctrl+K opens page search. Escape closes the dialog.
+
+For a dual-layout rehearsal, follow the [workspace availability guide](docs/WORKSPACE-AVAILABILITY.md). Set `$env:NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE = "true"` in both PowerShell windows before running the demo commands. Restart the demo server after changing the setting. On Overview, students can use **Switch workspace** and **Apply workspace**. Staff and family accounts can use **Workspace layout**. To return to the default, set the variable to `"false"` in both windows and restart.
 
 ## Recovery
 
@@ -83,6 +85,8 @@ Verify and open again in the second terminal. The normal development store, othe
 Nour’s score trend is a fictional 1,250 baseline and six later practice scores. Eight saved practice sets and a separate server-graded sample module support review. The module uses rapidly submitted sample answers. Its time and raw score are unsuitable for judging academic performance. The instructor’s Linear models workshop has three submissions. The second assignment is still pending. Maha can see Nour’s permitted results. The center manages one classroom with three learners, three room bookings and nine attendance marks. The administrator can inspect genuine local sign-in activity and a synthetic support case. Leave review, permission and grade controls unchanged.
 
 For the optional break example use a separate profile for learner2. Select **Resume exam** on the student dashboard. Wait until the ten-minute break is complete, then use **Continue to Math**. Starting Math runs a real timer. A snapshot cannot rewind absolute deadlines. For a presentation outside the attempt’s lifetime, use the saved module or prepare a new copy.
+
+For a dual-layout rehearsal, follow the [workspace availability guide](docs/WORKSPACE-AVAILABILITY.md). Set `$env:NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE = "true"` in both PowerShell windows before running the demo commands. Restart the demo server after changing the setting. On Overview, students can use **Switch workspace** and **Apply workspace**. Staff and family accounts can use **Workspace layout**. To return to the default, set the variable to `"false"` in both windows and restart.
 
 ## Recovery drill
 

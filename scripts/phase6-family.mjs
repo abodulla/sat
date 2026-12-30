@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -13,7 +14,7 @@ export async function runFamily({
   interrupt,
 }) {
   assert.equal(new URL(base).hostname, "127.0.0.1");
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const learner = "p6-report-" + mode,
       guardian = learner + "-parent",
       other = learner + "-peer";

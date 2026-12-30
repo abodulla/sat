@@ -1,13 +1,13 @@
 "use client";
 import { Layers, Sparkle } from "lucide-react";
 import type { useStudioController } from "./useStudioController";
-import { isWorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { dynamicWorkspaceEnabled, isWorkspaceExperience } from "@/lib/domain/workspace-experience";
 export function RoleLayoutPicker({
   controller: c,
 }: {
   controller: ReturnType<typeof useStudioController>;
 }) {
-  if (c.mode !== "cloud" || !c.accountRole || c.accountRole === "student")
+  if (!dynamicWorkspaceEnabled || c.mode !== "cloud" || !c.accountRole || c.accountRole === "student")
     return null;
   const overview = c.page === "dashboard";
   const Icon = c.workspaceExperience === "ai" ? Sparkle : Layers;

@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 // Run after npm run build. Only disposable loopback providers and generated accounts.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -172,6 +173,7 @@ async function run(mode) {
           LANG: "C.UTF-8",
           TZ: "UTC",
           NEXT_TELEMETRY_DISABLED: "1",
+          NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE: String(dynamicWorkspaceEnabled),
           SAT_PUBLIC_BASE_URL: base,
           SAT_ADMIN_ACCOUNT_IDS: ids.admin,
           SAT_REQUIRE_ADMIN_INVITATIONS: "1",
@@ -451,4 +453,4 @@ async function run(mode) {
     await Promise.all([close(fixture), paymobFixture.close()]);
   }
 }
-for (const mode of ["dynamic", "ai"]) await run(mode);
+for (const mode of availableWorkspaceModes.toReversed()) await run(mode);

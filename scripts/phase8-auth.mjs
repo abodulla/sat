@@ -1,4 +1,15 @@
 import assert from "node:assert/strict";
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
+
+export const studyPreferencesLabel = dynamicWorkspaceEnabled
+  ? "Study preferences and workspace"
+  : "Study preferences";
+
+export async function assertNoWorkspacePicker(page) {
+  assert.equal(await page.locator("#workspace-experience-switch, #role-mode-choice, #student-workspace-setting").count(), 0);
+  assert.equal(await page.getByRole("radio", { name: /^(AI|Dynamic) Workspace$/ }).count(), 0);
+  assert.equal(await page.getByText(/Dynamic Workspace|Both layouts|Change your layout in Profile/i).count(), 0);
+}
 
 // Use the local-auth private outbox and browser guards. No public signup,
 // provider calls or access grants are needed to exercise every registration.
@@ -73,23 +84,33 @@ export async function verifyRegistrationContinuity({
     await panel(4).waitFor();
     if (workspace) {
       await page
-        .getByText("Study preferences and workspace", { exact: true })
+        .getByText(studyPreferencesLabel, { exact: true })
         .click();
-      const choice = page.getByRole("radio", { name: workspace, exact: true });
-      await choice.focus();
-      await choice.press("Space");
-      assert.ok(await choice.isChecked());
+      if (dynamicWorkspaceEnabled) {
+        const choice = page.getByRole("radio", { name: workspace, exact: true });
+        await choice.focus();
+        await choice.press("Space");
+        assert.ok(await choice.isChecked());
+      } else {
+        await assertNoWorkspacePicker(page);
+        await page.getByLabel("How I like to learn").selectOption("mixed");
+      }
     } else await page.getByRole("checkbox").check();
     await refresh(4);
     if (workspace) {
       await page
-        .getByText("Study preferences and workspace", { exact: true })
+        .getByText(studyPreferencesLabel, { exact: true })
         .click();
-      assert.ok(
-        await page
-          .getByRole("radio", { name: workspace, exact: true })
-          .isChecked(),
-      );
+      if (dynamicWorkspaceEnabled) {
+        assert.ok(
+          await page
+            .getByRole("radio", { name: workspace, exact: true })
+            .isChecked(),
+        );
+      } else {
+        await assertNoWorkspacePicker(page);
+        assert.equal(await page.getByLabel("How I like to learn").inputValue(), "mixed");
+      }
     } else assert.equal(await page.getByRole("checkbox").isChecked(), false);
     await finishAuthChecks(page);
     await page.goto(
@@ -119,7 +140,7 @@ export async function verifyRegistrationContinuity({
     console.log(
       "PASS: registration refresh, history and invitation isolation for",
       label,
-      workspace ?? "",
+      workspace && !dynamicWorkspaceEnabled ? "AI (no picker)" : workspace ?? "",
     );
   }
 }

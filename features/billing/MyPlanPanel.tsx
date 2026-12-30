@@ -1,4 +1,5 @@
 "use client";
+import { dynamicWorkspaceEnabled } from "@/lib/domain/workspace-experience";
 
 import { useEffect, useCallback, useId, useState } from "react";
 import {
@@ -369,7 +370,7 @@ export function MyPlanPanel({ accountId }: { accountId: string }) {
   const latest = data?.history[0];
   const eligible = data
     ? FEATURE_IDS.filter((feature) =>
-        FEATURE_ROLES[feature].includes(data.access.role),
+        (dynamicWorkspaceEnabled || feature !== "workspace.dynamic") && FEATURE_ROLES[feature].includes(data.access.role),
       )
     : [];
   const included = eligible.filter((feature) => {

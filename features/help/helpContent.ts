@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../../lib/domain/workspace-experience.ts";
 import type { Page } from "@/features/studio/model";
 import type { AccountRole } from "@/lib/roles";
 
@@ -47,12 +48,12 @@ export const HELP_TOPICS: readonly {
         answer:
           "Save your work first. In Settings, open Manage sign-in details and enter your current password. Choose a different password with 8–128 characters or verify your new email with the latest code within 15 minutes. Disconnect Google before changing a linked address. A successful change signs you out on every device.",
       },
-      {
+      ...(dynamicWorkspaceEnabled ? [{
         question: "How do I switch workspace layouts?",
         keywords: "design appearance theme dynamic grouped menu section tabs",
         answer:
           "Students can open Profile & Settings, choose a design under Student workspace and select Apply workspace design. Other roles can use Workspace layout in the navigation menu. Switching layouts keeps the same account, permissions and saved work.",
-      },
+      }] : []),
       {
         question: "How do I report a problem or check a request?",
         keywords: "contact support case ticket academic correction safety privacy incident",

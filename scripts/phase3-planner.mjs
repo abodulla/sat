@@ -14,7 +14,7 @@ export async function checkPlanner({ page, go, mode, theme }) {
       await page.screenshot({
         path: join(
           process.env.SAT_TEST_ARTIFACT_DIR,
-          "phase3-" + mode + "-" + theme + "-" + name + ".png",
+          "phase3-" + mode + "-" + theme + "-" + page.viewportSize().width + "-" + name + ".png",
         ),
         animations: "disabled",
       });

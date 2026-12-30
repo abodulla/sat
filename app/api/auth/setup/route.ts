@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "@/lib/domain/workspace-experience";
 import { entitlements } from "@/lib/server/entitlements";
 import type { NextRequest } from "next/server";
 import { body, fail, json, sameOrigin } from "@/lib/http";
@@ -45,8 +46,8 @@ export async function GET(req: NextRequest) {
       id: "registration-baseline",
       role: "student",
     });
-    return json(access.workspaces);
+    return json({ ...access.workspaces, dynamic: dynamicWorkspaceEnabled && access.workspaces.dynamic });
   } catch {
-    return fail("Could not load workspace choices. Try again.", 503);
+    return fail("Could not check workspace access. Try again.", 503);
   }
 }

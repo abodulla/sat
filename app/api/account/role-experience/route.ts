@@ -5,7 +5,7 @@ import { resolvedAccountRole } from "@/lib/server/auth/accounts";
 import { ApplicationError } from "@/lib/server/errors";
 import { storage, rateLimited } from "@/lib/server/storage";
 import { saveWorkspaceExperience } from "@/lib/server/workspace-experience-store";
-import { defaultWorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { effectiveWorkspaceExperience } from "@/lib/domain/workspace-experience";
 
 export const dynamic = "force-dynamic";
 async function handle(req: NextRequest) {
@@ -21,7 +21,7 @@ async function handle(req: NextRequest) {
       return fail("Role changed. Reload your workspace.", 409);
     if (req.method === "GET")
       return json({
-        workspaceExperience: defaultWorkspaceExperience(
+        workspaceExperience: effectiveWorkspaceExperience(
           actor.roleExperiences?.[actor.role],
         ),
       });

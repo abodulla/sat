@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../../lib/domain/workspace-experience.ts";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { readdir } from "node:fs/promises";
@@ -195,7 +196,7 @@ export async function register(dir) {
       ...(role === "instructor" ? { requestedRole: "instructor" } : {}),
       ...(learners.includes(role)
         ? {
-            workspaceExperience: "dynamic",
+            ...(dynamicWorkspaceEnabled && { workspaceExperience: "dynamic" }),
             studentOnboarding: {
               target: 1480,
               targetDate: day(56),
@@ -296,7 +297,7 @@ export async function openAccounts(dir, preparing = false) {
           note: "Reviewed synthetic center documents.",
         });
       }
-      if (!learners.includes(role)) {
+      if (dynamicWorkspaceEnabled && !learners.includes(role)) {
         const path = "/api/account/role-experience?role=" + role;
         const { workspaceExperience } = await api(role, path);
         if (workspaceExperience !== "dynamic")

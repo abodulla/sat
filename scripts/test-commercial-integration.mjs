@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 
 export async function testCommercialIntegration({
@@ -452,6 +453,30 @@ export async function testCommercialIntegration({
   ) {
     const { verifyCommercialBrowser } =
       await import("./test-commercial-browser.mjs");
+    if (!dynamicWorkspaceEnabled) {
+      // Explicit denial of workspace.ai cannot become an implicit grant.
+      const { chromium } = await import("playwright");
+      const browser = await chromium.launch();
+      try {
+        const page = await browser.newPage({ baseURL: base });
+        const [name, value] = cookieFor("commercial-learner").split("=");
+        await page.context().addCookies([{ name, value, url: base, httpOnly: true }]);
+        await page.goto("/?view=settings&workspaceExperience=dynamic");
+        await page.getByRole("heading", { name: "Workspace access" }).waitFor();
+        assert.equal(await page.locator("[data-workspace-variant]").count(), 0);
+        assert.ok(await page.getByRole("button", { name: "Refresh access" }).isEnabled());
+      } finally {
+        await browser.close();
+      }
+      // Explicitly authorize just the layout for the remaining restricted UI checks.
+      await request(accountEndpoint, {
+        ...authorizedAdmin, method: "PUT",
+        body: {
+          action: "grant-feature", accountId: learnerId, expectedRevision: 2,
+          feature: "workspace.ai", durationDays: 2, reason: "Isolated UI verification",
+        },
+      });
+    }
     await verifyCommercialBrowser({
       base,
       adminCookie: cookieFor("admin"),

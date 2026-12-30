@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 
 // Reuse the course, released attempts and delayed checks in runCenter. Every
@@ -149,7 +150,7 @@ export async function crossRole({
         assert.deepEqual(raw().submissions, before);
         assert.equal(raw().academic.corrections.length, 2);
         assert.equal(raw().academic.cases[0].history.at(-1).state, "reversed");
-        await select(mode === "ai" ? "dynamic" : "ai");
+        await select(dynamicWorkspaceEnabled && mode === "ai" ? "dynamic" : "ai");
         const data = await families[0].family();
         await call(guardian, "/api/auth/logout", {});
         await request("/api/auth/login", {

@@ -1,4 +1,5 @@
 "use client";
+import { dynamicWorkspaceEnabled } from "@/lib/domain/workspace-experience";
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
@@ -58,8 +59,8 @@ export function StudentCards({
     <details className="ov-card ov-preferences">
       <summary>Customize overview cards</summary>
       <p>
-        Choose which cards to show and move them up or down. A custom order
-        applies to both workspaces. Some cards need recorded activity.
+        Choose which cards to show and move them up or down.
+        {dynamicWorkspaceEnabled && " A custom order applies to both workspaces."} Some cards need recorded activity.
       </p>
       {error && <p role="alert">{error}</p>}
       {stale && (

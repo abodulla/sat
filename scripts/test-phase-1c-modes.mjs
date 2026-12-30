@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { selectPreviewRole } from "./test-phase-1c.mjs";
 import { randomUUID } from "node:crypto";
@@ -89,7 +90,7 @@ export async function verifyModes({
       : null;
   const done = new Set();
   try {
-    for (const mode of ["dynamic", "ai"]) {
+    for (const mode of availableWorkspaceModes.toReversed()) {
       const peer = "matrix-" + mode,
         second = peer + "-session",
         email = peer + "@example.test";
@@ -103,7 +104,7 @@ export async function verifyModes({
         const before = await identity(user);
         const path = modePath(before.role);
         let saved = (await call(user, path)).workspaceExperience;
-        for (const next of [opposite(mode), mode]) {
+        for (const next of (dynamicWorkspaceEnabled ? [opposite(mode), mode] : [mode])) {
           if (saved === next) continue;
           const result = await call(
             user,
@@ -252,6 +253,8 @@ export async function verifyModes({
         expectedWorkspaceExperience: mode,
         workspaceExperience: opposite(mode),
       };
+      if (!dynamicWorkspaceEnabled)
+        await call(peer, modePath("instructor"), changeMode, 403, "PUT");
       await call(peer, modePath("parent"), changeMode, 409, "PUT");
       await call(student, modePath("instructor"), changeMode, 403, "PUT");
       await request(modePath("instructor"), {
@@ -385,7 +388,7 @@ export async function verifyModes({
         { action: "confirm", grantId: cancelled.id, confirmed: true },
         403,
       );
-      const startsAt = Date.now() + 1600;
+      const startsAt = Date.now() + 8000;
       const pendingGrant = await grant(["triage"], { startsAt });
       await call(
         admin,
@@ -454,7 +457,7 @@ export async function verifyModes({
       assert.ok((await cover(download)).csv);
       await queued(download, () => adminReview(reports, "revoke"));
       await cover(download, 403);
-      const expiresAt = Date.now() + 1800;
+      const expiresAt = Date.now() + 8000;
       const expiring = await confirm(
         await grant(["triage", "reports"], { expiresAt }),
       );
@@ -466,7 +469,7 @@ export async function verifyModes({
       await cover({ ...download, grantId: expiring.id }, 403);
       await adminReview(expiring, "retain", {}, 403);
       const exp = await confirm(
-        await grant(["reports"], { expiresAt: Date.now() + 1700 }),
+        await grant(["reports"], { expiresAt: Date.now() + 8000 }),
       );
       await queued({ ...download, grantId: exp.id }, async (at) => {
         assert.ok(at < exp.expiresAt);
@@ -601,7 +604,7 @@ export async function verifyModes({
         requesterId: ids.get(center),
       });
     }
-    assert.equal(done.size, 12);
+    assert.equal(done.size, 6 * availableWorkspaceModes.length);
   } finally {
     await browser?.close();
   }
@@ -650,6 +653,8 @@ async function browserMatrix({
         '"]',
     );
     await layout.waitFor();
+    if (!dynamicWorkspaceEnabled)
+      assert.equal(await layout.locator("#role-mode-choice, #workspace-experience-switch").count(), 0);
     const nav = layout.locator("#workspace-navigation");
     if (expected === "dynamic") {
       await layout.locator(".dynamic-topbar").waitFor();
@@ -693,7 +698,7 @@ async function browserMatrix({
     await page.goto("/?view=" + view);
     const root = page.locator(".role-layout.role-" + role);
     await root.waitFor();
-    for (const next of [opposite(mode), mode]) {
+    for (const next of (dynamicWorkspaceEnabled ? [opposite(mode), mode] : [mode])) {
       if ((await root.getAttribute("data-workspace-variant")) !== next) {
         if (role === "student") await switchStudentWorkspace(page, next);
         else

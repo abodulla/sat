@@ -886,6 +886,10 @@
       padding-inline-end: 14px;
       white-space: nowrap;
     }
+    & .hybrid-topbar-title:not(:has(.ov-mode, .role-layout-picker))::before {
+      border-inline-end: 0;
+      padding-inline-end: 0;
+    }
     &.navigation-collapsed
       :is(.hybrid-topbar-title, .dynamic-topbar__identity)::before {
       padding-inline-start: 50px;

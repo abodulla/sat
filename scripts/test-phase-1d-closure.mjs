@@ -1,10 +1,11 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {approveFixtureCenter} from "./test-center-review.mjs";
 
-const modes=["dynamic","ai"];
-const opposite=mode=>mode==="ai"?"dynamic":"ai";
+const modes=availableWorkspaceModes.toReversed();
+const opposite=mode=>dynamicWorkspaceEnabled&&mode==="ai"?"dynamic":"ai";
 const control=(p,role,name)=>p.getByRole(role,{name,exact:true});
 const focused=locator=>locator.evaluate(node=>node===document.activeElement);
 const roleChange=(request,email,role)=>request("/api/admin/users",{
@@ -38,9 +39,9 @@ export async function practice({request,registerAccount,bind,zoomed,button,switc
   });
   await page.goto("/?view=settings");
   await synced(page);
-  await switchMode(page,"student","dynamic");
+  await switchMode(page,"student",modes[0]);
   await page.goto("/?view=practice");
-  await inspect(page,"student","dynamic");
+  await inspect(page,"student",modes[0]);
   const builder=page.locator(".practice-builder");
   await button(builder,"Math").press("Enter");
   await button(builder,"5 questions").press("Enter");
@@ -104,8 +105,9 @@ export async function practice({request,registerAccount,bind,zoomed,button,switc
   };
   const start=await state(await draft());
   try{
-    for(const mode of ["ai","dynamic"]){
-      await button(page,"Switch workspace").focus();
+    for(const mode of availableWorkspaceModes){
+      const focusTarget=dynamicWorkspaceEnabled?button(page,"Switch workspace"):calculator;
+      await focusTarget.focus();
       // Stay away from the bottom boundary where a shorter shell would
       // have to clamp the scroll offset to its maximum.
       const top=await page.evaluate(async()=>{
@@ -115,7 +117,7 @@ export async function practice({request,registerAccount,bind,zoomed,button,switc
       });
       assert.ok(top>20 && top<await page.evaluate(()=>document.documentElement.scrollHeight-innerHeight-10));
       await switchMode(page,"student",mode);
-      assert.ok(await focused(button(page,"Switch workspace")));
+      assert.ok(await focused(focusTarget));
       assert.equal(await page.evaluate(()=>scrollY),top,"Switching layouts moved the practice viewport");
       assert.deepEqual(await page.evaluate(()=>window.intervals()),active);
       assert.equal((await cloud()).answers[id],undefined);
@@ -128,7 +130,7 @@ export async function practice({request,registerAccount,bind,zoomed,button,switc
   }finally{unblock();}
   await page.waitForFunction(key=>!sessionStorage.getItem(key),recoveryKey);
   await page.reload();
-  await inspect(page,"student","dynamic");
+  await inspect(page,"student",modes[0]);
   await button(page,"Resume practice").press("Enter");
   await page.locator("#practice-prompt").waitFor();
   await calculator.press("Enter");
@@ -162,7 +164,7 @@ export async function practice({request,registerAccount,bind,zoomed,button,switc
   assert.equal(await page.locator(".role-instructor, #practice-prompt, #workspace-experience-switch").count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log("PASS: S17 active practice Dynamic to AI to Dynamic, held answers, question identity, focus, scroll, real timer and role isolation");
+  console.log("PASS: S17 active practice in available layouts, held answers, question identity, focus, scroll, real timer and role isolation");
 }
 
 // Traverse the actual tab sequence. In particular, never use locator.press,
@@ -755,7 +757,8 @@ async function caseJourney(f,p,mode,who){
 async function layout(f,p,role,mode){
   const choice=p.locator("#role-mode-choice");
   await f.synced(p);
-  if(await choice.inputValue()!==mode){
+  if(!dynamicWorkspaceEnabled)assert.equal(await choice.count(),0);
+  else if(await choice.inputValue()!==mode){
     await key(p,choice,mode==="dynamic"?"ArrowDown":"ArrowUp");
     await f.inspect(p,role,mode);
     await p.waitForFunction(()=>document.activeElement?.id==="role-mode-choice");
@@ -863,17 +866,17 @@ async function recoverCenter(f,p,mode,who){
 
 export async function center(f){
   const who=await campus(f);
-  for(const mode of modes){
+  for(const [visit,mode] of modes.entries()){
     const p=await f.open(who.user,"en-US");
     await layout(f,p,"center",mode);
     await navigate(f,p,mode,"settings",false);
     const accent=control(p,"combobox","Accent theme");
     const motion=control(p,"combobox","Animation intensity");
     await key(p,accent,"ArrowDown");
-    const color=mode==="dynamic"?"indigo":"forest";
+    const color=visit===0?"indigo":"forest";
     assert.equal(await accent.inputValue(),color);
-    await key(p,motion,mode==="dynamic"?"End":"ArrowUp");
-    const intensity=mode==="dynamic"?"off":"subtle";
+    await key(p,motion,visit===0?"End":"ArrowUp");
+    const intensity=visit===0?"off":"subtle";
     assert.equal(await motion.inputValue(),intensity);
     await f.synced(p);
     await p.reload();

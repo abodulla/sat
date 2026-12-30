@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
+  // Pin the missing/invalid default too, so a runtime environment change
+  // cannot enable the API in a build whose client has no selector.
+  env: {
+    NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE:
+      process.env.NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE ?? "false",
+  },
   reactStrictMode: true,
   poweredByHeader: false,
   eslint: { ignoreDuringBuilds: false },

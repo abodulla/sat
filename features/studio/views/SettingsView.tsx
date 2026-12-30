@@ -1,4 +1,5 @@
 "use client";
+import { dynamicWorkspaceEnabled } from "@/lib/domain/workspace-experience";
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Camera, LogOut, MapPin, Save, Target } from "lucide-react";
@@ -138,7 +139,7 @@ function StudentSettings({
         <nav className="settings-index" aria-label="Jump to settings">
           {[
             ["profile-goal", "Academic profile"],
-            ["student-workspace-setting", "Workspace"],
+            ...(dynamicWorkspaceEnabled ? [["student-workspace-setting", "Workspace"]] : []),
             ["appearance-heading", "Appearance"],
             ["student-recovery", "Data recovery"],
             ["security-heading", "Sign-in details"],
@@ -328,7 +329,7 @@ function StudentSettings({
       </form>
       {mode === "cloud" && accountRole === "student" && (
         <>
-          <section className="card student-profile-card" aria-labelledby="student-workspace-setting">
+          {dynamicWorkspaceEnabled && <section className="card student-profile-card" aria-labelledby="student-workspace-setting">
             <h3 id="student-workspace-setting" tabIndex={-1}>Student workspace</h3>
             <p className="muted" role="status">
               {workspaceExperience === "dynamic" ? "Dynamic Workspace" : "AI Workspace"} is active.
@@ -349,7 +350,7 @@ function StudentSettings({
                 {workspaceExperienceBusy ? "Saving workspace…" : "Apply workspace design"}
               </button>
             </div>
-          </section>
+          </section>}
           {appearanceSettings}
           {recoverySettings}
           {accountId && <RequestAccessPanel key={accountId} accountId={accountId} />}

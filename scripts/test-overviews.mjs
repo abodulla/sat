@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -104,9 +105,9 @@ export async function verifyOverviews({
         );
         console.log("PASS overview illustrations", scenes.length + 2);
       }
-      for (const mode of ["dynamic", "ai"]) {
+      for (const mode of availableWorkspaceModes.toReversed()) {
         if (role === "student") await switchStudentWorkspace(page, mode);
-        else await page.locator("#role-mode-choice").selectOption(mode);
+        else if (dynamicWorkspaceEnabled) await page.locator("#role-mode-choice").selectOption(mode);
         await page
           .locator('[data-workspace-variant="' + mode + '"] .ov-body')
           .getByText(title, { exact: true })
@@ -390,10 +391,10 @@ export async function verifyOverviews({
         };
         await page.goto("/?view=dashboard");
         await ready();
-        for (const mode of ["dynamic", "ai"]) {
+        for (const mode of availableWorkspaceModes.toReversed()) {
           await page.setViewportSize({ width: 1440, height: 960 });
           if (role === "student") await switchStudentWorkspace(page, mode);
-          else await page.locator("#role-mode-choice").selectOption(mode);
+          else if (dynamicWorkspaceEnabled) await page.locator("#role-mode-choice").selectOption(mode);
           const variant = page.locator(
             '[data-workspace-variant="' + mode + '"]',
           );
@@ -921,11 +922,15 @@ export async function verifyOverviews({
                 );
                 await page.waitForTimeout(250);
                 assert.equal(await question.inputValue(), unsent);
-                await page.locator("#role-mode-choice").selectOption("dynamic");
-                await page
-                  .locator(".role-layout[data-workspace-variant=dynamic]")
-                  .waitFor();
-                await page.locator("#role-mode-choice").selectOption("ai");
+                if (dynamicWorkspaceEnabled) {
+                  await page.locator("#role-mode-choice").selectOption("dynamic");
+                  await page
+                    .locator(".role-layout[data-workspace-variant=dynamic]")
+                    .waitFor();
+                  await page.locator("#role-mode-choice").selectOption("ai");
+                } else {
+                  assert.equal(await page.locator("#role-mode-choice").count(), 0);
+                }
                 assert.equal(await question.inputValue(), unsent);
               }
               await question.fill("What can I do?");
@@ -934,6 +939,7 @@ export async function verifyOverviews({
             }
           }
           if (role === "student") {
+            const before = (await call("student", "/api/workspace")).data.tasks[0].done;
             let saves = 0;
             const record = (r) => {
               if (
@@ -955,7 +961,7 @@ export async function verifyOverviews({
             assert.equal(saves, 1);
             assert.equal(
               (await call("student", "/api/workspace")).data.tasks[0].done,
-              mode === "dynamic",
+              !before,
             );
           } else {
             const [selector, destination] = {
@@ -1108,7 +1114,7 @@ export async function verifyOverviews({
       JSON.stringify({ checks, additional, failures }, null, 2),
     );
   assert.deepEqual(failures, []);
-  assert.equal(checks.length, 80);
-  assert.equal(additional.length, 60);
-  console.log("PASS 80 overview combinations");
+  assert.equal(checks.length, 40 * availableWorkspaceModes.length);
+  assert.equal(additional.length, 30 * availableWorkspaceModes.length);
+  console.log("PASS", checks.length, "overview combinations and", additional.length, "additional checks");
 }

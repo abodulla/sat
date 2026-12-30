@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { correctionFixture } from "./phase6-corrections.mjs";
@@ -17,7 +18,7 @@ export async function runStudent(context) {
     method = body ? "POST" : "GET",
   ) =>
     request(path, { user, body, status, method, expectedAccountId: ids[user] });
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const learner = "p6-progress-" + mode,
       other = "p6-progress-peer-" + mode,
       owner = "p6-progress-owner-" + mode;
@@ -100,13 +101,13 @@ export async function runStudent(context) {
     assert.equal(progress.groups.unknown.total, questions.length - 3);
     assert.equal(progress.guessed.total, 1);
     assert.ok(progress.estimates[1].interval);
-    for (const target of [mode === "dynamic" ? "ai" : "dynamic", mode]) {
+    for (const target of (dynamicWorkspaceEnabled ? [mode === "dynamic" ? "ai" : "dynamic", mode] : [mode])) {
       await call(
         learner,
         "/api/account/workspace-experience",
         {
           workspaceExperience: target,
-          expectedWorkspaceExperience: target === "dynamic" ? "ai" : "dynamic",
+          expectedWorkspaceExperience: !dynamicWorkspaceEnabled || target === "dynamic" ? "ai" : "dynamic",
         },
         200,
         "PUT",

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
@@ -1261,21 +1262,22 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
         await drill.getByRole("button",{name:"Check answer",exact:true}).click();
         await drill.locator(".bank-drill__feedback[data-outcome='correct']").waitFor();
         assert.match(await drill.getByRole("status",{name:"Correct answer streak"}).innerText(),/1\s*streak/);
-        await switchStudentWorkspace(page, "dynamic");
+        const drillMode = dynamicWorkspaceEnabled ? "dynamic" : "ai";
+        await switchStudentWorkspace(page, drillMode);
         await main.locator('[data-question-id="studio-math-038"]').waitFor();
         assert.equal(await main.getByLabel("Skill", { exact: true }).inputValue(), "probability");
         assert.match(await drill.getByRole("status", { name: "Correct answer streak" }).innerText(), /1\s*streak/);
         assert.equal(await drill.locator('[data-correct="true"]').count(), 1);
-        await checkWidth(page, "Dynamic question drill at 390px");
+        await checkWidth(page, drillMode + " question drill at 390px");
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-        await capture(page, "workspaces-question-drill-dynamic-mobile");
+        await capture(page, `workspaces-question-drill-${drillMode}-mobile`);
         const portrait = page.viewportSize();
         await page.setViewportSize({ width: 640, height: 320 });
         await page.locator("#workspace-mobile-toggle").press("Enter");
-        const dynamicLast = nav.locator(".dynamic-nav-link:visible").last();
-        await checkLastEntry(page, dynamicLast);
-        await capture(page, "student-dynamic-landscape");
-        await dismissDrawer(page, dynamicLast);
+        const drillLast = nav.locator(dynamicWorkspaceEnabled ? ".dynamic-nav-link:visible" : ".nav-btn:visible").last();
+        await checkLastEntry(page, drillLast);
+        await capture(page, `student-${drillMode}-landscape`);
+        await dismissDrawer(page, drillLast);
         await page.setViewportSize(portrait);
         await switchStudentWorkspace(page, "ai");
         await main.locator('[data-question-id="studio-math-038"]').waitFor();
@@ -1337,7 +1339,7 @@ export async function runPlatformPagesBrowser({ base, cookies, supportEmail, sib
           await page.context().addCookies([{name,value,url:base,httpOnly:true,sameSite:"Lax"}]);
           await page.goto("/?view=question-bank",{waitUntil:"domcontentloaded"});
         };
-        for(const variant of ["dynamic","ai"]){
+        for(const variant of availableWorkspaceModes.toReversed()){
           await switchStudentWorkspace(page,variant);
           await page.reload({waitUntil:"domcontentloaded"});
           await main.locator('[data-question-id="'+selected+'"]').waitFor();

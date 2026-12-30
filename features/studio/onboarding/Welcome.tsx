@@ -1,4 +1,5 @@
 "use client";
+import { dynamicWorkspaceEnabled } from "@/lib/domain/workspace-experience";
 import { displayDate } from "@/lib/client/format";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Moon, Sun, Target, UserRound } from "lucide-react";
@@ -196,7 +197,7 @@ function Benefits({ access }: { access: EntitlementSnapshot }) {
   ];
   return (
     <ul className={styles.benefits}>
-      {features.map((key) => (
+      {features.filter((key) => dynamicWorkspaceEnabled || key !== "workspace.dynamic").map((key) => (
         <li key={key}>
           {FEATURES[key]}{" "}
           <strong>
@@ -429,10 +430,10 @@ export function Welcome({
         )}
         {personalize && access && (
           <>
-            <p>
+            {dynamicWorkspaceEnabled && <p>
               You’re using {c.workspaceExperience === "ai" ? "AI" : "Dynamic"}{" "}
               Workspace. Change your layout in Profile & Settings.
-            </p>
+            </p>}
             {settings.allowed("accent") ? (
               <fieldset disabled={disabled || settings.conflict}>
                 <legend>Accent color</legend>

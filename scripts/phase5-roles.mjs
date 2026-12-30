@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -16,7 +17,7 @@ export async function verifyRoleStarts({
     executablePath: process.env.SAT_TEST_CHROMIUM || undefined,
   });
   try {
-    for (const mode of ["dynamic", "ai"]) {
+    for (const mode of availableWorkspaceModes.toReversed()) {
       const teacher = "starter-instructor-" + mode;
       for (const role of ["instructor", "parent", "center", "admin"]) {
         const user =

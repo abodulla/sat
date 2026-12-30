@@ -1,6 +1,7 @@
 // Use disposable, approved accounts from the loopback browser fixture.
 // The caller owns the browser, isolated context and current account.
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { HELP_NAVIGATION, navigationForRole } from "../features/studio/navigation.ts";
@@ -8,9 +9,58 @@ import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 
 const destinations = { student: 24, instructor: 14, admin: 16, parent: 9, center: 10 };
 const desktop = { width: 1366, height: 880 };
-const requiredWidths = [320, 390, 820, 1440];
 // End at the original desktop size for the next keyboard navigation check.
-const widths = [...requiredWidths, 360, 683, 768, 1024, 1920, desktop.width];
+const requiredWidths = [320, 360, 390, 683, 768, 820, 1024, 1440, 1920, desktop.width];
+
+// Install before the first navigation so even a picker removed during hydration
+// fails the run. Check the old attribute too in case a commit changed it twice.
+const unavailableControls = [
+  '[data-workspace-variant="dynamic"]', '.dynamic-topbar', '.dynamic-sidebar',
+  '#workspace-experience-switch', '#workspace-experience-title', '.role-layout-picker',
+  '#role-mode-choice', '#student-workspace-setting', 'input[type="radio"][value="dynamic"]',
+].join(",");
+
+export async function watchWorkspaceAvailability(page, errors) {
+  page.on("console", message => {
+    if (message.type() === "error" || /hydration|hydrating/i.test(message.text()))
+      errors.push(message.text());
+  });
+  page.on("requestfailed", request => {
+    const failure = request.failure()?.errorText;
+    // Navigating away cancels outstanding reads.
+    if (failure !== "net::ERR_ABORTED")
+      errors.push(failure + " " + new URL(request.url()).pathname);
+  });
+  if (dynamicWorkspaceEnabled) return;
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "PUT" && /^\/api\/account\/(role|workspace)-experience$/.test(path))
+      errors.push("Unexpected automatic preference write " + path);
+  });
+  await page.exposeFunction("reportUnexpectedWorkspace", () => errors.push("Dynamic layout or selector appeared"));
+  await page.addInitScript(selector => {
+    if (window.top !== window || location.hostname !== "127.0.0.1") return;
+    localStorage.setItem("workspaceExperience", "dynamic");
+    sessionStorage.setItem("workspaceExperience", "dynamic");
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        const exposed = record.type === "attributes"
+          ? record.oldValue === "dynamic" || record.target.matches(selector)
+          : [...record.addedNodes].some(node =>
+            node.nodeType === Node.ELEMENT_NODE && (node.matches(selector) || node.querySelector(selector)));
+        if (exposed) {
+          observer.disconnect();
+          window.reportUnexpectedWorkspace();
+          break;
+        }
+      }
+    });
+    observer.observe(document, {
+      subtree: true, childList: true, attributeOldValue: true,
+      attributeFilter: ["data-workspace-variant", "id"],
+    });
+  }, unavailableControls);
+}
 
 function inspectLayout(main, { role, mode, theme, id, width }) {
   const issues = [];
@@ -21,6 +71,13 @@ function inspectLayout(main, { role, mode, theme, id, width }) {
   const overflow = Math.max(document.documentElement.scrollWidth - innerWidth, main.scrollWidth - main.clientWidth);
   if (overflow > 2) issues.push(`Overflow by ${overflow}px`);
   if (main.closest("[inert]") || !main.clientWidth) issues.push("Inaccessible main content");
+  if (id === "dashboard" && mode === "ai") {
+    const guide = main.querySelector(".ov-helper")?.getBoundingClientRect();
+    const body = main.querySelector(".ov-body")?.getBoundingClientRect();
+    if (!guide?.width || !guide.height || !body?.width) issues.push("Missing overview or assistant");
+    else if (width >= 980 ? guide.left < body.right - 1 : guide.bottom > body.top + 1)
+      issues.push("Assistant overlaps overview");
+  }
   for (const name of ["mobile", "desktop"]) {
     const toggle = document.getElementById("workspace-" + name + "-toggle");
     const visible = !!toggle?.getClientRects().length;
@@ -126,13 +183,16 @@ async function checkQuickNavigation(page) {
 export async function testWorkspaceUI(page, role, mode, theme, inspect) {
   assert.equal(new URL(page.url()).hostname, "127.0.0.1");
   assert.ok(Object.hasOwn(destinations, role));
-  assert.ok(["ai", "dynamic"].includes(mode));
+  assert.ok(availableWorkspaceModes.includes(mode));
   assert.ok(["light", "dark"].includes(theme));
   const layout = page.locator(".role-layout.role-" + role);
   const main = page.locator("#workspace-main-content");
   await page.setViewportSize(desktop);
   await layout.waitFor();
-  if (role === "student") await switchStudentWorkspace(page, mode);
+  if (!dynamicWorkspaceEnabled) {
+    assert.equal(await layout.getAttribute("data-workspace-variant"), "ai");
+    assert.equal(await page.locator(unavailableControls).count(), 0);
+  } else if (role === "student") await switchStudentWorkspace(page, mode);
   else if (await layout.getAttribute("data-workspace-variant") !== mode) {
     await page.locator("#role-mode-choice").selectOption(mode);
     await page.locator(`[data-workspace-variant="${mode}"]`).waitFor();
@@ -174,8 +234,13 @@ export async function testWorkspaceUI(page, role, mode, theme, inspect) {
     assert.equal(new URL(page.url()).searchParams.get("view") ?? "dashboard", id, name);
     assert.ok(!seen.has(id), "Duplicate destination " + id);
     seen.add(id);
+    if (!dynamicWorkspaceEnabled) {
+      assert.equal(await page.locator(unavailableControls).count(), 0);
+      assert.equal(await page.getByText("How do I switch workspace layouts?", { exact: true }).count(), 0);
+    }
+    if (id === "dashboard" && mode === "ai") await main.locator(".ov-helper").waitFor();
     await inspect?.(page, id);
-    for (const width of widths) {
+    for (const width of requiredWidths) {
       await page.setViewportSize({ width, height: width === 683 ? desktop.height / 2 : desktop.height });
       const issues = await main.evaluate(inspectLayout, { role, mode, theme, id, width });
       checks.push({ id, width, issues });
@@ -194,9 +259,8 @@ export async function testWorkspaceUI(page, role, mode, theme, inspect) {
       JSON.stringify({ role, mode, theme, requiredWidths, checks }, null, 2));
   }
   assert.deepEqual(checks.filter(check => check.issues.length), [], `${role} ${mode} ${theme} layout failures`);
-  const required = checks.filter(check => requiredWidths.includes(check.width)).length;
-  assert.equal(required, destinations[role] * 4);
-  console.log("PASS workspace layouts", role, mode, theme, required, "required,", checks.length - required, "additional");
+  assert.equal(checks.length, destinations[role] * requiredWidths.length);
+  console.log("PASS workspace layouts", role, mode, theme, checks.length, "checks");
   return [...seen];
 }
 
@@ -209,11 +273,11 @@ export async function testScoreChart(page) {
   assert.match((await profile.json()).user.email, /@example\.test$/);
   const workspace = await page.request.get("/api/workspace", { headers: { "x-sat-request": "1" } });
   assert.deepEqual((await workspace.json()).data.tests, []);
-  for (const [mode, date, rw, math] of [
-    ["ai", "02/29/2024", "580", "650"],
-    ["dynamic", "03/01/2024", "610", "670"],
+  for (const [first, date, rw, math] of [
+    [true, "02/29/2024", "580", "650"],
+    [false, "03/01/2024", "610", "670"],
   ]) {
-    await switchStudentWorkspace(page, mode);
+    await switchStudentWorkspace(page, first || !dynamicWorkspaceEnabled ? "ai" : "dynamic");
     await page.goto("/?view=add-test");
     await page.locator("#test-date").fill(date);
     await page.locator("#rw-score").fill("199");
@@ -231,12 +295,11 @@ export async function testScoreChart(page) {
     await page.goto("/");
     const preview = page.locator(".study-trend");
     await preview.waitFor();
-    assert.match(await preview.getAttribute("aria-label"), mode === "ai" ? /1230/ : /1230.*1280/);
+    assert.match(await preview.getAttribute("aria-label"), first ? /1230/ : /1230.*1280/);
     await page.locator(".student-insights > summary").press("Enter");
     const chart = page.locator(".score-chart");
     await chart.waitFor();
     const label = await chart.getByRole("img").getAttribute("aria-label");
-    const first = mode === "ai";
     assert.ok(label.includes(first ? "Feb 29, 2024, 1230 total" : "Mar 1, 2024, 1280 total"), label);
     assert.equal(await chart.locator("circle").count(), first ? 3 : 6);
     await chart.locator("summary").press("Enter");

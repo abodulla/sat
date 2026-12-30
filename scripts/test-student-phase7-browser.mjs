@@ -1,6 +1,7 @@
 // Pass two fresh, invited example.test learners with a metered tutoring plan
 // and loopback transcription, agent and tutor providers.
 import assert from "node:assert/strict";
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 
 import { switchStudentWorkspace } from "./test-student-workspaces-browser.mjs";
 
@@ -76,13 +77,15 @@ export async function testStudentPhase7Browser({ base, cookies }) {
         voiceUploads++;
     }
     page.on("request", countVoiceUploads);
-    for (const mode of ["ai", "dynamic"]) {
+    // Keep both independent moderation paths, even with a single layout.
+    for (const report of [false, true]) {
+      const mode = report && dynamicWorkspaceEnabled ? "dynamic" : "ai";
       await page.setViewportSize({ width: 1440, height: 900 });
       // Deny browser permission first, without modifying server headers.
       await page.context().clearPermissions();
       await page.context().grantPermissions([], { origin: base });
       const beforeVoice = voiceUploads;
-      if (mode === "dynamic") await page.goto("/?view=tutor");
+      if (report) await page.goto("/?view=tutor");
       await switchStudentWorkspace(page, mode);
       await page
         .getByText(/remaining on this plan/)
@@ -244,7 +247,7 @@ export async function testStudentPhase7Browser({ base, cookies }) {
       for (const p of pages) await click(p, "Accept partner");
       for (const p of pages) await click(p, "I’m ready");
       await page.getByText(/Both ready/).waitFor();
-      if (mode === "ai") await click(page, "Withdraw");
+      if (!report) await click(page, "Withdraw");
       else {
         await open(page, "Report or block this student");
         await click(page, "Submit report");

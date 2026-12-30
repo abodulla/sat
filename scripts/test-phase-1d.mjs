@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import {mkdtemp,mkdir,writeFile,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -135,6 +136,12 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
     return layout;
   };
   const switchMode=async(p,role,mode)=>{
+    if(!dynamicWorkspaceEnabled){
+      assert.equal(mode,"ai");
+      await inspect(p,role,mode);
+      assert.equal(await p.locator("#role-mode-choice, #workspace-experience-switch, #student-workspace-setting").count(),0);
+      return;
+    }
     if(role==="student"){
       await button(p,"Switch workspace").press("Enter");
       const dialog=p.getByRole("dialog",{name:"Switch workspace",exact:true});
@@ -190,7 +197,7 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
     await compose();
     const title=author.getByLabel("Title",{exact:true}).first();
     await title.fill("Draft lesson");
-    await switchMode(author,"instructor","dynamic");
+    await switchMode(author,"instructor",availableWorkspaceModes.at(-1));
     assert.equal(await title.inputValue(),"Draft lesson");
     await author.reload();
     await button(author,"Manage classroom").first().click();
@@ -212,7 +219,7 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
       await Promise.all([synced(p),synced(peer)]);
       assert.equal(await p.locator(".role-layout").getAttribute("data-workspace-theme"),"light");
       const initial=await p.locator(".role-layout").getAttribute("data-workspace-variant");
-      const modes=initial==="ai"?["dynamic","ai"]:["ai","dynamic"];
+      const modes=initial==="ai"?availableWorkspaceModes.toReversed():availableWorkspaceModes;
       for(const mode of modes){
         await switchMode(p,role,mode);
         await p.reload();
@@ -325,7 +332,7 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
           await p.locator("#workspace-mobile-toggle").press("Enter");
           await p.waitForFunction(()=>!!document.activeElement?.closest("#workspace-navigation"));
         }
-        await switchMode(p,role,modes.find(m=>m!==mode));
+        await switchMode(p,role,modes.find(m=>m!==mode)??mode);
         assert.equal(await field.inputValue(),draft);
         await switchMode(p,role,mode);
         await p.reload();
@@ -350,7 +357,7 @@ export async function testPhase1D({request,base,cookieJars,adminEmail,adminPassw
     await checks.teaching(fixture);
     await checks.center(fixture);
     assert.deepEqual(errors,[]);
-    assert.equal(count,20);
+    assert.equal(count,5*2*availableWorkspaceModes.length);
   }finally{
     await browser.close();
     await zoomContext.close();

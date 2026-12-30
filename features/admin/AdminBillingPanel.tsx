@@ -488,7 +488,7 @@ export function AdminBillingPanel({ accountId }: { accountId: string }) {
                   <fieldset className="field full">
                     <legend>Study feature allowances</legend>
                     <p className="hint">
-                      Requests per hour across both designs. Zero adds no paid
+                      Requests per hour per account. Zero adds no paid
                       allowance. Existing passes keep the limits they were
                       purchased with.
                     </p>

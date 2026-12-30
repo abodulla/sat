@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -377,7 +378,7 @@ export async function verifyFamily({
   if (process.env.SAT_BROWSER_TESTS === "1") {
     const browser = await (await import("playwright")).chromium.launch();
     try {
-      for (const mode of ["dynamic", "ai"]) {
+      for (const mode of availableWorkspaceModes.toReversed()) {
         const open = async (user, role, width) => {
           const path =
             role === "student"

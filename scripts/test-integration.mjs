@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -411,6 +412,7 @@ const app = spawn(
       LANG: "C.UTF-8",
       TZ: "UTC",
       NEXT_TELEMETRY_DISABLED: "1",
+      NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE: String(dynamicWorkspaceEnabled),
       OPENAI_API_KEY: "",
       SAT_ENABLE_ROLE_DRAFTS:suite === "--overviews" ? "" : "1",
       SAT_REQUIRE_CENTER_REVIEW:"1",
@@ -674,6 +676,7 @@ async function runCore() {
     /frame-ancestors 'none'/);
   assert.match(protectedResponse.headers.get("permissions-policy")??"",
     /microphone=\(\)/);
+  assert.deepEqual(await request("/api/auth/setup"), { ai: true, dynamic: dynamicWorkspaceEnabled });
   assert.equal(protectedResponse.headers.get("cache-control"),"no-store");
   assert.match(protectedResponse.headers.get("strict-transport-security")??"",
     /max-age=31536000/);
@@ -686,10 +689,17 @@ async function runCore() {
   for (const extra of [{},{invitation:fixtureInvitation(probe,Date.now()-1)},
       {invitation,role:"parent"},{invitation,email:"another@example.test"}])
     await request("/api/auth/register",{method:"POST",ip:"198.51.100.83",status:403,body:{...probe,...extra}});
+  if (!dynamicWorkspaceEnabled) {
+    await request("/api/auth/register", {
+      method: "POST", ip: pendingIp, status: 403,
+      body: { ...probe, invitation, workspaceExperience: "dynamic" },
+    });
+    assert.equal(emailMessages.length, 0);
+  }
   const pendingRegistration=await request("/api/auth/register",{
     method:"POST",user:"pending-email",status:202,ip:pendingIp,
     body:{invitation,name:"Pending Verification",email:pendingEmail,password:pendingPassword,
-      role:"student",preferredExam:"sat",workspaceExperience:"dynamic",setup:{method:"practice"}},
+      role:"student",preferredExam:"sat",...(dynamicWorkspaceEnabled && {workspaceExperience:"dynamic"}),setup:{method:"practice"}},
   });
   await request("/api/auth/register",{method:"POST",ip:pendingIp,status:403,body:{...probe,invitation}});
   assert.equal(pendingRegistration.emailDelivery,"resend");
@@ -729,7 +739,7 @@ async function runCore() {
     method:"POST",user:"pending-email",status:200,ip:pendingIp,
     body:{email:pendingEmail,password:pendingPassword},
   });
-  assert.equal(verifiedPending.user.workspaceExperience, "dynamic");
+  assert.equal(verifiedPending.user.workspaceExperience, dynamicWorkspaceEnabled ? "dynamic" : "ai");
   const setupRequest = {method:"PUT",user:"pending-email",expectedAccountId:verifiedPending.user.id,
     body:{stage:"personalize",expectedRevision:0}};
   assert.deepEqual(verifiedPending.user.setup,{role:"student",method:"practice",revision:0,stage:"welcome"});
@@ -848,20 +858,29 @@ async function runCore() {
     body: switchExperience,
   });
   assert.deepEqual(await request(workspaceExperiencePath, studentContext), { workspaceExperience: "ai" });
-  assert.deepEqual(await request(workspaceExperiencePath, {
-    ...studentContext,
-    method: "PUT",
-    body: switchExperience,
-  }), { workspaceExperience: "dynamic" });
-  assert.equal((await request("/api/auth/me", studentContext)).user.workspaceExperience, "dynamic");
-  assert.deepEqual(await request("/api/workspace", studentContext), firstAccountWorkspace);
-  const otherCurrent = await request("/api/auth/me", { user: "pending-email" });
-  assert.equal(otherCurrent.user.workspaceExperience, "dynamic");
-  assert.deepEqual(await request(workspaceExperiencePath, {
-    ...studentContext,
-    method: "PUT",
-    body: { workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" },
-  }), { workspaceExperience: "ai" });
+  if (dynamicWorkspaceEnabled) {
+    assert.deepEqual(await request(workspaceExperiencePath, {
+      ...studentContext,
+      method: "PUT",
+      body: switchExperience,
+    }), { workspaceExperience: "dynamic" });
+    assert.equal((await request("/api/auth/me", studentContext)).user.workspaceExperience, "dynamic");
+    assert.deepEqual(await request("/api/workspace", studentContext), firstAccountWorkspace);
+    const otherCurrent = await request("/api/auth/me", { user: "pending-email" });
+    assert.equal(otherCurrent.user.workspaceExperience, "dynamic");
+    assert.deepEqual(await request(workspaceExperiencePath, {
+      ...studentContext,
+      method: "PUT",
+      body: { workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" },
+    }), { workspaceExperience: "ai" });
+  } else {
+    await request(workspaceExperiencePath, {
+      ...studentContext, method: "PUT", status: 403, body: switchExperience,
+    });
+    assert.deepEqual(await request("/api/workspace", studentContext), firstAccountWorkspace);
+    assert.equal((await request("/api/auth/me", studentContext)).user.workspaceExperience, "ai");
+    assert.equal((await request("/api/auth/me", { user: "pending-email" })).user.workspaceExperience, "ai");
+  }
   console.log("PASS: student workspace selection survives verified signup and session reload, stays account-scoped, and leaves academic records untouched.");
   // A forged/stale account header must be rejected even with a valid
   // revision for the currently signed-in (different) account.
@@ -3187,7 +3206,7 @@ async function runCore() {
   const modeUrl = "/api/account/workspace-experience";
   const modeBeforeAccessCheck = await request(modeUrl, studentContext);
   const nextExperience = modeBeforeAccessCheck.workspaceExperience === "ai" ? "dynamic" : "ai";
-  await request(modeUrl, { ...studentContext, method: "PUT", body: {
+  await request(modeUrl, { ...studentContext, method: "PUT", status: dynamicWorkspaceEnabled ? 200 : 403, body: {
     expectedWorkspaceExperience: modeBeforeAccessCheck.workspaceExperience, workspaceExperience: nextExperience,
   } });
   assert.deepEqual((await request(studyAccessUrl, studentContext)).features, paidOrder.plan.entitlements);
@@ -3260,7 +3279,7 @@ async function runCore() {
   values.delete(paidOrderKey);
   assert.deepEqual(await request(studyAccessUrl, studentContext), freeAccess);
   await request("/api/agent/lesson", { ...coachStart, status: 403 });
-  console.log("PASS: account appearance persistence, stale writes, active-plan access, both workspace modes, and hourly usage.");
+  console.log("PASS: account appearance persistence, stale writes, active-plan access, workspace availability, and hourly usage.");
   const beforeAgent = (await request("/api/workspace", { user: "student" })).data;
   if (!agentStatus.modelConnected) {
     const disconnected = await request("/api/agent", {
@@ -4478,7 +4497,20 @@ try {
   }
   if (suite === "--phase-8-ui") {
     await runIsolated("scripts/test-public-ui.mjs", base);
-    await (await import("./phase8-ui.mjs")).verifyUI({base, cookieJars, request, registerAccount});
+    // Simulate returning users without using the public setter or touching live storage.
+    function seedPreference(id, role) {
+      const key = storagePrefix + "user:" + id;
+      const account = JSON.parse(values.get(key));
+      if (role === "student") account.workspaceExperience = "dynamic";
+      else account.roleExperiences = { ...account.roleExperiences, [role]: "dynamic" };
+      values.set(key, JSON.stringify(account));
+      return () => {
+        const record = JSON.parse(values.get(key));
+        const saved = role === "student" ? record.workspaceExperience : record.roleExperiences[role];
+        assert.equal(saved, "dynamic", role + " retained the historical selection");
+      };
+    }
+    await (await import("./phase8-ui.mjs")).verifyUI({base, cookieJars, request, registerAccount, seedPreference});
   }
   if (suite === "--phase-7") {
     const context = {

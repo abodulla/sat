@@ -13,7 +13,7 @@ Use the prepared copy on the presentation computer. Install dependencies and pre
 
 - [ ] Run `npm run demo:open` in the second terminal. Keep both terminals open and minimized. Confirm each role opens in a separate browser window.
 - [ ] Confirm Nour's recorded 1,390 score, 1,480 goal, study tasks and saved exam result. Open Practice and return to Overview without submitting a set.
-- [ ] Switch to AI and try **How is my weekly progress?**. Check local guidance. Switch back to Dynamic. Keep live providers off.
+- [ ] On Overview, try **How is my weekly progress?** and check the local guidance. Keep live providers off.
 - [ ] Check the instructor's three students, the parent's linked learner, the Maadi schedule and the administrator's queues. Avoid changes to grades, permissions, attendance or review status.
 
 ## 5 minutes left

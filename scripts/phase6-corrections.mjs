@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { checkLayout } from "./phase5-layout.mjs";
@@ -175,7 +176,7 @@ export async function verifyCorrections(context) {
   };
   const call = (user, p, body, status = 200, method = body ? "POST" : "GET") =>
     request(p, { body, method, user, status, expectedAccountId: ids[user] });
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const learner = "review-" + mode;
     const create = async (user) => {
       const reg = await registerAccount(user, {

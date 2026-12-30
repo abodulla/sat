@@ -4,6 +4,7 @@ import {
 } from "../domain/atomic-update.ts";
 import {
   defaultWorkspaceExperience,
+  dynamicWorkspaceEnabled,
   isWorkspaceExperience,
   type WorkspaceExperience,
 } from "../domain/workspace-experience.ts";
@@ -55,12 +56,18 @@ export async function saveWorkspaceExperience(
             ? current.workspaceExperience
             : current.roleExperiences?.[role],
         );
+        // Even an idempotent Dynamic request must fail while unavailable.
+        // A stale client must not replace a dormant preference with AI either.
+        if (!dynamicWorkspaceEnabled && workspaceExperience === "dynamic")
+          throw new ApplicationError("Workspace switching is unavailable.", 403);
         if (selected === workspaceExperience) return { result: selected };
         if (selected !== expectedWorkspaceExperience)
           throw new ApplicationError(
             "Your workspace changed elsewhere. Reload your selection before saving.",
             409,
           );
+        if (!dynamicWorkspaceEnabled)
+          throw new ApplicationError("Workspace switching is unavailable.", 403);
         return {
           result: workspaceExperience,
           next:

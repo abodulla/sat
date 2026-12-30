@@ -1,5 +1,7 @@
 # Private SAT Studio dashboard contracts
 
+All five roles use the AI interface by default. [Workspace availability](WORKSPACE-AVAILABILITY.md) governs the temporary Dynamic restriction, saved selections, reactivation and validation. Layout changes never grant AI service access.
+
 ## Student
 
 On login, the student receives their own **SAT** workspace. Their dashboard reads only their saved score history, target, completed practice, mistake categories and study tasks. An empty account shows empty states, never sample scores. Students can request to join classrooms but cannot create them, approve classmates, publish quizzes or manage accounts.

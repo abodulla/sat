@@ -72,8 +72,8 @@ export async function testPermissions({
   let binding = await direct(["co-teacher"]);
   await panel(delegate, { ...binding, action: "decline" });
   assert.equal((await panel(delegate)).incoming.length, 0);
-  const startsAt = Date.now() + 1200;
-  const expiresAt = startsAt + 2300;
+  const startsAt = Date.now() + 8000;
+  const expiresAt = startsAt + 8000;
   binding = await direct(["co-teacher", "grading"], { startsAt, expiresAt });
   const pending = await panel(delegate, { ...binding, action: "accept" });
   assert.ok(!pending.incoming[0].work);
@@ -161,7 +161,9 @@ export async function testPermissions({
     body: { email: "teacher@example.test", password: "teacher-test-password" },
   });
   assert.notEqual(cookieJars.get("review-session"), cookieJars.get(teacher));
-  const reviewAt = Date.now() + 1400;
+  // Allow the initial read and invitation to complete on busy local workers.
+  // The real deadline and the checks on both sides of it stay in effect.
+  const reviewAt = Date.now() + 8000;
   binding = await direct(["attendance", "grading", "co-teacher"], {
     reviewAt,
     expiresAt: Date.now() + 30 * 86400000,
@@ -325,7 +327,7 @@ export async function testPermissions({
     ).duties[0];
   };
   const end = Date.now() + 60000;
-  const start = Date.now() + 1200;
+  const start = Date.now() + 8000;
   await assign(one, ["schedule"], { startsAt: start, expiresAt: end });
   const first = await activate(one);
   assert.ok(first.accepted && !first.classroom);
@@ -367,7 +369,7 @@ export async function testPermissions({
     grantId: modified.grantId,
   });
   assert.deepEqual((await staff(two)).duties, []);
-  const staffDeadline = Date.now() + 2200;
+  const staffDeadline = Date.now() + 8000;
   await assign(one, ["schedule"], { expiresAt: staffDeadline });
   const activeDuty = await activate(one);
   const originalEvents = activeDuty.classroom.events;
@@ -424,7 +426,7 @@ export async function testPermissions({
     exporting.release();
   }
   assert.equal((await download).csv, undefined);
-  const expiry = Date.now() + 1300;
+  const expiry = Date.now() + 8000;
   await management(true, expiry);
   const original = await latest();
   const managementPath = "/api/center/instructor-proposals";

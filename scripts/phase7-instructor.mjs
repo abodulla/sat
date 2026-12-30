@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { checkLayout } from "./phase7-layout.mjs";
@@ -23,7 +24,7 @@ export async function runInstructor({ request, base, cookieJars, adminId }) {
     request(path, { user, body, status, method, expectedAccountId: ids[user] });
   for (const user of [owner, peer, author, reader, excluded])
     ids[user] = (await api(user, "/api/auth/me")).user.id;
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     for (const u of [owner, author, reader, excluded]) {
       const url =
         u === owner

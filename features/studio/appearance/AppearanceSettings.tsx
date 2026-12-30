@@ -7,7 +7,7 @@ import {
   defaultWorkspaceAppearance,
 } from "@/lib/domain/workspace-appearance";
 import type { WorkspaceTheme, WorkspaceThemePreference } from "@/features/dashboard/workspaceTheme";
-import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
+import { dynamicWorkspaceEnabled, type WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import { appearancePresentation } from "./presentation";
 import type { useStudentAppearance } from "./useStudentAppearance";
 
@@ -137,7 +137,7 @@ export function AppearanceSettings({ settings, theme, experience, preference, on
           </div>}
           <fieldset disabled={busy || conflict || newer}>
             <legend className="appearance-settings__legend">
-              Account preferences for both workspaces
+              {dynamicWorkspaceEnabled ? "Account preferences for both workspaces" : "Account preferences"}
             </legend>
             {groups.some((group) =>
               group.fields.some((key) => !settings.allowed(key)),

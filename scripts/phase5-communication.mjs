@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import { checkAssistance } from "./phase8-agent.mjs";
 import { checkLayout } from "./phase5-layout.mjs";
 import assert from "node:assert/strict";
@@ -338,7 +339,8 @@ export async function verifyCommunication({
       executablePath: process.env.SAT_TEST_CHROMIUM || undefined,
     });
     try {
-      for (const mode of ["dynamic", "ai"]) {
+      // Both visits exercise state carried forward on the same account.
+      for (const [visit, mode] of [availableWorkspaceModes.at(-1), "ai"].entries()) {
         const errors = [];
         const display = async (theme) => {
           const path = "/api/account/display?role=parent";
@@ -396,7 +398,7 @@ export async function verifyCommunication({
         const page = await open(
           learner,
           "student-teachers",
-          mode === "dynamic" ? 375 : 768,
+          visit === 0 ? 375 : 768,
         );
         const roomToggle = page
           .locator("summary")
@@ -468,7 +470,7 @@ export async function verifyCommunication({
           await page.getByText(/Scheduled SAT .*Asia\/Tokyo/).waitFor();
           assert.equal((await board(guardian)).prefs.exam, undefined);
         };
-        if (mode === "ai") {
+        if (visit === 1) {
           await page
             .getByRole("button", { name: "Remove exam date" })
             .press("Enter");
@@ -477,8 +479,8 @@ export async function verifyCommunication({
             .waitFor({ state: "detached" });
           assert.equal((await board(guardian)).exam, undefined);
         }
-        await publish(mode === "dynamic" ? 0 : 1);
-        if (mode === "ai") {
+        await publish(visit === 0 ? 0 : 1);
+        if (visit === 1) {
           const check = page.getByLabel(/Check the admission ticket/);
           await check.press("Space");
           await page.waitForFunction(
@@ -605,10 +607,10 @@ export async function verifyCommunication({
           await parent.getByLabel(/Check the ID requirements/).isChecked(),
           true,
         );
-        assert.equal(await checkbox.isChecked(), mode === "ai");
+        assert.equal(await checkbox.isChecked(), visit === 1);
         await checkbox.press("Space");
         await parent.getByText("Family updates saved.").waitFor();
-        assert.equal((await board(learner)).tasks[0], mode === "dynamic");
+        assert.equal((await board(learner)).tasks[0], visit === 0);
         const optIn = parent.getByLabel("Remind me the day before this exam");
         assert.equal(await optIn.isChecked(), false);
         await optIn.press("Space");
@@ -620,7 +622,7 @@ export async function verifyCommunication({
         await boardPanel
           .getByRole("combobox", { name: "Quiet hours end" })
           .selectOption("8");
-        const hour = mode === "dynamic" ? "6" : "9";
+        const hour = visit === 0 ? "6" : "9";
         await parent
           .getByRole("combobox", { name: "Summary time" })
           .selectOption(hour);
@@ -637,7 +639,7 @@ export async function verifyCommunication({
         assert.equal((await board(guardian)).prefs.hour, Number(hour));
         await parent.reload();
         await expand.press("Enter");
-        assert.equal(await checkbox.isChecked(), mode === "dynamic");
+        assert.equal(await checkbox.isChecked(), visit === 0);
         assert.equal(await optIn.isChecked(), true);
         const optedIn = await board(guardian);
         assert.equal(optedIn.prefs.exam, optedIn.exam.id);
@@ -679,7 +681,7 @@ export async function verifyCommunication({
         const contents = await readFile(await (await reminder).path(), "utf8");
         assert.match(contents, /SUMMARY:Scheduled meeting/);
         assert.doesNotMatch(contents, /comm-|Communication workshop|@example/);
-        const agenda = "Prepare pacing questions " + mode;
+        const agenda = "Prepare pacing questions " + mode + " " + visit;
         await parent.getByLabel("Agenda item").fill(agenda);
         await parent
           .getByRole("button", { name: "Share agenda item" })
@@ -693,7 +695,7 @@ export async function verifyCommunication({
         await meetingsPanel(instructor)
           .getByText(agenda, { exact: true })
           .waitFor();
-        const work = "Review the practice plan " + mode;
+        const work = "Review the practice plan " + mode + " " + visit;
         const form = meetingsPanel(instructor)
           .locator("form")
           .filter({ hasText: "Responsible person" });
@@ -765,7 +767,7 @@ export async function verifyCommunication({
           "meeting-offer",
           panel.getByLabel(/Student office hours instead/),
         );
-        const location = "Learning room " + mode;
+        const location = "Learning room " + mode + " " + visit;
         await panel
           .getByPlaceholder("MM/DD/YYYY h:mm AM/PM")
           .fill(dates[1] + "T12:00");
@@ -792,7 +794,7 @@ export async function verifyCommunication({
         await instructor.context().close();
         // Advance just the two fictional prompts into the previous week.
         // Preserve the cross-layout preferences, exam, checklist and outbox.
-        if (mode === "dynamic") {
+        if (visit === 0) {
           const local = stored();
           local.prompt.week = local.achievement.week = "2001-01-07";
           values.set(key, JSON.stringify(local));

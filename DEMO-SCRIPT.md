@@ -6,7 +6,7 @@ Start with the landing page and five signed-in windows from `npm run demo:open`.
 
 “SAT Studio connects a learner’s next study decision with the people who support it. Today we’ll follow Nour through one assignment, from her own review to the classroom and family views.”
 
-Show the local home page. Keep the audience on the browser. Change to Nour’s window. If necessary, select **Switch workspace → Dynamic Workspace → Apply workspace**.
+Show the local home page. Keep the audience on the browser. Change to Nour’s window and open **Overview**.
 
 ## 00:30–02:00 · Nour, student
 
@@ -17,7 +17,7 @@ Show the local home page. Keep the audience on the browser. Change to Nour’s w
 
 ## 02:00–03:00 · Local study guidance
 
-On **Overview**, select **Switch workspace → AI Workspace → Apply workspace**. In the assistant, select **How is my weekly progress?** and then **Check study plan**.
+On **Overview**, open the assistant and select **How is my weekly progress?** and then **Check study plan**.
 
 “The workspace uses Nour’s own records to offer a next step. Live generation is off for this local demonstration.”
 
@@ -27,7 +27,7 @@ Return to **Overview**. Optionally enter “How can I plan my week?” and selec
 
 Open **Class Analytics**. Compare the three learners in **Student results**. Select **Overdue work only** to see the empty state, then **Reset overview**. In **Gradebook**, choose **Linear models workshop** under **Activity**. Show Nour’s submitted 4/5. Select **Edit feedback** to reveal the note Nour saw. Leave it unchanged.
 
-“Here the teacher can compare work, review a single submission and decide who needs help.” If time permits, use **Overview → Workspace layout → AI** and **What needs feedback? → View gradebooks**.
+“Here the teacher can compare work, review a single submission and decide who needs help.” If time permits, select **Overview → What needs feedback? → View gradebooks**.
 
 ## 04:00–04:45 · Maha, parent
 
@@ -49,7 +49,7 @@ Show **Service health** on **Overview**, including real local process uptime and
 
 ## 06:15–07:00 · Customize and close
 
-Return to **Overview**. Use **Workspace layout** to select the AI layout. Choose **Suggest a reviewer → Inspect requests** without changing any record. Return to **Overview**, use **Switch to dark mode** and refresh. Show the saved preference. Return to Dynamic and light mode.
+Return to **Overview**. Choose **Suggest a reviewer → Inspect requests** without changing any record. Return to **Overview**, use **Switch to dark mode** and refresh. Show the saved preference. Return to light mode.
 
 “Nour, her teacher and her family followed the same piece of work. The center and administrator had the operational information they needed, with different permissions. Each person can choose how to work.”
 

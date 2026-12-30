@@ -1,5 +1,6 @@
 /** Real first sign-in with the integration fixture's isolated accounts and mail. */
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { chromium } from "playwright";
 import { approveFixtureCenter } from "./test-center-review.mjs";
 
@@ -14,7 +15,7 @@ export async function verifyRoleOnboarding({ base, registerAccount, request, coo
   const browser = await chromium.launch();
   try {
     // Preserve the old welcome-stage path and exercise both current signup choices.
-    for (const mode of ["legacy", "dynamic", "ai"]) for (const [role, details, label, destination] of journeys) {
+    for (const mode of ["legacy", ...availableWorkspaceModes.toReversed()]) for (const [role, details, label, destination] of journeys) {
       const modern = mode !== "legacy";
       const setup = modern ? { ...details, profile: {} } : details;
       const user = "testrole-" + mode + "-" + role;
@@ -26,7 +27,7 @@ export async function verifyRoleOnboarding({ base, registerAccount, request, coo
         role: accountRole,
         setup,
         ...(role === "instructor" ? { requestedRole: role } : {}),
-        ...(modern && role === "student" ? { workspaceExperience: mode } : {}),
+        ...(dynamicWorkspaceEnabled && modern && role === "student" ? { workspaceExperience: mode } : {}),
       });
       let initial = { ...setup, role, stage: modern ? "ready" : "welcome", revision: 0 };
       assert.deepEqual(identity.user.setup, initial);
@@ -113,7 +114,7 @@ export async function verifyRoleOnboarding({ base, registerAccount, request, coo
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.reload();
       await action.click();
-      const variant = mode === "legacy" ? "" : `[data-workspace-variant="${mode}"]`;
+      const variant = mode === "legacy" && dynamicWorkspaceEnabled ? "" : `[data-workspace-variant="${modern ? mode : "ai"}"]`;
       const root = ".role-layout.role-" + accountRole + variant;
       const destinationPage = page.locator(root + `[data-page="${destination}"]`);
       if (pendingCenter) {

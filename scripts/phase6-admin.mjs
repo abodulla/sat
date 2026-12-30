@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -241,7 +242,7 @@ export async function runAdmin({
     }),
   );
   try {
-    for (const mode of ["dynamic", "ai"]) {
+    for (const mode of availableWorkspaceModes.toReversed()) {
       await switchMode(mode);
       const rows = await queue();
       assert.ok(

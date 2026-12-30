@@ -1,3 +1,4 @@
+import { dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 export async function testInstitution({
   base, cookieJars, request, values, storagePrefix,
@@ -170,7 +171,7 @@ export async function testInstitution({
       const limits=page.getByRole("region",{name:"Hourly AI limits"});
       await limits.locator("dl").waitFor();
       const initial=await page.locator(".role-layout").getAttribute("data-workspace-variant");
-      for(const mode of [initial==="ai"?"dynamic":"ai",initial]){
+      for(const mode of dynamicWorkspaceEnabled ? [initial==="ai"?"dynamic":"ai",initial] : ["ai"]){
         await switchStudentWorkspace(page,mode);
         const text=await limits.innerText();
         assert.doesNotMatch(text,/\p{Script=Arabic}/u);
@@ -188,7 +189,7 @@ export async function testInstitution({
         }
       }
     } finally {await browser.close();}
-    console.log("PASS: Phase 1D Chromium student coverage in both layouts",active?"with sponsorship":"after expiration");
+    console.log("PASS: Phase 1D Chromium student coverage in available layouts",active?"with sponsorship":"after expiration");
   };
   await checkCoverage(true);
   // Only the in-memory billing fixture receives these two independent passes.

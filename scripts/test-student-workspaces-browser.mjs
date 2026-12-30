@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -50,6 +51,11 @@ const rootSelector = (name, value) => `.role-layout.role-student[${name}="${valu
 export async function switchStudentWorkspace(page, experience) {
   const root = shell(page);
   await root.waitFor();
+  assert.ok(availableWorkspaceModes.includes(experience), "Unavailable test layout " + experience);
+  if (!dynamicWorkspaceEnabled) {
+    assert.equal(await root.getAttribute(variantAttribute), "ai");
+    assert.equal(await page.locator("#workspace-experience-switch, #student-workspace-setting").count(), 0);
+  }
   if (await root.getAttribute(variantAttribute) === experience) return;
   const currentView = new URL(page.url()).searchParams.get("view");
   const currentTheme = await root.getAttribute(themeAttribute);
@@ -333,6 +339,12 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await page.waitForFunction(() => document.activeElement?.id === "workspace-main-content");
 
     const switcher = page.getByRole("button", { name: "Switch workspace", exact: true });
+    if (!dynamicWorkspaceEnabled) {
+      assert.equal(await switcher.count(), 0);
+      assert.equal(await page.locator("#workspace-experience-title").count(), 0);
+      accessibility.push({ variant, theme, skipContrast, dialogContrast: null, navigation: "pass", reducedMotion: "pass" });
+      return;
+    }
     await switcher.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Switch workspace", exact: true });
     await dialog.waitFor();
@@ -356,7 +368,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
 
   try {
     assert.equal(await root.getAttribute(variantAttribute), "ai", "Existing students start in the AI Workspace");
-    for (const variant of ["ai", "dynamic"]) {
+    for (const variant of availableWorkspaceModes) {
       await page.setViewportSize(viewports.desktop);
       await switchStudentWorkspace(page, variant);
       if (variant === "dynamic") {
@@ -433,12 +445,14 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
               await firstAnswer.click();
               assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true");
               const alternative = variant === "ai" ? "dynamic" : "ai";
-              await switchStudentWorkspace(page, alternative);
+              if (dynamicWorkspaceEnabled) await switchStudentWorkspace(page, alternative);
+              else await page.getByRole("button", { name: "Switch to dark mode", exact: true }).click();
               assert.equal(await drill.getAttribute("data-question-id"), questionId,
                 "Switching workspace design preserves the active question");
               assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true",
                 "Switching workspace design preserves an unsubmitted answer");
-              await switchStudentWorkspace(page, variant);
+              if (dynamicWorkspaceEnabled) await switchStudentWorkspace(page, variant);
+              else await page.getByRole("button", { name: "Switch to light mode", exact: true }).click();
               assert.equal(await drill.getAttribute("data-question-id"), questionId,
                 "Switching back preserves the question");
               assert.equal(await firstAnswer.getAttribute("aria-pressed"), "true",
@@ -462,7 +476,8 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await openPage("settings", null);
     const appearance = main.getByRole("region", { name: "Workspace appearance", exact: true });
     const jumps = main.getByRole("navigation", {name: "Jump to settings"});
-    for (const [label, id] of [["Academic profile", "profile-goal"], ["Workspace", "student-workspace-setting"],
+    for (const [label, id] of [["Academic profile", "profile-goal"],
+      ...(dynamicWorkspaceEnabled ? [["Workspace", "student-workspace-setting"]] : []),
       ["Data recovery", "student-recovery"], ["Appearance", "appearance-heading"]]) {
       await jumps.getByRole("button", { name: label, exact: true }).press("Enter");
       await page.waitForFunction(id => document.activeElement?.id === id, id);
@@ -471,6 +486,10 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         return rect.top >= 0 && rect.bottom <= innerHeight && document.getElementById(id)
           .contains(document.elementFromPoint(rect.left + 4, rect.top + rect.height / 2));
       }, id);
+    }
+    if (!dynamicWorkspaceEnabled) {
+      assert.equal(await jumps.getByRole("button", { name: "Workspace", exact: true }).count(), 0);
+      assert.equal(await page.locator("#student-workspace-setting").count(), 0);
     }
     const system = appearance.getByRole("radio", { name: "System", exact: true });
     await page.emulateMedia({ colorScheme: "dark" });
@@ -534,7 +553,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
     await main.locator('[data-dashboard-layout="progress"]').waitFor();
     await openPage("agent", null);
     const premium = main.getByRole("complementary", { name: "Interactive AI lessons plan access", exact: true });
-    for (const variant of ["dynamic", "ai"]) {
+    for (const variant of availableWorkspaceModes.toReversed()) {
       await switchStudentWorkspace(page, variant);
       await premium.getByRole("button", { name: "View plans & billing", exact: true }).waitFor();
       assert.equal(await root.getAttribute("data-appearance-accent"), "custom");
@@ -599,10 +618,10 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         device: result.device, dimensions: result.dimensions,
       }));
     assert.deepEqual(layoutIssues, [], "Student workspace pages fit each tested viewport");
-    assert.deepEqual(issues, [], "Both student workspaces render without uncaught browser exceptions");
+    assert.deepEqual(issues, [], "Available student workspaces render without uncaught browser exceptions");
     await page.setViewportSize(viewports.desktop);
     await switchStudentWorkspace(page, "ai");
-    console.log(`PASS: student workspace matrix recorded ${results.length} browser viewport checks across both designs and themes.`);
+    console.log(`PASS: student workspace matrix recorded ${results.length} browser viewport checks across ${availableWorkspaceModes.join(", ")} and both themes.`);
   } catch (error) {
     failure = { ...checkpoint, message: error.message };
     if (artifactDir) await page.screenshot({ path: join(artifactDir, "workspaces-matrix-failure.png") }).catch(() => {});
@@ -610,9 +629,7 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
   } finally {
     page.off("pageerror", observeError);
     if (artifactDir) {
-      const combinations = [
-        ["ai", "light"], ["ai", "dark"], ["dynamic", "light"], ["dynamic", "dark"],
-      ];
+      const combinations = availableWorkspaceModes.flatMap(mode => [[mode, "light"], [mode, "dark"]]);
       const reportLabels = {
         exams: "Full SAT Exams",
         "exam-library": "Latest SAT Exams",
@@ -640,14 +657,14 @@ export async function visitStudentWorkspacePages(page, { artifactDir, reopen }) 
         "",
         "Each cell counts passing viewport checks at 320, 360, 768, 820, 1024, 1100, 1440 and 1920 px. The JSON includes exact dimensions and screenshot filenames.",
         "",
-        "| Page | AI Light | AI Dark | Dynamic Light | Dynamic Dark |",
-        "| --- | --- | --- | --- | --- |",
+        "| Page | " + combinations.map(([mode, theme]) => mode + " " + theme).join(" | ") + " |",
+        "| --- |" + " --- |".repeat(combinations.length),
         ...rows,
         "",
         "| Workspace | Appearance | Skip link contrast | Switch dialog text contrast | Keyboard and reduced motion |",
         "| --- | --- | --- | --- | --- |",
         ...accessibility.map(({ variant, theme, skipContrast, dialogContrast }) =>
-          `| ${variant} | ${theme} | ${skipContrast.toFixed(2)}:1 | ${dialogContrast.toFixed(2)}:1 | Pass |`),
+          `| ${variant} | ${theme} | ${skipContrast.toFixed(2)}:1 | ${dialogContrast === null ? "Absent" : dialogContrast.toFixed(2) + ":1"} | Pass |`),
         "",
         failure ? "The run stopped early. See the failure details in the JSON." : "All recorded layout checks passed.",
         "",

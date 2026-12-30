@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -73,7 +74,7 @@ export async function runCenter({
     await readFile("lib/content/mastery-skills.json", "utf8"),
   );
   const date = (n) => new Date(n).toISOString().slice(0, 10);
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     for (const u of [center, learners[0], teacher]) {
       const path =
         u === learners[0]

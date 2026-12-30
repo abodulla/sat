@@ -1,3 +1,4 @@
+import { availableWorkspaceModes, dynamicWorkspaceEnabled } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -355,14 +356,14 @@ export async function testCombinedPhase({
     "PASS: an authorized score reminder was delivered and a sibling lookup across expiry retained attendance alone.",
   );
 
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     const selected = await request("/api/account/workspace-experience", {
       user: s.name,
       method: "PUT",
       expectedAccountId: s.id,
       body: {
         workspaceExperience: mode,
-        expectedWorkspaceExperience: mode === "ai" ? "dynamic" : "ai",
+        expectedWorkspaceExperience: dynamicWorkspaceEnabled && mode === "ai" ? "dynamic" : "ai",
       },
     });
     assert.equal(selected.workspaceExperience, mode);
@@ -702,14 +703,14 @@ export async function testCombinedPhase({
     { action: "create", name: "After revocation" },
     403,
   );
-  for (const mode of ["dynamic", "ai"]) {
+  for (const mode of availableWorkspaceModes.toReversed()) {
     await request("/api/account/workspace-experience", {
       user: other.name,
       method: "PUT",
       expectedAccountId: other.id,
       body: {
         workspaceExperience: mode,
-        expectedWorkspaceExperience: mode === "ai" ? "dynamic" : "ai",
+        expectedWorkspaceExperience: dynamicWorkspaceEnabled && mode === "ai" ? "dynamic" : "ai",
       },
     });
     const until = Date.now() + 5000; // Allow both HTTP calls to finish before expiry on a busy worker.
@@ -730,9 +731,9 @@ export async function testCombinedPhase({
     assert.equal(current.workspaceExperience, mode);
   }
   console.log(
-    "PASS: temporary instructor authority expires in existing Dynamic and AI sessions.",
+    "PASS: temporary instructor authority expires in each available workspace.",
   );
-  assert.equal((await historyForOther()).filter(e=>e.outcome==="Expired").length,2);
+  assert.equal((await historyForOther()).filter(e=>e.outcome==="Expired").length,availableWorkspaceModes.length);
   const deletion = await lifecycle(other, "delete");
   assert.equal(deletion.outcome, "Identity deleted");
   assert.equal(

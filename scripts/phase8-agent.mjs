@@ -1,3 +1,4 @@
+import { availableWorkspaceModes } from "../lib/domain/workspace-experience.ts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
@@ -83,7 +84,7 @@ export async function checkAssistance({
   // Exercise the production provider deadline once on a held loopback response.
   await delayed(503);
   for (const [mode, student] of [
-    ["dynamic", learner],
+    [availableWorkspaceModes.at(-1), learner],
     ["ai", peer],
   ]) {
     const rolePath = "/api/account/role-experience?role=instructor";
@@ -108,7 +109,7 @@ export async function checkAssistance({
       .record.counters;
     assert.equal(
       Object.values(previous).reduce((sum, counter) => sum + counter.used, 0),
-      mode === "dynamic" ? 1 : 2,
+      student === learner ? 1 : 2,
     );
     const path = "/api/account/workspace-experience";
     const before = (await call(student, path)).workspaceExperience;

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultWorkspaceExperience } from "../lib/domain/workspace-experience.ts";
+import {
+  availableWorkspaceModes,
+  defaultWorkspaceExperience,
+  dynamicWorkspaceEnabled,
+  effectiveWorkspaceExperience,
+} from "../lib/domain/workspace-experience.ts";
 import type { Account } from "../lib/server/auth/accounts.ts";
 import { ApplicationError } from "../lib/server/errors.ts";
 import type { KeyValueStore } from "../lib/server/storage/types.ts";
@@ -47,7 +52,40 @@ function fixture(
   };
 }
 
-test("existing students default to AI and a successful switch can be retried safely", async () => {
+test("only explicit true enables Dynamic and availability never grants access", () => {
+  const enabled = process.env.NEXT_PUBLIC_ENABLE_DYNAMIC_WORKSPACE === "true";
+  assert.equal(dynamicWorkspaceEnabled, enabled);
+  assert.deepEqual(availableWorkspaceModes, enabled ? ["ai", "dynamic"] : ["ai"]);
+  for (const saved of [undefined, "", "other", "ai", "dynamic"]) {
+    assert.equal(effectiveWorkspaceExperience(saved), enabled && saved === "dynamic" ? "dynamic" : "ai");
+    assert.equal(effectiveWorkspaceExperience(saved, { ai: true, dynamic: false }), "ai");
+    assert.equal(effectiveWorkspaceExperience(saved, { ai: false, dynamic: true }), enabled ? "dynamic" : null);
+    assert.equal(effectiveWorkspaceExperience(saved, { ai: false, dynamic: false }), null);
+  }
+  assert.equal(defaultWorkspaceExperience("dynamic"), "dynamic");
+});
+
+if (!dynamicWorkspaceEnabled) test("returning accounts cannot activate or erase dormant preferences", async () => {
+  for (const role of ["student", "instructor", "parent", "center", "admin"] as const) {
+    const account: Account = { ...student, role, workspaceExperience: "dynamic",
+      roleExperiences: { instructor: "dynamic", parent: "dynamic", center: "dynamic", admin: "dynamic" } };
+    const f = fixture(undefined, account);
+    for (const [request, status] of [
+      [selection, 403],
+      [{ ...selection, expectedWorkspaceExperience: "dynamic" }, 403],
+      [{ workspaceExperience: "ai", expectedWorkspaceExperience: "ai" }, 409],
+      [{ workspaceExperience: "ai", expectedWorkspaceExperience: "dynamic" }, 403],
+      [{ ...selection, id: "forged" }, 400],
+    ] as const) {
+      await assert.rejects(saveWorkspaceExperience(f.store, account, request, resolveRole, role),
+        (e) => e instanceof ApplicationError && e.status === status);
+    }
+    assert.deepEqual(f.snapshot(), account);
+    assert.equal(f.writes(), 0);
+  }
+});
+
+if (dynamicWorkspaceEnabled) test("existing students default to AI and a successful switch can be retried safely", async () => {
   const f = fixture();
   assert.equal(defaultWorkspaceExperience(undefined), "ai");
   assert.equal(defaultWorkspaceExperience("dark"), "ai");
@@ -80,7 +118,7 @@ test("existing students default to AI and a successful switch can be retried saf
   assert.deepEqual(f.snapshot(), { ...student, workspaceExperience: "ai" });
 });
 
-test("switching merges into the latest account without overwriting concurrent profile changes", async () => {
+if (dynamicWorkspaceEnabled) test("switching merges into the latest account without overwriting concurrent profile changes", async () => {
   const f = fixture((account) => ({
     ...account,
     name: "Updated concurrently",
@@ -116,6 +154,16 @@ test("switching rejects extra fields, stale account sessions, and concurrent rol
   );
   assert.equal(invalid.writes(), 0);
 
+  if (!dynamicWorkspaceEnabled) {
+    const revoked = fixture(undefined, { ...student, sessionVersion: 4 });
+    await assert.rejects(saveWorkspaceExperience(revoked.store, student, selection, resolveRole),
+      (error) => error instanceof ApplicationError && error.status === 401);
+    const changed = fixture(undefined, { ...student, role: "instructor" });
+    await assert.rejects(saveWorkspaceExperience(changed.store, student, selection, resolveRole),
+      (error) => error instanceof ApplicationError && error.status === 403);
+    assert.equal(revoked.writes() + changed.writes(), 0);
+    return;
+  }
   const reset = fixture((account) => ({ ...account, sessionVersion: 4 }));
   await assert.rejects(
     saveWorkspaceExperience(reset.store, student, selection, resolveRole),
@@ -131,7 +179,7 @@ test("switching rejects extra fields, stale account sessions, and concurrent rol
   assert.equal(promoted.snapshot().workspaceExperience, undefined);
 });
 
-test("role layouts preserve other workspaces and reject a role change during a conditional save", async () => {
+if (dynamicWorkspaceEnabled) test("role layouts preserve other workspaces and reject a role change during a conditional save", async () => {
   const instructor: Account = {
     ...student,
     role: "instructor",

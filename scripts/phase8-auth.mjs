@@ -55,6 +55,9 @@ export async function verifyRegistrationContinuity({
       await page.getByText(/draft belongs to a different registration/).waitFor();
       assert.equal(await address.inputValue(), "");
       await page.goto(link);
+      // Hash navigation reuses the tab. Wait for the invited form to mount
+      // before resuming, so we never click the previous public form.
+      await button("Register without this invitation").waitFor();
       await button("Resume registration").click();
       await page.waitForFunction(
         () => !!document.getElementById("auth-email")?.value,

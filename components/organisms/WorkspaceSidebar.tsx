@@ -41,15 +41,26 @@ export function WorkspaceSidebar({
   const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = useMemo(() => navigationForRole(accountRole, activeTrack), [accountRole, activeTrack]);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
-  // After a selection the pointer may still be over the expanded labels.
-  // Let the destination receive clicks until the pointer re-enters the rail.
-  const [dismissed, setDismissed] = useState(false);
+  // A stationary pointer (including the initial browser position) must
+  // not expand navigation over a newly mounted page or keyboard target.
+  const [pointerActive, setPointerActive] = useState(false);
   function openDestination(destination: Parameters<typeof navigateTo>[0]) {
-    if (!mobileOpen) setDismissed(true);
+    setPointerActive(false);
     navigateTo(destination);
   }
   const sidebar = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (mobileOpen) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setPointerActive(false);
+      if (sidebar.current?.contains(document.activeElement))
+        document.getElementById("workspace-main-content")?.focus({preventScroll: true});
+    }
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [mobileOpen]);
   useLayoutEffect(() => {
     if (!mobileOpen) return;
     sidebar.current?.scrollTo({ top: 0, behavior: "instant" });
@@ -89,8 +100,12 @@ export function WorkspaceSidebar({
   return (
     <aside
       ref={sidebar}
-      data-hover-dismissed={dismissed || undefined}
-      onPointerLeave={() => setDismissed(false)}
+      data-hover-dismissed={!pointerActive || undefined}
+      onPointerMove={event => {
+        if (!mobileOpen && !pointerActive && event.pointerType === "mouse")
+          setPointerActive(true);
+      }}
+      onPointerLeave={() => setPointerActive(false)}
       id="workspace-navigation"
       className={`sidebar ${mobileOpen ? "open" : ""}`}
       role={mobileOpen ? "dialog" : undefined}

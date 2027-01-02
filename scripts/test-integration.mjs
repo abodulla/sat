@@ -549,7 +549,7 @@ async function registerAccount(user,account,{ip}={}) {
   const registrationIp = ip ?? (slot < 255 ? "198.51.100." + slot : "203.0.113." + (slot - 254));
   const start = emailMessages.length;
   const created=await request("/api/auth/register",{
-    method:"POST",user,status:202,ip:registrationIp,body:{...account,invitation:fixtureInvitation(account)},
+    method:"POST",user,status:202,ip:registrationIp,body:account,
   });
   assert.equal(created.verificationRequired,true);
   assert.equal(created.email,account.email);
@@ -686,7 +686,9 @@ async function runCore() {
   const pendingIp="198.51.100.90";
   const probe = {name:"Invite Test",email:pendingEmail,role:"student",password:pendingPassword};
   const invitation = fixtureInvitation(probe);
-  for (const extra of [{},{invitation:fixtureInvitation(probe,Date.now()-1)},
+  await request("/api/auth/register",{method:"POST",ip:"198.51.100.83",status:400,
+    body:{...probe,requestedRole:"admin"}});
+  for (const extra of [{invitation:"invalid"},{invitation:fixtureInvitation(probe,Date.now()-1)},
       {invitation,role:"parent"},{invitation,email:"another@example.test"}])
     await request("/api/auth/register",{method:"POST",ip:"198.51.100.83",status:403,body:{...probe,...extra}});
   if (!dynamicWorkspaceEnabled) {

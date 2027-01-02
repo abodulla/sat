@@ -482,14 +482,14 @@
     --expanded: 264px;
     flex: 0 0 var(--rail);
     width: var(--rail);
-    &:is(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
+    &:is(:hover:not([data-hover-dismissed], :has(.hybrid-sidebar-brand:hover)), :focus-within) {
       flex-basis: var(--expanded);
       width: var(--expanded);
       margin-inline-end: calc(var(--rail) - var(--expanded));
       box-shadow: var(--studio-shadow);
       z-index: 35;
     }
-    &:not(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
+    &:not(:hover:not([data-hover-dismissed], :has(.hybrid-sidebar-brand:hover)), :focus-within) {
       & .hybrid-sidebar-brand {
         padding: 18px 7px;
         display: grid;
@@ -843,7 +843,7 @@
       background: var(--ov-paper);
       border-right: 1px solid var(--ov-line);
     }
-    & .sidebar:not(:hover:not(:has(.hybrid-sidebar-brand:hover)), :focus-within) {
+    & .sidebar:not(:hover:not([data-hover-dismissed], :has(.hybrid-sidebar-brand:hover)), :focus-within) {
       & .hybrid-sidebar-brand {
         padding: 9px 6px;
         grid-template-columns: 38px;

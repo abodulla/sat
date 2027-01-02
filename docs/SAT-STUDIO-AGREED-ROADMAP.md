@@ -10,7 +10,7 @@ Updated January 2, 2027. Public-safe project handoff, based on shared project de
 - Phases organize work; do not require every phase to be fully completed before the initial release. Select features by release needs and dependencies.
 - Preserve completed work; verify current code and tests before making changes.
 - All development commits must target `dev-compined-workspaces` only. Do not modify or push to other branches.
-- This strategy does not override release gates: keep the private beta closed, registration invitation-only, live checkout and community access closed, and unapproved provider features disabled. Real invitations, production data writes, deployment and activation require separate authorization.
+- Students, parents, instructor applicants and learning centers can register without an invitation. Verify email before sign-in. Keep administrator registration disabled, instructor approval and hosted center review in place. Keep live checkout, community access and unapproved provider features disabled. Real invitations, production data writes, deployment and activation require separate authorization.
 - AI Workspace is currently the default for all five roles. Dynamic remains implemented and tested, but is disabled by default. Preserve both layouts and historical preferences.
 
 See [project instructions](../PROJECT-INSTRUCTIONS.md), [branch and validation rules](../AGENTS.md), [workspace availability](WORKSPACE-AVAILABILITY.md) and [beta status](../BETA_STATUS.md).
@@ -84,7 +84,7 @@ Source: [Phase 8 decisions D01–D09](PHASE-8-ACCEPTANCE.md#decisions). Local im
 4. Rehearse the local demo with synthetic accounts, both layouts where enabled, recovery, core student/teacher/family/center/admin journeys, and target hardware. Resolve defects and record results.
 5. Obtain separate approval for a private staging review, configuration and intended service tests; complete hosted identity, storage, AI, permissions, backup/rollback, security, privacy and accessibility evidence.
 6. Review the exact release candidate and complete required CI and human approvals under AGENTS.md. Do not trigger a release validation or deployment solely to update documentation.
-7. Obtain explicit approval before opening registration, activating paid access/community, contacting users or deploying. Track deferred functional enhancements and optional UI work for subsequent releases.
+7. Obtain explicit approval before activating paid access/community, contacting users or deploying. Track deferred functional enhancements and optional UI work for subsequent releases.
 
 ## Historical shared-project roadmap (15 phases)
 

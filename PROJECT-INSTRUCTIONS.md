@@ -16,12 +16,12 @@ git log -1 --oneline
 For an existing checkout, inspect `git remote -v`, `git status -sb` and any local changes first. Preserve unfinished work. With a clean tree, fetch the authorized branch, switch to it and update with `git pull --ff-only origin dev-compined-workspaces`. If the histories diverge, inspect both sides before continuing. Never reset someone else's work to match an old handoff.
 
 1. Read [AGENTS.md](AGENTS.md) for branch, batching and CI rules. Use the current checkout and the relevant sections below. Older reports describe the revisions they tested. A design target in the [README](README.md) alone does not establish that it shipped.
-2. For local development, run `npm ci` after cloning or when the lockfile changes, then `npm run dev`. Use the printed loopback address. Follow [local setup](docs/LOCAL-DEVELOPMENT.md) for verification and recovery. A fresh checkout has no local accounts. Run `npm run test:local-auth` to exercise invited registration with disposable accounts and a private outbox.
+2. For local development, run `npm ci` after cloning or when the lockfile changes, then `npm run dev`. Use the printed loopback address. Follow [local setup](docs/LOCAL-DEVELOPMENT.md) for verification and recovery. A fresh checkout has no local accounts. Run `npm run test:local-auth` to exercise public and invited registration with disposable accounts and a private outbox.
 3. For implementation tasks, inspect the affected code, complete the workflow in the existing app, run relevant checks and review the diff. Resolve routine reversible choices within scope. Report any missing decision or service access precisely and finish independent work.
 
 **Starting prompt for another assistant**
 
-> Work in abodulla/sat on dev-compined-workspaces only. Read AGENTS.md and PROJECT-INSTRUCTIONS.md first. Check the working tree, preserve existing edits and follow the linked guidance for my task. Keep the beta closed. Report what you changed, what you verified and what remains. My task is …
+> Work in abodulla/sat on dev-compined-workspaces only. Read AGENTS.md and PROJECT-INSTRUCTIONS.md first. Check the working tree, preserve existing edits and follow the linked guidance for my task. Keep administrator signup, checkout and community access closed. Report what you changed, what you verified and what remains. My task is …
 
 ## Product decisions to preserve
 
@@ -33,7 +33,7 @@ For an existing checkout, inspect `git remote -v`, `git status -sb` and any loca
 
 ## Accounts and permissions
 
-**The private beta is closed.** Preserve invitation-only registration, verification and all approval gates. Keep live checkout, community access and unapproved provider features closed. Do not send real invitations, contact users, purchase anything, deploy, change production settings or write production data as part of development. See [beta status](BETA_STATUS.md) and [recovery and moderation](docs/PREPARATION-RECOVERY.md).
+Students, parents, instructor applicants and learning centers can register without an invitation. Verify email before sign-in. Keep administrator registration disabled, instructor approval and hosted center review in place. Keep live checkout, community access and unapproved provider features closed. Do not send real invitations, contact users, purchase anything, deploy, change production settings or write production data as part of development. See [beta status](BETA_STATUS.md) and [recovery and moderation](docs/PREPARATION-RECOVERY.md).
 
 Check the authenticated account, current role, ownership, enrollment, consent, expiry and feature access on the server for every protected operation. Recheck after account changes and revocation. UI visibility and paid benefits cannot grant authority. Preserve independent grants and audit sensitive actions.
 

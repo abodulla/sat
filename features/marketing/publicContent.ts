@@ -171,7 +171,7 @@ export const PUBLIC_PAGES: Record<PublicPageKey, PublicContentPage> = {
         cards: [
           {
             title: "Request instructor access",
-            body: "Register with your instructor invitation and verify your email. Your first sign-in submits your request. Already have a student account? Request instructor access in Profile & Settings.",
+            body: "Choose Instructor when you register and verify your email. Your first sign-in submits your request. Already have a student account? Request instructor access in Profile & Settings.",
           },
           {
             title: "Review enrollment",

@@ -2,7 +2,7 @@
 
 **Starting on a new device or account?** Open [the project instructions](PROJECT-INSTRUCTIONS.md) for checkout, setup, product decisions and the last verified application revision. Read [AGENTS.md](AGENTS.md) before editing. Work only on `dev-compined-workspaces`.
 
-The [private beta](BETA_STATUS.md) is closed. Registration requires an invitation. Live checkout and community access stay closed.
+Students, parents, instructor applicants and learning centers can register without an invitation. Verify email before sign-in. Keep administrator registration disabled, instructor approval and hosted center review in place. Live checkout and community access stay closed.
 
 SAT Studio is a Next.js 15 / React 19 / TypeScript education application focused exclusively on Digital SAT preparation. It is an independent project and is not affiliated with or endorsed by the College Board.
 

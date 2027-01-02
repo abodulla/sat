@@ -4,6 +4,7 @@ import { replacePrivateEntry } from "../features/studio/onboarding/authHistory.t
 import {
   clearDraft,
   invitationTag,
+  publicDraftTag,
   readDraft,
   saveDraft,
   type RegistrationDraft,
@@ -47,6 +48,9 @@ test("registration drafts preserve partial answers and exclude private credentia
     if (previous) Object.defineProperty(globalThis, "sessionStorage", previous);
     else Reflect.deleteProperty(globalThis, "sessionStorage");
   });
+  const openDraft = { ...draft, invitationTag: publicDraftTag };
+  assert.equal(saveDraft(openDraft), true);
+  assert.deepEqual(readDraft(), openDraft);
   assert.equal(saveDraft(draft), true);
   assert.deepEqual(readDraft(), draft);
   const partial = { ...draft, step: 2, academicProfile: { graduationYear: 20 } };

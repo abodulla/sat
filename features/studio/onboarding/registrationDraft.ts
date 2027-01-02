@@ -15,6 +15,9 @@ import {
 import type { WorkspaceExperience } from "@/lib/domain/workspace-experience";
 import type { BaselineDraft } from "../ReportedBaselineFields";
 
+// Public drafts are opt-in and scoped to this tab. Never resume a private
+// link's draft from the public form, or vice versa.
+export const publicDraftTag = "public:v1";
 const key = "sat-registration-v1";
 const ttl = 30 * 60 * 1000;
 let expiry: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +57,8 @@ const draftFields = new Set<string>([
 function knownFields(draft: RegistrationDraft) {
   return Object.keys(draft).every(k => draftFields.has(k)) &&
     // Legacy drafts cannot prove which invitation owned the saved profile.
-    typeof draft.invitationTag === "string" && /^v1:[a-f0-9]{64}$/.test(draft.invitationTag) &&
+    (draft.invitationTag === publicDraftTag ||
+      (typeof draft.invitationTag === "string" && /^v1:[a-f0-9]{64}$/.test(draft.invitationTag))) &&
     (draft.profile === undefined || validSignupProfile(draft.profile, draft.role)) &&
     draft.academicProfile &&
     typeof draft.academicProfile === "object" &&

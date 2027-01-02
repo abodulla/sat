@@ -274,10 +274,11 @@ async function publicCheck(browser) {
   await page.getByRole("button", { name: "Create recovery link" }).waitFor();
   await click("Back to sign in");
   await click("Create account");
-  await page.getByText(/Registration is by invitation only/).waitFor();
+  await page.getByRole("heading", {name:"Create your account"}).waitFor();
+  assert.equal(await page.getByLabel("Private invitation link").count(), 0);
   await writeResult("public", { paths, diagnostics: await finish(page) });
   console.log(
-    "PASS public pages, mobile Help, private registration and local reset",
+    "PASS public pages, mobile Help, public registration and local reset",
   );
 }
 

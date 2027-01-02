@@ -299,9 +299,9 @@ async function run(mode) {
       "guest",
       "/api/auth/register",
       {
-        email: "closed@example.test",
-        name: "Uninvited",
-        role: "student",
+        email: "no-public-admin@example.test",
+        name: "Admin Applicant",
+        role: "admin",
         password,
       },
       403,

@@ -64,7 +64,7 @@ export async function authenticate(
     const role = requestedRole(input.role);
     if (role !== "student" && role !== "parent" && role !== "center")
       return reject(
-        "Invited registration is available for students, parents and learning centers. Instructors require administrator approval.",
+        "Choose a valid registration role. Teaching access requires administrator approval.",
         403,
       );
     const preferredExam = parseExamTrack(input.preferredExam ?? "sat");
@@ -142,8 +142,13 @@ export async function authenticate(
       emailDelivery,
       status: 202,
     };
-    const release = await claimInvitation(storage, input.invitation, email, requestedAccessRole ?? role, id);
-    if (!release) return reject("Open a valid, unused invitation for this email and role.", 403);
+    // Public signup and optional, single-use links share the same role checks.
+    // An explicitly supplied link must still match the email and requested role.
+    const release = input.invitation === undefined
+      ? undefined
+      : await claimInvitation(storage, input.invitation, email, requestedAccessRole ?? role, id);
+    if (release === null)
+      return reject("This invitation is invalid or expired. Start a new registration without the link.", 403);
     try {
       const created = await persistRegistration(
         storage,
@@ -153,7 +158,7 @@ export async function authenticate(
       );
       if (!created) return accepted;
     } catch (error) {
-      if (await storage.get("email:" + hashToken(email)) === null) await release();
+      if (release && await storage.get("email:" + hashToken(email)) === null) await release();
       throw error;
     }
     await accountMail(emailDelivery, async () => {

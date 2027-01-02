@@ -52,7 +52,10 @@ export async function verifyRegistrationContinuity({
       await finishAuthChecks(page);
       await page.reload();
       await button("Resume registration").click();
-      await page.getByLabel("Private invitation link").fill(link);
+      await page.getByText(/draft belongs to a different registration/).waitFor();
+      assert.equal(await address.inputValue(), "");
+      await page.goto(link);
+      await button("Resume registration").click();
       await page.waitForFunction(
         () => !!document.getElementById("auth-email")?.value,
       );
@@ -117,15 +120,15 @@ export async function verifyRegistrationContinuity({
       "/?entry=register#invite=" + (await invite("other@example.test", role)),
     );
     await button("Resume registration").click();
-    await page.getByText(/draft belongs to a different invitation/).waitFor();
+    await page.getByText(/draft belongs to a different registration/).waitFor();
     assert.equal(await address.inputValue(), "");
     await button("Discard draft").click();
     await address.fill("other@example.test");
     await secret.fill(password);
-    await button("Use a different invitation").click();
+    await button("Register without this invitation").click();
     assert.equal(await address.inputValue(), "");
     assert.equal(await secret.inputValue(), "");
-    await page.getByLabel("Private invitation link").fill(link);
+    assert.equal(await page.getByLabel("Private invitation link").count(), 0);
     await address.fill(email);
     await enter();
     await panel(2).waitFor();

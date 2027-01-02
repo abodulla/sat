@@ -25,7 +25,7 @@ export const HELP_TOPICS: readonly {
       {
         question: "Which account should I choose?",
         answer:
-          "Open your private invitation link and use the invited email and role. Students practice and join classes, parents request access to a learner, and learning centers coordinate classes. With an instructor invitation, verify your email and sign in to submit your request. You can use the student workspace while waiting for administrator approval.",
+          "Select Create account, enter your email and choose your role. Students practice and join classes, parents request access to a learner, and learning centers coordinate classes. To teach, choose Instructor, verify your email and sign in to submit your request. You can use the student workspace while waiting for administrator approval.",
       },
       {
         publicLink: signIn,

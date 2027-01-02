@@ -39,7 +39,7 @@ export function PublicInformationPage({ pageKey }: { pageKey: PublicPageKey }) {
       <PublicWebsiteHeader activePath={`/${pageKey}`} />
       <main id="public-main" className="public-main" tabIndex={-1}>
         <PublicHeroVisual title={page.title} lead={page.lead} {...hero} eyebrow={hero.eyebrow} preview={<PlatinumPublicPreview pageKey={pageKey} />} actions={<>
-          <a className="public-button public-button--primary public-button--large" href="/?entry=register">Use an invitation <ArrowRight size={17} aria-hidden="true" /></a>
+          <a className="public-button public-button--primary public-button--large" href="/?entry=register">Get started <ArrowRight size={17} aria-hidden="true" /></a>
           <a className="public-button public-button--outline public-button--large" href={next.href}>{next.label}</a>
         </>} />
         <nav className="public-page-index" id="page-content" aria-label="Sections on this page">

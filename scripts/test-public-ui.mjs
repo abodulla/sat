@@ -223,9 +223,12 @@ try {
   await page.locator("#auth-password").fill("temporary-password");
   await page.locator("#auth-confirm").fill("temporary-password");
   await button("Continue").click();
-  await page.getByRole("alert").filter({ hasText: "private invitation link" }).waitFor();
+  await page.getByRole("heading", {name:"Choose your role"}).waitFor();
+  for (const name of ["Student", "Parent", "Instructor", "Learning center"])
+    await button(name).waitFor();
+  assert.equal(await page.getByRole("button", {name:/admin/i}).count(), 0);
   assert.deepEqual(errors, []);
-  console.log("PASS: public links, both themes, viewport reflow, keyboard navigation, preview, Help, login and invitation gate.");
+  console.log("PASS: public links, both themes, viewport reflow, keyboard navigation, preview, Help, login and public signup.");
 } finally {
   await browser.close();
 }

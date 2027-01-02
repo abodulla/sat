@@ -27,7 +27,7 @@ import { SetupProgress } from "../onboarding/SetupProgress";
 import { StudentProfileFields } from "../onboarding/StudentProfileFields";
 import { GoogleAccess } from "../onboarding/GoogleAccess";
 import { replacePrivateEntry } from "../onboarding/authHistory";
-import { clearDraft, invitationTag, readDraft, saveDraft } from "../onboarding/registrationDraft";
+import { clearDraft, invitationTag, publicDraftTag, readDraft, saveDraft } from "../onboarding/registrationDraft";
 import { WorkspaceExperiencePicker, WorkspaceEligibility } from "../WorkspaceExperiencePicker";
 import type { StudioViewProps } from "../useStudioController";
 
@@ -101,7 +101,7 @@ function AccountForm({
   const [awaitingInvite,setAwaitingInvite]=useState(false);
   const historyId=useRef("");
   useEffect(()=>{
-    setBinding(undefined);
+    setBinding(invitation ? undefined : publicDraftTag);
     if(!invitation)return;
     let active=true;
     void invitationTag(invitation).then(tag=>{
@@ -115,7 +115,7 @@ function AccountForm({
     if(authMode==="register") {
       const token=new URLSearchParams(location.hash.slice(1)).get("invite");
       if(token){
-        setInvitation(token);
+        if (/^[a-f0-9]{64}$/.test(token)) setInvitation(token);
         replacePrivateEntry("/?entry=register");
       }
     }
@@ -220,12 +220,12 @@ function AccountForm({
     if(!draft){setSavedDraft(false);setError("The draft expired. Start a new registration.");return;}
     if(!binding){
       setAwaitingInvite(true);
-      setError("Paste the original private invitation link to resume.");
+      setError("Checking your saved registration…");
       return;
     }
     setAwaitingInvite(false);
     if(draft.invitationTag!==binding){
-      setError("This draft belongs to a different invitation. Reopen the original link or discard the draft.");
+      setError("This draft belongs to a different registration. Reopen the original page or discard the draft.");
       return;
     }
     setSavedDraft(false);
@@ -438,7 +438,6 @@ function AccountForm({
     }
 
     if(signupStep===0){
-      if(!/^[0-9a-f]{64}$/.test(invitation)){setError("Open your private invitation link to continue.");return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authInput.email.trim())){setError("Enter a valid email address.");return;}
       if(authInput.password.length<8||authInput.password.length>128){setError("Choose a password between 8 and 128 characters.");return;}
       if(authInput.password!==confirmPassword){setError("Your passwords do not match.");return;}
@@ -480,7 +479,7 @@ function AccountForm({
       ...(onboardingRole==="instructor" && specialty.trim()?{specialty:specialty.trim()}:{}),
       ...((onboardingRole==="instructor"||onboardingRole==="center")&&organization.trim()?{organization:organization.trim()}:{}),
     };
-    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience ?? undefined : undefined,setup,invitation);
+    const result=await signin(event, preferences, onboardingRole === "student" ? workspaceExperience ?? undefined : undefined,setup,invitation || undefined);
     if(result?.error){setError(result.error);return;}
     if(result?.verificationRequired){
       setInvitation("");
@@ -668,20 +667,17 @@ function AccountForm({
             <div key={signupStep} className="platinum-registration-panel" data-direction={stepDirection} data-step={signupStep+1}>
               {signupStep===0&&<>
                 <h1 id="auth-step-heading" tabIndex={-1}>Create your account</h1>
-                <p className="auth-lead">Get started with a SAT Studio account.</p>
+                <p className="auth-lead">Enter your email and choose a password.</p>
                 {savedDraft?<div className="hybrid-auth-info">
                   <p>There’s an unfinished registration in this tab.</p>
                   <button type="button" className="btn secondary" onClick={resume}>Resume registration</button>
                   <button type="button" className="btn ghost" onClick={()=>{clearDraft();setSavedDraft(false);setAwaitingInvite(false);setError("");}}>Discard draft</button>
                 </div>:null}
 
-                <p>Registration is by invitation only. Use the invited email and role.</p>
-                {/^[0-9a-f]{64}$/.test(invitation)
-                  ? <button type="button" className="hybrid-auth-text-link" onClick={()=>{if(!savedDraft)clearDraft();startOver();}}>Use a different invitation</button>
-                  : <label className="field">Private invitation link
-                  <input type="password" autoComplete="off" placeholder="Paste your invitation link"
-                    onChange={e=>setInvitation(new URLSearchParams(e.target.value.trim().split("#")[1]??"").get("invite")??"")}/>
-                </label>}
+                {invitation && <>
+                  <p>Use the email and role matching your invitation.</p>
+                  <button type="button" className="hybrid-auth-text-link" onClick={()=>{if(!savedDraft)clearDraft();startOver();}}>Register without this invitation</button>
+                </>}
                 {credentials}
                 <p id="password-rules" className="platinum-auth-password-checks">
                   <span data-met={authInput.password.length>=8}>Use at least 8 characters.</span>
@@ -695,7 +691,7 @@ function AccountForm({
               </>}
               {signupStep===1&&<>
                 <h1 id="auth-step-heading" tabIndex={-1}>Choose your role</h1>
-                <p className="auth-lead">Choose the role on your invitation. You’ll verify your email before signing in.</p>
+                <p className="auth-lead">{invitation ? "Choose the role on your invitation. " : ""}You’ll verify your email before signing in.</p>
                 <div className="hybrid-auth-role-options">
                   {ROLE_OPTIONS.map(({id,title,icon:Icon})=><button key={id} type="button"
                     disabled={pending} aria-pressed={(tutor?"tutor":onboardingRole)===id}
@@ -828,7 +824,7 @@ function AccountForm({
             </div>
             {signupStep<2 && !savedDraft && <label className="platinum-auth-review">
               <input type="checkbox" checked={remember} onChange={e=>{setRemember(e.target.checked);if(!e.target.checked)clearDraft();}}/>
-              <span>Remember my answers in this tab for 30 minutes, including scores. Use a private device. Reopen your invitation and enter your password again to resume.</span>
+              <span>Remember my answers in this tab for 30 minutes, including scores. Use a private device. {invitation ? "Reopen your invitation and enter" : "Enter"} your password again to resume.</span>
             </label>}
             {error&&<p className="hybrid-auth-error" role="alert">{error}</p>}
             <button type="submit" className="btn primary wide" disabled={pending||!cloudEnabled||(signupStep===3&&(mailUnavailable||onboardingRole==="student"&&!workspaceExperience))}>

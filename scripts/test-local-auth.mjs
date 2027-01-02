@@ -885,7 +885,7 @@ async function run() {
       const { page, context } = await openPage();
       const uiEmail = "local-auth-browser@example.test";
       await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-      const signupUrl="/?entry=register#invite="+await invite(uiEmail);
+      const signupUrl="/?entry=register";
       {
         const { page: learner } = await openPage("ar-EG");
         const next=()=>learner.getByRole("button",{name:"Continue",exact:true}).click();
@@ -924,10 +924,7 @@ async function run() {
         await learner.getByRole("button",{name:"Discard draft",exact:true}).click();
         assert.equal(await learner.evaluate(()=>sessionStorage.getItem("sat-registration-v1")),null);
         assert.equal(await learner.locator("#auth-email").inputValue(),"");
-        await learner.getByLabel("Private invitation link").fill(signupUrl);
-        await learner.getByRole("button",{name:"Use a different invitation"}).click();
-        assert.equal(await learner.getByLabel("Private invitation link").inputValue(),"");
-        await learner.getByLabel("Private invitation link").fill(signupUrl);
+        assert.equal(await learner.getByLabel("Private invitation link").count(),0);
         await learner.locator("#auth-email").fill(uiEmail);
         await learner.locator("#auth-password").fill(oldPassword);
         await learner.getByLabel("Confirm password",{exact:true}).fill(oldPassword);
@@ -1072,13 +1069,7 @@ async function run() {
       assert.equal(await stepbar.evaluate(node=>node.previousElementSibling?.classList.contains("platinum-auth-header")),true);
       assert.ok(await stepbar.evaluate(node=>Math.abs(node.getBoundingClientRect().width-node.parentElement.getBoundingClientRect().width)<=1),"Stepper must span the full page.");
 
-      // Reload removes the invitation fragment. Re-enter the private link,
-      // never persist it as part of the recoverable answers.
-      const provideInvitation=async()=>{
-        const field=card.getByLabel("Private invitation link");
-        if (await field.isVisible()) await field.fill(signupUrl);
-      };
-      await provideInvitation();
+      assert.equal(await card.getByLabel("Private invitation link").count(),0);
       const nextStep=()=>card.getByRole("button",{name:"Continue",exact:true}).click();
       const enterCredentials=async()=>{
         await page.locator("#auth-password").fill(oldPassword);
@@ -1259,7 +1250,7 @@ async function run() {
       await page.getByText(/Google sign-in didn’t finish/).waitFor();
       await page.getByRole("button",{name:"Create account",exact:true}).click();
       await card.getByRole("button",{name:"Resume registration",exact:true}).waitFor();
-      // Recover an existing account in this tab before resuming the invited signup.
+      // Recover an existing account in this tab before resuming public signup.
       await http("/api/auth/reset-request",{method:"POST",body:{email}});
       const link=privateLink(await latestMail(email,"password-reset"),"reset");
       await finishAuthChecks(page);
@@ -1269,13 +1260,12 @@ async function run() {
       await page.getByRole("button",{name:"Set new password",exact:true}).click();
       await page.getByRole("heading",{name:"Password reset successful"}).waitFor();
       assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("sat-registration-v1")).draft.target),"1350");
-      // Reopen the private invitation. The draft must never retain its token.
+      // Public drafts resume in this tab without credentials or a link.
       await finishAuthChecks(page);
       await page.goto(signupUrl, { waitUntil: "networkidle" });
       await Promise.all(responseChecks);
       await page.reload();
       await card.getByRole("button",{name:"Resume registration",exact:true}).click();
-      await provideInvitation();
 
       await card.getByRole("heading",{name:"Create your account"}).waitFor();
       assert.equal(await page.locator("#auth-password").inputValue(),"");
@@ -1596,7 +1586,7 @@ async function run() {
         await topics.getByRole("button", { name: "Start fresh-question recovery", exact: true }).first().waitFor();
       };
       await checkRecovery(phone);
-      console.log("PASS: invited English desktop signup, saved goal, dropped autosave, Arabic-locale independent phone login, resume and mistake review.");
+      console.log("PASS: public English desktop signup, saved goal, dropped autosave, Arabic-locale independent phone login, resume and mistake review.");
       const studied = await readWork();
       assert.equal(studied.activePractice,undefined);
       assert.equal(studied.practices[0].id,draft.id);

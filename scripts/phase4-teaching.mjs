@@ -389,7 +389,13 @@ export async function teaching(ctx) {
   await filters.nth(1).selectOption(id);
   const results = teacher.locator(".gradebook-table tbody");
   await results.getByText("Incomplete").waitFor();
-  await results.getByText("0/2", { exact: true }).waitFor();
+  // The responsive cell also contains the label "Result". Check the exact
+  // zero in the selected assignment's student row, then verify its CSV below.
+  const resultCell = results.locator("tr")
+    .filter({ has: teacher.getByText("Test student", { exact: true }) })
+    .filter({ hasText: title }).locator("td").nth(3);
+  await resultCell.waitFor();
+  assert.match((await resultCell.innerText()).trim(), /^(?:Result\s*)?0\/2$/i);
   await filters.nth(2).selectOption("submitted");
   await filters.nth(3).selectOption("provided");
   assert.equal(await results.locator("tr").count(), 1);

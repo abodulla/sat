@@ -2,7 +2,9 @@
 
 **Branch policy:** All development and pushes must stay on `dev-compined-workspaces`. Earlier deployment and branch references below are historical evidence only, not authorization to use those branches. See [AGENTS.md](AGENTS.md).
 
-**Closed.** Working branch `dev-compined-workspaces`, baseline `8c10fcc7d99ba29dfdd7ead0f9abae2b6e1408c1`. Preserve the invitation gate and keep checkout and community access closed. No real invitations, payments or production writes.
+**Registration open for testing · January 2, 2027.** Students, parents, instructor applicants and learning centers can register without an invitation. Verify email before sign-in. Keep administrator registration disabled, instructor approval and hosted center review in place. Existing registration links are optional and remain single-use. Earlier invitation-only reports below describe previous versions.
+
+Working branch `dev-compined-workspaces`, baseline `8c10fcc7d99ba29dfdd7ead0f9abae2b6e1408c1`. Keep checkout and community access closed. No real invitations, payments or production writes.
 
 ## 0 · Preparation
 

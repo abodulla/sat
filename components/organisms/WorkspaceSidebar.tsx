@@ -30,7 +30,7 @@ export function WorkspaceSidebar({
     mobileOpen,
     dismissMobileMenu,
     page,
-    openDestination,
+    openDestination: navigateTo,
     activeTrack,
     accountRole,
     accountName,
@@ -41,6 +41,13 @@ export function WorkspaceSidebar({
   const HelpIcon = HELP_NAVIGATION.icon;
   const navigationGroups = useMemo(() => navigationForRole(accountRole, activeTrack), [accountRole, activeTrack]);
   const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  // After a selection the pointer may still be over the expanded labels.
+  // Let the destination receive clicks until the pointer re-enters the rail.
+  const [dismissed, setDismissed] = useState(false);
+  function openDestination(destination: Parameters<typeof navigateTo>[0]) {
+    if (!mobileOpen) setDismissed(true);
+    navigateTo(destination);
+  }
   const sidebar = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -82,6 +89,8 @@ export function WorkspaceSidebar({
   return (
     <aside
       ref={sidebar}
+      data-hover-dismissed={dismissed || undefined}
+      onPointerLeave={() => setDismissed(false)}
       id="workspace-navigation"
       className={`sidebar ${mobileOpen ? "open" : ""}`}
       role={mobileOpen ? "dialog" : undefined}

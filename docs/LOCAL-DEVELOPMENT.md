@@ -19,14 +19,12 @@ npm run dev
 
 Open the loopback URL printed by Next.js, normally http://127.0.0.1:3000.
 The development command binds to this computer's loopback interface by default.
-Registration is invitation-only, including on loopback. For a manual test,
-open a valid private invitation from the same local store and use the invited
-email and role. Verify before signing in. Registration grants no staff access.
+Select Create account and register directly. Students, parents, instructor applicants and learning centers can register without an invitation. Verify email before sign-in. Keep administrator registration disabled, instructor approval and hosted center review in place.
 
 If the local store is empty, use `npm run test:local-auth` for a complete
 isolated invitation, registration and recovery check. The runner creates
 its own disposable invitations and accounts. They will not be available
-in your dev server. Keep the invitation gate in place.
+in your dev server.
 
 When the app is running in development with its local file database and no
 Resend credentials, verification messages are saved to a **private local mail
@@ -144,7 +142,7 @@ never granted by public signup. The first trusted administrator is provisioned
 **locally by the machine owner**, not through the browser.
 
 1. Use an existing verified local student account or complete verification
-   through an authorized local student invitation.
+   through local student registration.
 2. In your VS Code terminal run this with the **same registered email**:
 
 ```powershell

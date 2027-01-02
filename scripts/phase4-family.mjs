@@ -458,9 +458,11 @@ async function operations(
     .filter({ has: page.getByText(session, { exact: true }) });
   await event.getByRole("link", { name: "Join meeting" }).waitFor();
   await navigate(guardian, "parent-calendar");
-  await guardian
-    .getByText("Phase Four Algebra · " + session, { exact: false })
-    .waitFor();
+  // The AI calendar separates title and room. Require both in the same
+  // event and reuse this locator after cancellation in either layout.
+  const sharedSeminar = guardian.locator(".family-insight > p, .family-insight .family-date")
+    .filter({ hasText: "Phase Four Algebra" }).filter({ hasText: session });
+  await sharedSeminar.waitFor();
   const edit = await section(event, "Change this session");
   const change = async (time, status) => {
     await dateBox(edit, "New start").fill(time);
@@ -491,12 +493,7 @@ async function operations(
     .getByText(mode + " coaching", { exact: false })
     .first()
     .waitFor();
-  assert.equal(
-    await guardian
-      .getByText("Phase Four Algebra · " + session, { exact: false })
-      .count(),
-    0,
-  );
+  assert.equal(await sharedSeminar.count(), 0);
   await navigate(guardian, "parent-notifications");
   const notices = guardian
     .locator(".family-insight p")

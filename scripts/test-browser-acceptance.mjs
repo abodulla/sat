@@ -315,7 +315,7 @@ export async function runSatBrowserAcceptance({
     await onboarding.getByRole("heading",{name:"Welcome back"}).waitFor();
     await onboarding.getByRole("button",{name:"Create account",exact:true}).click();
     await onboarding.getByRole("heading",{name:"Create your account"}).waitFor();
-    await onboarding.getByLabel("Private invitation link").fill(base+"/?entry=register#invite="+"a".repeat(64));
+    assert.equal(await onboarding.getByLabel("Private invitation link").count(), 0);
     await onboarding.getByLabel("Email address").fill("presenter@example.test");
     await onboarding.locator("#auth-password").fill("isolated-test-password");
     await onboarding.getByLabel("Confirm password").fill("isolated-test-password");
